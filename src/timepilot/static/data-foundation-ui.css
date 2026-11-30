@@ -1,0 +1,55 @@
+.tp-df-pane[hidden]{display:none!important}
+.tp-df-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:stretch;margin:16px 0 22px}
+.tp-df-step{font:inherit;color:var(--text,#364152);background:var(--surface,#fff);border:1px solid var(--border,#dae1ea);border-radius:11px;padding:13px;text-align:left;display:flex;align-items:center;gap:12px;min-width:0;cursor:pointer}
+.tp-df-step.current{border-color:#357baf;box-shadow:inset 0 0 0 1px #357baf;background:var(--surface-2,#f1f6fc)}
+.tp-df-step.complete>strong{background:#deefe6;color:#176747}
+.tp-df-step:disabled{cursor:not-allowed;opacity:.52}
+.tp-df-step>strong{display:grid;place-items:center;flex:none;border-radius:50%;height:30px;width:30px;background:var(--surface-2,#eef3f7);font-size:14px}
+.tp-df-step>span{font-size:14px;font-weight:600;line-height:1.45}
+.tp-df-step small{display:block;color:var(--muted,#677585);font-size:12px;font-weight:400;overflow-wrap:anywhere}
+.tp-df-suggestion{background:var(--surface-2,#f4f7fa);border:1px solid var(--border,#dae1ea);border-radius:9px;padding:12px}
+.tp-df-suggestion p{margin:6px 0}
+.tp-df-warning{font-size:13px;color:#965600}
+.tp-df-class-labels{border:1px solid var(--border,#dae1ea);border-radius:9px;padding:14px}
+@media(max-width:720px){.tp-df-steps{grid-template-columns:1fr}.tp-df-step{padding:9px 12px}}
+.tp-df-card{background:var(--surface,#fff);border:1px solid var(--border,#dae1ea);border-radius:12px;padding:20px;margin-bottom:16px}
+.tp-df-card h3{margin:0 0 14px;font-size:17px}
+.tp-df-card h4{margin:15px 0}
+.tp-df-form{display:grid;gap:14px}
+.tp-df-form details{border-top:1px solid var(--border,#e2e5eb);padding-top:12px}
+.tp-df-form details summary{cursor:pointer;font-weight:600}
+.tp-df-line{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.tp-df-line .field{min-width:280px;flex:1}
+.tp-df-table{max-width:100%;overflow:auto;max-height:420px}
+.tp-df-table table{width:100%;border-collapse:collapse}
+.tp-df-table th,.tp-df-table td{padding:8px 10px;text-align:left;white-space:nowrap}
+.tp-df-table select{max-width:210px}
+.tp-df-reviewed{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.tp-df-pill{border:1px solid #96c5af;background:#edf8f1;color:#176747;border-radius:18px;padding:7px 11px;font-size:12px}
+.tp-df-choice{display:block;border:1px solid var(--border,#dfe5ed);border-radius:8px;margin:7px 0;padding:9px 12px;font-size:13px}
+.tp-df-choice small{display:block;color:var(--muted,#677585);margin-left:23px}
+.tp-df-feature-list{max-height:240px;overflow:auto}
+.tp-df-preview{padding:12px;border:1px solid var(--border,#dae1ea);border-radius:9px}
+.tp-df-ok{padding:10px;color:#176747;background:#edf8f1;border-radius:6px}
+.tp-df-result{border:1px solid #d4e2ed;background:#f4f9fc;border-radius:9px;padding:16px;overflow-wrap:anywhere}
+@media(max-width:720px){.tp-df-card{padding:13px}.tp-df-line .field{min-width:180px}.tp-df-steps span{flex:1;text-align:center}}
+
+/* v0.41.7: editable relation quality recovery and results-first experiment view */
+.tp-df-relation{padding:8px 0;border-bottom:1px solid var(--border,#dfe5ed)}
+.tp-df-relation details{padding:10px 14px;background:var(--surface-2,#f5f7fa);border-radius:8px}
+.tp-df-relation details summary{font-weight:600;cursor:pointer;margin-bottom:8px}
+.tp-df-relation .field{min-width:0}
+.tp-df-relation select{width:100%;min-width:0}
+.tp-df-result{margin-bottom:14px}
+.tp-df-result h4{margin-top:0}
+.tp-df-model-config{border:1px solid var(--border,#dfe5ed);border-radius:10px;padding:12px}
+.tp-df-model-config>summary{font-weight:600;cursor:pointer}
+.tp-df-model-config>.tp-df-form{margin-top:14px}
+@media(max-width:800px){.tp-df-relation .grid{grid-template-columns:1fr}}
+
+/* v0.41.8: preselected signed asset after publish, never an implicit approval. */
+.tp-df-entry-hint{margin:0 0 12px;padding:10px 12px;border-left:3px solid #357baf;background:var(--surface-2,#f1f6fc);border-radius:6px;font-size:13px}
+
+/* Workbench stage navigation. */
+.tp-df-workspace-nav{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 20px;}
+[data-workspace-area][hidden]{display:none!important;}

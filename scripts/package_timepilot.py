@@ -44,7 +44,8 @@ def main() -> int:
 
     version = project_version(ROOT)
     manifest = build_manifest(ROOT)
-    output = (args.output or ROOT.parent / f'TimePilot_v{version}_SOURCE.zip').expanduser().resolve()
+    default_name = (f'TimePilot_v{version}_SOURCE.zip' if args.with_native_bundle else 'TimePilot_Source.zip')
+    output = (args.output or ROOT.parent / default_name).expanduser().resolve()
     native_files: dict[str, dict] = {}
     runtime_files: dict[str, dict] = {}
     if args.with_native_bundle:

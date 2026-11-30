@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:sc:protocol:screlations:1.2",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": "sc-relations-1.2"
+    },
+    "status": {
+      "const": "draft"
+    },
+    "relationships": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "relation_id": {
+            "type": "string",
+            "minLength": 3
+          },
+          "child_contract": {
+            "type": "string"
+          },
+          "child_field": {
+            "type": "string"
+          },
+          "parent_contract": {
+            "type": "string"
+          },
+          "parent_field": {
+            "type": "string"
+          },
+          "cardinality": {
+            "enum": [
+              "many_to_one",
+              "one_to_one",
+              "one_to_many",
+              "many_to_many"
+            ]
+          },
+          "time_join": {
+            "enum": [
+              "exact",
+              "asof_valid",
+              "window",
+              "graph_snapshot"
+            ]
+          },
+          "namespace_policy": {
+            "enum": [
+              "same_namespace",
+              "approved_mapping_required"
+            ]
+          },
+          "effective_time": {
+            "type": "string"
+          },
+          "allowed_missing_ratio": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "status": {
+            "enum": [
+              "proposed",
+              "approved",
+              "retired"
+            ]
+          },
+          "approval_ref": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "aggregation_required": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "relation_id",
+          "child_contract",
+          "child_field",
+          "parent_contract",
+          "parent_field",
+          "cardinality",
+          "time_join",
+          "namespace_policy",
+          "status",
+          "allowed_missing_ratio",
+          "aggregation_required"
+        ]
+      }
+    }
+  },
+  "required": [
+    "version",
+    "status",
+    "relationships"
+  ]
+}

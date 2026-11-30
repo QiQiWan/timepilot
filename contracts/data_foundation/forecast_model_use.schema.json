@@ -1,0 +1,47 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "name": {
+      "maxLength": 80,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_-]+$",
+      "title": "Name",
+      "type": "string"
+    },
+    "expected_revision": {
+      "minimum": 0,
+      "title": "Expected Revision",
+      "type": "integer"
+    },
+    "model_job_id": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Model Job Id",
+      "type": "string"
+    },
+    "model_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Model Sha256",
+      "type": "string"
+    },
+    "note": {
+      "maxLength": 800,
+      "minLength": 12,
+      "title": "Note",
+      "type": "string"
+    },
+    "confirm": {
+      "default": false,
+      "title": "Confirm",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "name",
+    "expected_revision",
+    "model_job_id",
+    "model_sha256",
+    "note"
+  ],
+  "title": "ModelUseChange",
+  "type": "object"
+}

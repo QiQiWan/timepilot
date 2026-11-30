@@ -232,9 +232,12 @@ def test_retry_revalidates_source_hash_before_starting_new_job(tmp_path,monkeypa
     receipt_dir.mkdir(parents=True,exist_ok=True)
     from timepilot.data_understanding import _digest
     job_id='83abc86e-0ffd-48dd-a01e-564ca8cbf12a'
+    # A legacy receipt predates the optional canonical identity field.
+    legacy_decision=decision.model_dump(mode='json',exclude={'canonical_entity_identity'})
+    assert decision.audit_payload()==legacy_decision
     receipt={'plan_id':p['plan_id'],'plan_sha256':p['plan_sha256'],
-             'decision_sha256':_digest(decision.model_dump(mode='json')),
-             'approval':decision.model_dump(mode='json'),
+             'decision_sha256':_digest(legacy_decision),
+             'approval':legacy_decision,
              'recipe_sha256':'x','source_sha256':p['source_sha256'],
              'job_id':job_id,'created_at':'2026-01-01T00:00:00+00:00','status':'queued'}
     receipt['receipt_sha256']=_digest(receipt)

@@ -154,11 +154,13 @@ def test_perspective_v5_uses_named_client_and_surfaces_mount_failure():
     source = (ROOT / 'frontend/native-bi/src/main.js').read_text(encoding='utf-8')
     ui = (ROOT / 'src/timepilot/static/native-bi.js').read_text(encoding='utf-8')
     contract = (ROOT / 'frontend/native-bi/src/viewer-contract.mjs').read_text(encoding='utf-8')
-    assert 'loadNamedClient(elem, client, tableRef, bounded)' in source
+    assert 'loadNamedClient(elem, client, tableRef, step)' in source
+    assert 'const value=await bounded(promise,label,ms);check();' in source
+    assert 'options.ownerCheck?.()' in source
     assert 'viewer.load(client)' in contract
     assert 'viewer.restore(gridConfig(schema, tableName))' in contract
-    assert 'attachViewer(container, socket, table' in source
-    assert 'attachViewer(container, worker, table)' in source
+    assert 'attachViewer(container,socket,table,check,options.onCell)' in source
+    assert 'attachViewer(container,worker,table,check)' in source
     assert "setPerspectiveState(slot,'error',err.message)" in ui
     assert "setPerspectiveState(panel,'error',err.message)" in ui
 

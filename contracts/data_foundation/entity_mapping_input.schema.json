@@ -1,0 +1,67 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "name": {
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "source_system": {
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Source System",
+      "type": "string"
+    },
+    "source_namespace": {
+      "maxLength": 80,
+      "minLength": 1,
+      "title": "Source Namespace",
+      "type": "string"
+    },
+    "canonical_namespace": {
+      "maxLength": 80,
+      "minLength": 1,
+      "title": "Canonical Namespace",
+      "type": "string"
+    },
+    "mappings": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "maxItems": 20000,
+      "minItems": 1,
+      "title": "Mappings",
+      "type": "array"
+    },
+    "approval_ref": {
+      "maxLength": 300,
+      "minLength": 4,
+      "title": "Approval Ref",
+      "type": "string"
+    },
+    "review_note": {
+      "maxLength": 800,
+      "minLength": 4,
+      "title": "Review Note",
+      "type": "string"
+    },
+    "confirm": {
+      "default": false,
+      "title": "Confirm",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "name",
+    "source_system",
+    "source_namespace",
+    "canonical_namespace",
+    "mappings",
+    "approval_ref",
+    "review_note"
+  ],
+  "title": "EntityMappingInput",
+  "type": "object"
+}

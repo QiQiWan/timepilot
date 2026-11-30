@@ -87,12 +87,18 @@ class Approval(BaseModel):
     field_mapping: dict[str, str] = Field(default_factory=dict)
     duplicate_policy: Literal['keep_and_flag', 'drop_identical'] = 'keep_and_flag'
     publication_lag_days: int | None = Field(default=None, ge=0, le=3650)
+    canonical_entity_identity: bool = False
+
+    def audit_payload(self):
+        return self.model_dump(mode='json',exclude={'canonical_entity_identity'} if not self.canonical_entity_identity else None)
 
     @model_validator(mode='after')
     def check(self):
         if any(k not in FIELD_KEYS or not isinstance(v, str) or len(v) > 120 or not v.strip()
                for k, v in self.field_mapping.items()):
             raise ValueError('字段映射含未经授权的角色或列名')
+        if self.canonical_entity_identity and 'series_id' not in self.field_mapping:
+            raise ValueError('Canonical entity identity requires explicit reviewed series code')
         if len(self.acknowledged_issues) != len(set(self.acknowledged_issues)):
             raise ValueError('确认事项不得重复')
         return self
@@ -405,7 +411,7 @@ class DataUnderstandingService:
                                metric_column=metric, allowed_scopes=decision.allowed_scopes,
                                duplicate_policy=decision.duplicate_policy,
                                publication_lag_days=decision.publication_lag_days,
-                               field_mapping=mapping)
+                               field_mapping=mapping,canonical_entity_identity=decision.canonical_entity_identity)
 
     def _check_source_bytes(self, import_id: str, record: dict) -> None:
         manifest=self.imports.manifest(import_id)
@@ -426,7 +432,7 @@ class DataUnderstandingService:
             receipt_path=folder/'executions'/f"{record['plan_id']}.json"
             if receipt_path.exists():
                 existing=json.loads(receipt_path.read_text(encoding='utf-8'))
-                if existing['decision_sha256']!=_digest(decision.model_dump(mode='json')):
+                if existing['decision_sha256']!=_digest(decision.audit_payload()):
                     raise SmartImportError('方案已提交执行，不能变更已确认条件；请另建方案')
                 return self.execution(import_id,plan_id)
             manifest=self.imports.manifest(import_id)
@@ -435,9 +441,9 @@ class DataUnderstandingService:
             self._check_source_bytes(import_id, record)
             job=self.imports.start_transform(import_id,recipe)
             receipt={'plan_id':record['plan_id'],'plan_sha256':record['plan_sha256'],
-                     'decision_sha256':_digest(decision.model_dump(mode='json')),
-                     'approval':decision.model_dump(mode='json'),
-                     'recipe_sha256':_digest(recipe.model_dump(mode='json')),
+                     'decision_sha256':_digest(decision.audit_payload()),
+                     'approval':decision.audit_payload(),
+                     'recipe_sha256':_digest(recipe.audit_payload()),
                      'source_sha256':record['source_sha256'],'job_id':job['job_id'],
                      'created_at':_utcnow(),'status':'queued'}
             receipt['receipt_sha256']=_digest(receipt)
@@ -495,7 +501,7 @@ class DataUnderstandingService:
             if previous['status'] not in {'failed','interrupted'}:
                 raise SmartImportError('只有执行失败或服务重启中断的任务才能重试')
             receipt=json.loads(path.read_text(encoding='utf-8'))
-            if receipt['decision_sha256']!=_digest(decision.model_dump(mode='json')):
+            if receipt['decision_sha256']!=_digest(decision.audit_payload()):
                 raise SmartImportError('重试必须沿用原已确认的方案和处理条件')
             history=receipt.get('history',[])
             if len(history)>=2:

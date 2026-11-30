@@ -1,0 +1,25 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "paused": {
+      "title": "Paused",
+      "type": "boolean"
+    },
+    "expected_revision": {
+      "minimum": 1,
+      "title": "Expected Revision",
+      "type": "integer"
+    },
+    "confirm": {
+      "default": false,
+      "title": "Confirm",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "paused",
+    "expected_revision"
+  ],
+  "title": "CycleState",
+  "type": "object"
+}

@@ -1,0 +1,17 @@
+[
+  {
+    "schema_version": "scmap-1.0",
+    "mapping_id": "synthetic-erp-001-v1",
+    "source_system": "ERP",
+    "source_namespace": "erp.material",
+    "source_id": "0001",
+    "canonical_namespace": "enterprise.material",
+    "canonical_id": "M-001",
+    "valid_from": "2025-01-01T00:00:00Z",
+    "valid_to": "2027-01-01T00:00:00Z",
+    "known_at": "2025-01-01T00:00:00Z",
+    "evidence_ref": "SYNTHETIC-TEST-ONLY",
+    "reviewer": "synthetic-test-only",
+    "status": "approved"
+  }
+]

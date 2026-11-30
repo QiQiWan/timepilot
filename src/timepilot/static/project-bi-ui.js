@@ -14,7 +14,7 @@
   const dataUrl=()=>'/projects/'+U(pid)+'/assets/'+U(aid);
   const fieldNames={country:'国家或地区',brand:'品牌',vehicle:'产品或车型',source_name:'数据来源',statistical_scope:'统计口径'};
   const note=(text,kind='warning')=>`<div class="helper ${kind}">${H(text)}</div>`;
-  async function dispose(){generation++;ready=false;if(module){try{await module.disposePerspective()}catch{}}module=null;}
+  async function dispose(){generation++;ready=false;const previous=module;module=null;if(previous){try{await previous.disposePerspective()}catch{}}}
   function controls(){
     return `<div class="project-bi-filters">${Object.entries(fieldNames).map(([f,label])=>`<label class="field"><span>${label}</span><input data-project-bi-filter="${f}" value="${H((selection.filters[f]||[]).join(', '))}" placeholder="全部；多个值用逗号分隔"></label>`).join('')}
       <label class="field"><span>起始月份</span><input id="project-bi-from" type="month" value="${H(selection.date_from||'')}"></label>
@@ -48,35 +48,41 @@
   async function mount(g){
     const slot=document.getElementById('project-bi-perspective');if(!slot)return;
     status('正在连接正式 BI...');ready=false;
+    const lease=window.TimePilotPerspectiveLoader.claim(slot,()=>g===generation);
+    const sourceId=aid,sourceVersion=version.version_id,filter=JSON.stringify(selection),view=activeView;
     try{
       const info=await request('/ready');if(info.ready!==true)throw new Error('分析依赖尚未就绪');
-      module=await window.TimePilotPerspectiveLoader.load();
+      if(!lease.isCurrent())return;
+      const loaded=await lease.load();if(!lease.isCurrent())return;module=loaded;
       const scheme=location.protocol==='https:'?'wss':'ws';
-      const ws=`${scheme}://${location.host}/api/v1/native-bi/linked/${U(aid)}/versions/${U(version.version_id)}/ws?selection=${U(JSON.stringify(selection))}`;
-      await module.mountPerspectiveRemote(slot,ws);
-      if(g!==generation)return;
+      const ws=`${scheme}://${location.host}/api/v1/native-bi/linked/${U(sourceId)}/versions/${U(sourceVersion)}/ws?selection=${U(filter)}`;
+      await loaded.mountPerspectiveRemote(slot,ws);
+      if(!lease.isCurrent())return;
       ready=true;status('正式 BI 已连接 · 只读标准版本','ready');
-      if(activeView?.perspective_workspace){
-        try{await module.restorePerspectiveState(activeView.perspective_workspace,activeView.base_table_name||'timepilot_active')}
-        catch(e){ctx.toast('已恢复数据筛选，图表布局恢复失败：'+e.message)}
+      if(view?.perspective_workspace){
+        try{await loaded.restorePerspectiveState(view.perspective_workspace,view.base_table_name||'timepilot_active')}
+        catch(e){if(!lease.isCurrent())return;ctx.toast('已恢复数据筛选，图表布局恢复失败：'+e.message)}
       }
-    }catch(e){if(g===generation){ready=false;slot.innerHTML=note('正式 BI 尚不可用：'+e.message+'。请检查 Perspective 离线构建资源与 DuckDB 服务。');status('无法连接正式 BI','error');}}
+    }catch(e){if(lease.isCurrent()&&e?.name!=='StaleWorkspaceError'){ready=false;slot.innerHTML=note('正式 BI 尚不可用：'+e.message+'。请检查 Perspective 离线构建资源与 DuckDB 服务。');status('无法连接正式 BI','error');}}
   }
   async function load(id,context){
-    await dispose();ctx=context;pid=context.projectId;aid=id;const g=generation;
-    base=await request(dataUrl());
-    asset=await request(dataUrl()+'/versions');
+    const pageCurrent=window.TimePilotPerspectiveLoader.capturePage();
+    const retired=dispose(),g=generation;await retired;
+    const live=()=>pageCurrent()&&g===generation;if(!live())return;
+    ctx=context;pid=context.projectId;aid=id;
+    const baseReply=await request(dataUrl());if(!live())return;base=baseReply;
+    const assetReply=await request(dataUrl()+'/versions');if(!live())return;asset=assetReply;
     const query=new URLSearchParams(location.search),viewId=query.get('view_id');
-    activeView=viewId?await request(dataUrl()+'/views/'+U(viewId)):null;
+    const viewReply=viewId?await request(dataUrl()+'/views/'+U(viewId)):null;if(!live())return;activeView=viewReply;
     // Historical views always restore their pinned source version, even after
     // a project changes its current version pointer.
     const vid=activeView?.version_id||base.version_id;
-    version=await request('/data-assets/'+U(aid)+'/versions/'+U(vid));
+    const versionReply=await request('/data-assets/'+U(aid)+'/versions/'+U(vid));if(!live())return;version=versionReply;
     selection=activeView?.selection||{filters:{},date_from:null,date_to:null};
     if(!activeView&&query.has('selection')){
       try{selection=JSON.parse(query.get('selection'))}catch{throw new Error('筛选链接无效')}
     }
-    snapshotAssets=await request('/projects/'+U(pid)+'/native-assets');
+    const snapshots=await request('/projects/'+U(pid)+'/native-assets');if(!live())return;snapshotAssets=snapshots;
     const options=asset.versions||[];
     const currentVersion=base.version_id;
     ctx.root.innerHTML=`<div class="project-breadcrumb"><a href="/projects">全部项目</a><span>/</span><a href="/projects/${U(pid)}">项目</a><span>/</span><a href="/projects/${U(pid)}/data">数据资产</a><span>/</span><b>BI 分析</b></div>

@@ -200,8 +200,10 @@ def test_shared_view_route_and_native_reconnect_are_wired():
     assert "data-asset=\"load-view\"" in frontend
     assert '/workbench?view_id=' in frontend
     assert 'const id=new URLSearchParams(location.search)' in workbench
-    assert 'async function nativePage(id,vid){await release();' in frontend
-    assert frontend.index('await release();asset=')<frontend.index('await nativeModule.mountPerspectiveRemote(el,url)')
+    native=frontend.split('async function nativePage(id,vid)',1)[1].split('async function render(context)',1)[0]
+    assert 'capturePage();await release();if(!pageCurrent())return;' in native
+    assert native.index('await release()') < native.index('asset=a;version=v') < native.index('claim(el,') < native.index('await loaded.mountPerspectiveRemote(el,url)')
+    assert 'if(!live())return;' in native and 'if(!lease.isCurrent())return;' in native
     assert '/api/v1/native-bi/linked/' in frontend
 
 

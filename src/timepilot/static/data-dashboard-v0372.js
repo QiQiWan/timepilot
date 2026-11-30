@@ -109,7 +109,7 @@
       `<rect x="${scale(s.p25)}" y="60" width="${Math.max(1,scale(s.p75)-scale(s.p25))}" height="65" fill="#bad9f4" stroke="#3979c8" rx="4"/>`+
       `<line x1="${scale(s.p50)}" x2="${scale(s.p50)}" y1="60" y2="125" stroke="#1d4e86" stroke-width="3"/>`+
       `<text x="46" y="164">最小 ${escape(n(s.min))}</text><text x="255" y="164">中位 ${escape(n(s.p50))}</text><text x="470" y="164">最大 ${escape(n(s.max))}</text>`+
-      `<text x="46" y="188" font-size="11">Tukey 须端；离群点 ${escape(n(s.outlier_count,0))} 条（极值单列统计）</text></svg>`;
+      `<text x="46" y="188" font-size="11">${s.tukey_status==='not_applicable' || s.outlier_count==null?'此分布不适用 Tukey 离群筛查':`Tukey 须端；统计离群点候选 ${escape(n(s.outlier_count,0))} 条（非业务错误）`}</text></svg>`;
     }
     if(data.kind==='scatter'){
       const points=pts.filter(p=>p.x!=null&&p.y!=null&&Number.isFinite(Number(p.x))&&Number.isFinite(Number(p.y)));
@@ -169,9 +169,9 @@
       const lo=Number(f.min),hi=Number(f.max),delta=hi-lo||1;
       const scale=x=>180+Math.max(0,Math.min(1,(Number(x)-lo)/delta))*750;
       const y=46+i*54,low=scale(f.whisker_low??f.min),q1=scale(f.p25),median=scale(f.median),q3=scale(f.p75),high=scale(f.whisker_high??f.max);
-      return `<g data-field="${escape(f.field_id)}"><text x="12" y="${y+4}" font-size="13" fill="#183a59">${escape(f.name)}</text><path d="M${low} ${y}H${high}" stroke="#347cc0" stroke-width="2"/><path d="M${low} ${y-8}v16M${high} ${y-8}v16" stroke="#347cc0"/><rect x="${q1}" y="${y-12}" width="${Math.max(1,q3-q1)}" height="24" fill="#bdd9f1" stroke="#347cc0" rx="2"/><path d="M${median} ${y-12}v24" stroke="#17549d" stroke-width="3"/><text x="937" y="${y+4}" font-size="11" fill="#526782">${escape(n(f.median,3))}</text><title>${escape(f.name)}：最小 ${escape(n(f.min,3))}，Tukey 下须 ${escape(n(f.whisker_low??f.min,3))}，Q1 ${escape(n(f.p25,3))}，中位 ${escape(n(f.median,3))}，Q3 ${escape(n(f.p75,3))}，Tukey 上须 ${escape(n(f.whisker_high??f.max,3))}，最大 ${escape(n(f.max,3))}，离群记录 ${escape(n(f.outlier_count??0,0))}</title></g>`;
+      return `<g data-field="${escape(f.field_id)}"><text x="12" y="${y+4}" font-size="13" fill="#183a59">${escape(f.name)}</text><path d="M${low} ${y}H${high}" stroke="#347cc0" stroke-width="2"/><path d="M${low} ${y-8}v16M${high} ${y-8}v16" stroke="#347cc0"/><rect x="${q1}" y="${y-12}" width="${Math.max(1,q3-q1)}" height="24" fill="#bdd9f1" stroke="#347cc0" rx="2"/><path d="M${median} ${y-12}v24" stroke="#17549d" stroke-width="3"/><text x="937" y="${y+4}" font-size="11" fill="#526782">${escape(n(f.median,3))}</text><title>${escape(f.name)}：最小 ${escape(n(f.min,3))}，下端 ${escape(n(f.whisker_low??f.min,3))}，Q1 ${escape(n(f.p25,3))}，中位 ${escape(n(f.median,3))}，Q3 ${escape(n(f.p75,3))}，上端 ${escape(n(f.whisker_high??f.max,3))}，最大 ${escape(n(f.max,3))}，${f.tukey_status==='not_applicable' || f.outlier_count==null?'不适用 Tukey':`统计离群点候选 ${escape(n(f.outlier_count,0))}`}</title></g>`;
     }).join('');
-    return controls+`<div class="tp-dash-large-figure"><svg viewBox="0 0 1080 ${h}" role="img" aria-label="多字段箱线图"><text x="12" y="21" fill="#627b94" font-size="12">字段</text><text x="180" y="21" fill="#627b94" font-size="12">单字段最小值 ← 分布位置 → 单字段最大值</text><text x="937" y="21" fill="#627b94" font-size="12">中位数</text>${rows}</svg></div><p class="tp-dash-note">为兼容不同物理单位，每行独立以该字段最小值—最大值归一化定位箱体。图中每个字段采用独立刻度，仅比较分布形状。须端采用 Tukey 1.5×IQR 内真实观测极值，超出须端的记录计为离群点；悬停可查看原始最小、最大值及离群数。不同量纲不得直接比较横坐标。小提琴图需要真实密度估计，当前不伪造。</p>`;
+    return controls+`<div class="tp-dash-large-figure"><svg viewBox="0 0 1080 ${h}" role="img" aria-label="多字段箱线图"><text x="12" y="21" fill="#627b94" font-size="12">字段</text><text x="180" y="21" fill="#627b94" font-size="12">单字段最小值 ← 分布位置 → 单字段最大值</text><text x="937" y="21" fill="#627b94" font-size="12">中位数</text>${rows}</svg></div><p class="tp-dash-note">为兼容不同物理单位，每行独立以该字段最小值—最大值归一化定位箱体。图中每个字段采用独立刻度，仅比较分布形状。连续分布且 IQR 有效时采用 Tukey 1.5×IQR 内真实观测极值；二值、离散、技术字段及零 IQR 不进行离群筛查。超出须端仅为统计离群点候选，需业务复核。不同量纲不得直接比较横坐标。小提琴图需要真实密度估计，当前不伪造。</p>`;
   }
   // v0.37.3: Evidence and wording belong to the server, never re-compute
   // analytical claims in the browser from a partial chart payload.

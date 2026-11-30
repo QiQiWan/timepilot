@@ -16,6 +16,28 @@ from pathlib import Path, PurePosixPath
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST_NAME = 'docs/RELEASE_MANIFEST.json'
 FORMAT = 2
+# Release dotfiles copied to visible recovery paths must be byte-for-byte
+# identical. The source manifest signs both, but independent signatures alone
+# do not guarantee a restored installation can be recovered.
+RECOVERY_PAIRS = {
+    '.dockerignore': 'dockerignore.txt',
+    '.env.example': 'env_example.txt',
+    '.github/workflows/ci.yml': 'github_workflows_ci.yml',
+    '.github/workflows/offline-release.yml': 'github_workflows_offline_release.yml',
+    '.gitignore': 'gitignore.txt',
+    '.python-version': 'python_version.txt',
+}
+
+def recovery_pair_issues(root: Path) -> list[str]:
+    problems = []
+    for primary, backup in RECOVERY_PAIRS.items():
+        canonical = root / primary
+        visible = root / 'bootstrap/visible_hidden_config_backup' / backup
+        if not canonical.is_file() or not visible.is_file():
+            problems.append(f'HIDDEN RECOVERY MISSING: {primary}')
+        elif canonical.read_bytes() != visible.read_bytes():
+            problems.append(f'HIDDEN RECOVERY OUT OF SYNC: {primary}')
+    return problems
 SKIP_DIRS = {
     '.git', '.pytest_cache', '.venv', '__pycache__', 'node_modules',
     'runtime', 'offline-wheelhouse', 'dist', 'build', '.mypy_cache', '.ruff_cache', '.tox',
@@ -29,19 +51,354 @@ SKIP_FILES = {
 }
 SKIP_SUFFIXES = {'.pyc', '.png', '.jpg', '.jpeg', '.webp', '.gif', '.log', '.zip', '.tmp'}
 REQUIRED = (
+    'src/timepilot/runtime_health.py',
+    'tests/test_release_v04240.py',
+    'tests/test_release_v04239.py',
+    'frontend/native-bi/tests/system-health-v04239.test.mjs',
+    'frontend/native-bi/src/workspace-lifecycle.mjs',
+    'frontend/native-bi/tests/workspace-lifecycle-v04237.test.mjs',
+    'scripts/qa_case_receipt.py',
+    'scripts/qa_isolation.py',
+    'tests/test_release_v04237.py',
+    'scripts/accept_service_lifecycle.py',
+    'tests/test_release_v04236.py',
+    'scripts/accept_interaction_release.py',
+    'scripts/accept_trend_native.py',
+    'tests/test_interaction_release_v04235.py',
+    'frontend/native-bi/tests/data_foundation_interaction_v04235.test.mjs',
+    'src/timepilot/data_foundation/actual_revisions.py',
+    'contracts/data_foundation/forecast_actual_revision.schema.json',
+    'src/timepilot/data_foundation/forecast_comparison.py',
+    'src/timepilot/data_foundation/source_capture.py',
+    'src/timepilot/data_foundation/classification_operating_point.py',
+    'src/timepilot/data_foundation/maintenance_review.py',
+    'contracts/data_foundation/forecast_maintenance_review.schema.json',
+    'contracts/data_foundation/forecast_comparison_request.schema.json',
+    'src/timepilot/data_foundation/domain_evaluation.py',
+    'src/timepilot/data_foundation/business_templates.py',
+    'contracts/data_foundation/business_template_request.schema.json',
+    'tests/test_release_v04231.py',
+    'tests/test_release_v04232.py',
+    'tests/test_release_v04234.py',
+    'frontend/native-bi/tests/data_foundation_reliability_v04234.test.mjs',
+    'scripts/prepare_revision_csv.py',
+    'tests/test_release_v04233.py',
+    'frontend/native-bi/tests/data_foundation_maintenance_v04233.test.mjs',
+    'scripts/prepare_source_snapshot.py',
+    'scripts/accept_source_capture.py',
+    'src/timepilot/data_foundation/forecast_cycles.py',
+    'src/timepilot/data_foundation/forecast_monitoring.py',
+    'contracts/data_foundation/forecast_cycle_request.schema.json',
+    'contracts/data_foundation/forecast_cycle_bundle.schema.json',
+    'contracts/data_foundation/forecast_cycle_state.schema.json',
+    'contracts/data_foundation/forecast_monitor_request.schema.json',
+    'contracts/data_foundation/forecast_cycle_monitor_request.schema.json',
+    'scripts/prepare_incremental_csv.py',
+    'scripts/accept_incremental_updates.py',
+    'tests/test_release_v04230.py',
+    'docs/CONTINUOUS_FORECASTS.md',
+    'src/timepilot/data_foundation/forecast_workbench.py',
+    'contracts/data_foundation/forecast_model_use.schema.json',
+    'contracts/data_foundation/forecast_business_actuals.schema.json',
+    'tests/test_release_v04228.py',
+    'scripts/accept_forecast_workbench.py',
+    'scripts/accept_forecast_workbench_browser.py',
+    'frontend/native-bi/tests/data_foundation_forecast_workbench.test.mjs',
+    'src/timepilot/data_foundation/partition_forecasts.py',
+    'src/timepilot/data_foundation/partition_agent.py',
+    'contracts/data_foundation/partition_forecast_request.schema.json',
+    'contracts/data_foundation/partition_forecast_actuals.schema.json',
+    'contracts/data_foundation/partition_agent_plan.schema.json',
+    'tests/test_release_v04227.py',
+    'scripts/accept_partition_forecasts.py',
+    'src/timepilot/data_foundation/partition_statistics.py',
+    'src/timepilot/data_foundation/partition_validation.py',
+    'scripts/accept_partition_validation.py',
+    'scripts/accept_partition_validation_browser.py',
+    'tests/test_release_v04226.py',
+    'src/timepilot/data_foundation/partition_model_results.py',
+    'src/timepilot/data_foundation/prepared_partition_inference.py',
+    'scripts/predict_partition_model.py',
+    'tests/test_release_v04225.py',
+    'src/timepilot/data_foundation/partition_training.py',
+    'src/timepilot/data_foundation/relation_audit.py',
+    'contracts/data_foundation/partition_train_request.schema.json',
+    'contracts/data_foundation/partition_train_final.schema.json',
+    'scripts/accept_partition_training.py',
+    'tests/test_release_v04223.py',
+    'src/timepilot/data_foundation/audit_index.py',
+    'src/timepilot/data_foundation/partitioned_views.py',
+    'src/timepilot/data_foundation/partition_jobs.py',
+    'contracts/data_foundation/partition_model_input.schema.json',
+    'tests/test_release_v04222.py',
+    'scripts/accept_partition_relations.py',
+    'src/timepilot/data_foundation/partition_source_index.py',
+    'contracts/data_foundation/partition_lifecycle_input.schema.json',
+    'tests/test_release_v04221.py',
+    'scripts/accept_partitioned_views.py',
+    'scripts/accept_partition_browser.py',
+    'scripts/accept_partition_model_browser.py',
+    'contracts/data_foundation/partitioned_view_input.schema.json',
+    'tests/test_release_v04220.py',
+    'src/timepilot/data_foundation/auto_study.py',
+    'contracts/data_foundation/auto_study_request.schema.json',
+    'contracts/data_foundation/auto_study_submission.schema.json',
+    'src/timepilot/data_foundation/raw_frozen.py',
+    'src/timepilot/data_foundation/external_evaluation.py',
+    'contracts/data_foundation/raw_source_review.schema.json',
+    'contracts/data_foundation/raw_frozen_input.schema.json',
+    'contracts/data_foundation/external_plan_input.schema.json',
+    'contracts/data_foundation/external_deposit.schema.json',
+    'contracts/data_foundation/external_open.schema.json',
+    'contracts/data_foundation/external_approval.schema.json',
+    'tests/test_external_frozen_evaluation.py',
+    'scripts/accept_industrial_scale.py',
+    'scripts/accept_business_cases.py',
+    'tests/test_standard_inference_scale.py',
+    'contracts/data_foundation/standardization_plan.schema.json',
+    'contracts/data_foundation/standardization_publish.schema.json',
+    'src/timepilot/data_foundation/deployments.py',
+    'src/timepilot/data_foundation/frozen_study.py',
+    'src/timepilot/model_adapters/frozen_tabular.py',
+    'contracts/data_foundation/validate_frozen.schema.json',
+    'contracts/data_foundation/approve_frozen.schema.json',
+    'contracts/data_foundation/change_deployment.schema.json',
+    'contracts/data_foundation/deployment_batch.schema.json',
+    'contracts/data_foundation/monitor_input.schema.json',
+    'contracts/data_foundation/frozen_study_input.schema.json',
+    'scripts/accept_model_deployment.py',
+    'tests/test_frozen_deployment.py',
+    'README.md',
+    'docs/DOCUMENT_INDEX.md',
+    'docs/CURRENT_USER_GUIDE.md',
+    'docs/ARCHITECTURE.md',
+    'docs/DATA_CONTRACT.md',
+    'docs/FEATURE_ENGINEERING.md',
+    'docs/FEATURE_METHODS.json',
+    'docs/BUSINESS_PREDICTION_CASES.md',
+    'tests/test_release_v04229.py',
+    'src/timepilot/statistical_analysis.py',
+    'src/timepilot/data_foundation/sequence_forecast.py',
+    'src/timepilot/data_foundation/sequence_jobs.py',
+    'src/timepilot/data_foundation/method_contracts.py',
+    'src/timepilot/data_foundation/task_index.py',
+    'src/timepilot/data_foundation/result_workbench.py',
+    'scripts/accept_prediction_native.py',
+    'src/timepilot/static/result-workbench-ui.js',
+    'tests/test_result_workbench.py',
+    'contracts/data_foundation/result_selection.schema.json',
+    'src/timepilot/model_adapters/preprocessing.py',
+    'tests/test_feature_pipeline.py',
+    'src/timepilot/data_foundation/sequence_execution.py',
+    'tests/test_sequence_jobs.py',
+    'contracts/data_foundation/sequence_job_request.schema.json',
+    'contracts/data_foundation/sequence_job_submission.schema.json',
+    'contracts/data_foundation/sequence_final_confirmation.schema.json',
+    'src/timepilot/model_adapters/__init__.py',
+    'src/timepilot/model_adapters/tabular.py',
+    'src/timepilot/model_adapters/foundation.py',
+    'scripts/accept_foundation_model.py',
+    'tests/test_model_adapters.py',
+    'src/timepilot/data_foundation/model_assets.py',
+    'tests/test_model_assets.py',
+    'contracts/data_foundation/freeze_ridge.schema.json',
+    'contracts/data_foundation/predict_frozen.schema.json',
+    'src/timepilot/data_foundation/sequence_planning.py',
+    'src/timepilot/spectral_features.py',
+    'contracts/data_foundation/sequence_plan_request.schema.json',
+    'contracts/data_foundation/sequence_comparison_request.schema.json',
+    'tests/test_sequence_planning.py',
+    'src/timepilot/static/sequence-forecast-ui.js',
+    'contracts/data_foundation/sequence_request.schema.json',
+    'tests/test_sequence_forecast.py',
+    'src/timepilot/temporal_statistics.py',
+    'src/timepilot/data_foundation/temporal_analysis.py',
+    'src/timepilot/static/temporal-analysis-ui.js',
+    'contracts/data_foundation/temporal_analysis_request.schema.json',
+    'tests/test_temporal_analysis.py',
+    'tests/test_training_fold_statistics.py',
+    'src/timepilot/statistical_features.py',
+    'src/timepilot/data_foundation/statistics.py',
+    'src/timepilot/static/statistical-analysis-ui.js',
+    'contracts/data_foundation/statistical_request.schema.json',
+    'tests/test_statistical_analysis.py',
+    'tests/test_statistical_features.py',
+    'docs/API.md',
+    'docs/BI_USER_GUIDE_CN.md',
+    'docs/DEPLOYMENT.md',
+    'docs/ACCEPTANCE.md',
+    'docs/FILE_TREE.md',
+    'docs/THIRD_PARTY_COMPONENTS.md',
+    'src/timepilot/data_foundation/forecast_calendar.py',
+    'src/timepilot/data_foundation/feature_transforms.py',
+    'contracts/data_foundation/calendar_plan_input.schema.json',
+    'scripts/export_feature_catalog.py',
+    'tests/test_forecast_calendar_and_feature_reliability.py',
+    # v0.42.4 distribution diagnostics and verified feature comparisons
+    'src/timepilot/distribution_profile.py',
+    'src/timepilot/data_foundation/distributions.py',
+    'src/timepilot/data_foundation/feature_experiments.py',
+    'src/timepilot/data_foundation/feature_studies.py',
+    'contracts/data_foundation/feature_study_request.schema.json',
+    'contracts/data_foundation/feature_study_submission.schema.json',
+    'contracts/data_foundation/feature_study_final.schema.json',
+    'tests/test_feature_studies.py',
+    'src/timepilot/static/distribution-profile-ui.js',
+    'contracts/data_foundation/distribution_request.schema.json',
+    'contracts/data_foundation/feature_comparison_input.schema.json',
+    'tests/test_distribution_profile_v0424.py',
+    'tests/test_feature_experiments_v0424.py',
+
+
+    # v0.42.3 contract-driven feature proposals and fixed-horizon regression
+    'src/timepilot/data_foundation/feature_proposals.py',
+    'contracts/data_foundation/feature_proposal_input.schema.json',
+    'tests/test_feature_proposals_v0423.py',
+    'tests/test_fixed_horizon_v0423.py',
+    'tests/test_browser_feature_candidates_v0423.py',
+
+    # v0.42.2 versioned entity mappings, remediation, and exact standard exports
+    'src/timepilot/data_foundation/entity_mappings.py',
+    'src/timepilot/data_foundation/quality_review.py',
+    'contracts/data_foundation/entity_mapping_input.schema.json',
+    'contracts/data_foundation/quality_review_input.schema.json',
+    'tests/test_entity_mappings_v0422.py',
+    'tests/test_quality_review_v0422.py',
+    'frontend/native-bi/tests/data_foundation_mapping_quality_v0422.test.mjs',
+    'examples/entity_mapping_v0422.synthetic.json',
+
+
+    # v0.42.1 durable standardization and supervised data evidence
+    'src/timepilot/data_foundation/standardization_jobs.py',
+    'src/timepilot/data_foundation/standard_lineage.py',
+    'tests/test_standardization_jobs_v0421.py',
+    'tests/test_standard_lineage_v0421.py',
+    'tests/test_standardized_feature_windows_v0421.py',
+    'tests/test_standardized_model_v0421.py',
+
+    # v0.42.0 signed data standardization
+    'src/timepilot/data_foundation/standardization.py',
+    'tests/test_standardization_v0420.py',
+
+    # v0.41.15: business standard sync and open validity
+    'tests/test_enterprise_standard_v04115.py',
+    'scripts/release_gate_v04115.py',
+
+    'src/timepilot/enterprise_contract/schemas/sc_relationship_registry.v1_2.schema.json',
+    # v0.41.14: enterprise field clocks enforced during signed TaskView compilation,
+    # project-scoped change impact, cross-system material mapping review
+    'src/timepilot/enterprise_contract/impact.py',
+    'src/timepilot/enterprise_contract/crosswalk.py',
+    'src/timepilot/enterprise_contract/compatibility.py',
+    'tests/test_enterprise_pit_taskview_v04114.py',
+    'tests/test_enterprise_crosswalk_v04114.py',
+    'frontend/native-bi/tests/enterprise_compiled_pit_v04114.test.mjs',
+    'frontend/native-bi/tests/enterprise_crosswalk_v04114.test.mjs',
+    'scripts/release_gate_v04114.py',
+
+    # v0.41.13 enterprise field-level point-in-time audit
+    'src/timepilot/enterprise_contract/visibility.py',
+    'tests/test_enterprise_visibility_v04113.py',
+    'frontend/native-bi/tests/enterprise_field_visibility_v04113.test.mjs',
+    'scripts/release_gate_v04113.py',
+
+    # v0.41.12 independent enterprise standard, signed, project-scoped manual review
+    'scripts/release_gate_v04112.py',
+    'src/timepilot/enterprise_contract/catalog.py',
+    'src/timepilot/enterprise_contract/profile.py',
+    'src/timepilot/enterprise_contract/templates/material_master.contract.json',
+    'src/timepilot/enterprise_contract/schemas/sc_dataset_contract.v1_2.schema.json',
+    'tests/test_enterprise_contract_v04112.py',
+    'frontend/native-bi/tests/enterprise_protocol_v04112.test.mjs',
+
+    'scripts/release_gate_v04111.py',
+    'src/timepilot/enterprise_contract/adapter.py',
+    'src/timepilot/enterprise_contract/validate.py',
+    'tests/test_enterprise_contract_v04111.py',
+    'frontend/native-bi/tests/enterprise_contract_preview_v04111.test.mjs',
+
+    # Current cross-source PIT safety, deterministic scale and independent native parity gate.
+    'scripts/generate_scale_data.py',
+    'scripts/physical_data_gate.py',
+    'scripts/accept_scale_taskview.py',
+    'tests/test_taskview_direct_pit.py',
+    'tests/test_scale_factory.py',
+    'tests/test_scale_taskview.py',
+    'tests/test_physical_data_gate.py',
+    'frontend/native-bi/tests/data_foundation_clocks_and_limits.test.mjs',
+    # v0.41.9 deterministic industrial data + real training/HTTP release evidence
+    'scripts/generate_industrial_cases_v0419.py',
+    'scripts/accept_industrial_workflow_v0419.py',
+    'scripts/release_gate_v0419.py',
+    'scripts/browser_real_backend_v0419.py',
+    'tests/test_industrial_acceptance_v0419.py',
+
+    # v0.41.5 signed paired evaluation with per-sample provenance
+    'src/timepilot/data_foundation/evaluation.py',
+    'contracts/data_foundation/paired_evaluation.schema.json',
+    'tests/test_data_foundation_v0415.py',
+    'frontend/native-bi/tests/data_foundation_evaluation_v0415.test.mjs',
+    'scripts/release_gate_v0415.py',
+
+    # v0.41.4 simplified user workflow and signed model suggestions
+    'tests/test_data_foundation_v0414.py',
+    'frontend/native-bi/tests/data_foundation_3stage_v0414.test.mjs',
+    'scripts/release_gate_v0414.py',
+    'scripts/browser_smoke_v0414.py',
+
+    # v0.41.3 time-aware graph / event / external features and release audit
+    'src/timepilot/data_foundation/advanced_features.py',
+    'tests/test_data_foundation_v0413.py',
+    'tests/test_data_foundation_relation_quality_v0413.py',
+    'tests/test_data_foundation_generator_v0413.py',
+    'frontend/native-bi/tests/data_foundation_graph_external_v0413.test.mjs',
+    'scripts/generate_data_foundation_cases_v0413.py',
+    'scripts/release_gate_v0413.py',
+
+    # v0.41.2 PIT windows, reviewed encoding, project drafts and optional SQL kernel
+    'src/timepilot/data_foundation/duckdb_pit.py',
+    'tests/test_data_foundation_v0412.py',
+    'frontend/native-bi/tests/data_foundation_drafts_v0412.test.mjs',
+    'scripts/generate_data_foundation_cases_v0412.py',
+    'scripts/release_gate_v0412.py',
+    'contracts/data_foundation/workflow_draft.schema.json',
+
+    # v0.41.1 signed TaskView to existing supervised model and reviewed UI
+    'src/timepilot/data_foundation/model_bridge.py',
+    'src/timepilot/static/data-foundation-ui.js',
+    'src/timepilot/static/data-foundation-ui.css',
+    'scripts/release_gate_v0411.py',
+    'tests/test_data_foundation_v0411.py',
+    'frontend/native-bi/tests/data_foundation_quick_model_v0411.test.mjs',
+
+    # v0.41.0 reviewed typed assets, frozen dataset bundles, point-in-time task views
+    'src/timepilot/data_foundation/__init__.py',
+    'src/timepilot/data_foundation/contracts.py',
+    'src/timepilot/data_foundation/inference.py',
+    'src/timepilot/data_foundation/temporal.py',
+    'src/timepilot/data_foundation/service.py',
+    'src/timepilot/data_foundation/task_views.py',
+    'src/timepilot/data_foundation/api.py',
+    'contracts/data_foundation/asset_semantic.schema.json',
+    'contracts/data_foundation/dataset_bundle.schema.json',
+    'contracts/data_foundation/task_view.schema.json',
+    'scripts/generate_data_foundation_cases_v0410.py',
+    'scripts/release_gate_v0410.py',
+    'tests/test_data_foundation_v0410.py',
+
     # v0.40.6 Windows one-command Node/npm/Perspective source bootstrap
     'scripts/node_toolchain.py',
     'scripts/npm_runtime.py',
     'tests/test_one_command_start_v0406.py',
     'scripts/release_gate_v0406.py',
-    'docs/V0406_ONE_COMMAND_WINDOWS_START.md',
+
     # v0.40.5 deterministic industrial synthetic QA and real browser contract
     'src/timepilot/synthetic_industrial.py',
     'scripts/accept_synthetic_industrial_v0405.py',
     'scripts/accept_prediction_browser_contract_v0405.py',
     'tests/test_synthetic_industrial_v0405.py',
     'scripts/release_gate_v0405.py',
-    'docs/V0405_SYNTHETIC_INDUSTRIAL_ACCEPTANCE_REVIEW.md',
+
     # v0.40.4 million-row query budgets, native prediction-row identity and
     # target-only physical performance acceptance
     'frontend/native-bi/src/prediction-selection.mjs',
@@ -49,35 +406,35 @@ REQUIRED = (
     'tests/test_model_prediction_scale_v0404.py',
     'scripts/accept_prediction_scale_v0404.py',
     'scripts/release_gate_v0404.py',
-    'docs/V0404_PREDICTION_SCALE_PERSPECTIVE_REVIEW.md',
+
     # v0.40.3 signed tabular lineage, forecast history edges and scoped BI query
     'src/timepilot/model_tabular_lineage.py',
     'src/timepilot/model_prediction_query.py',
     'tests/test_model_prediction_query_lineage_v0403.py',
     'frontend/native-bi/tests/model_prediction_query_v0403.test.mjs',
     'scripts/release_gate_v0403.py',
-    'docs/V0403_PREDICTION_BI_WINDOW_LINEAGE_REVIEW.md',
+
     # v0.40.2 selected-source row lineage, Worker logs and OOD preflight
     'src/timepilot/model_source_lineage.py',
     'src/timepilot/temporal_worker_log.py',
     'tests/test_model_source_lineage_v0402.py',
     'frontend/native-bi/tests/model_source_lineage_v0402.test.mjs',
     'scripts/release_gate_v0402.py',
-    'docs/V0402_SOURCE_LINEAGE_AND_WORKER_REVIEW.md',
+
     # v0.40.1 full temporal task watchdog, durable experiment budgets, device OOD
     'src/timepilot/temporal_experiment_control.py',
     'src/timepilot/temporal_worker_child.py',
     'tests/test_temporal_experiment_v0401.py',
     'frontend/native-bi/tests/temporal_experiment_v0401.test.mjs',
     'scripts/release_gate_v0401.py',
-    'docs/V0401_TEMPORAL_BUDGET_DEVICE_OOD_REVIEW.md',
+
     # v0.40.0 frozen experiment budget, fenced lease and staged publication
     'src/timepilot/model_experiment_control.py',
     'src/timepilot/model_prediction_commit.py',
     'tests/test_model_experiment_control_v0400.py',
     'frontend/native-bi/tests/model_experiment_control_v0400.test.mjs',
     'scripts/release_gate_v0400.py',
-    'docs/V0400_EXPERIMENT_BUDGET_AND_PUBLISH_REVIEW.md',
+
     # v0.39.6 isolated plugin training, signed temporal folds and native BI row lineage
     'src/timepilot/model_fit_isolation.py',
     'src/timepilot/model_legacy_isolation.py',
@@ -86,29 +443,29 @@ REQUIRED = (
     'tests/test_model_worker_predictions_v0396.py',
     'frontend/native-bi/tests/model_task_worker_predictions_v0396.test.mjs',
     'scripts/release_gate_v0396.py',
-    'docs/V0396_FOLD_WORKER_PREDICTION_REVIEW.md',
+
     # v0.39.4/5 timestamp evidence and unified result diagnostics
     'src/timepilot/model_task_time_audit.py',
     'src/timepilot/model_task_diagnostics.py',
     'tests/test_model_task_time_and_results_v0395.py',
     'frontend/native-bi/tests/model_task_results_workbench_v0395.test.mjs',
     'scripts/release_gate_v0395.py',
-    'docs/V0394_V0395_TIME_AUDIT_AND_MODEL_WORKBENCH.md',
+
     'src/timepilot/model_task_unified_runs.py',
     'tests/test_model_task_unified_runs_v0393.py',
     'frontend/native-bi/tests/model_task_unified_runs_v0393.test.mjs',
     'scripts/release_gate_v0393.py',
-    'docs/V0393_UNIFIED_MODEL_RUN_REVIEW.md',
+
     'src/timepilot/model_task_temporal_bridge.py',
     'tests/test_model_task_temporal_bridge_v0392.py',
     'tests/test_model_task_pit_v0392.py',
     'frontend/native-bi/tests/model_task_temporal_bridge_v0392.test.mjs',
     'scripts/release_gate_v0392.py',
-    'docs/V0392_TEMPORAL_EVIDENCE_AND_PIT_REVIEW.md',
+
     'src/timepilot/model_task_execution.py',
     'tests/test_model_task_execution_v0391.py',
     'scripts/release_gate_v0391.py',
-    'docs/V0391_MODEL_COMPARISON_AND_QA.md',
+
     'src/timepilot/model_task_spec.py',
     'src/timepilot/model_task_store.py',
     'src/timepilot/model_task_api.py',
@@ -116,17 +473,17 @@ REQUIRED = (
     'tests/test_model_task_api_integration_v0390.py',
     'frontend/native-bi/tests/model_task_contract_v0390.test.mjs',
     'scripts/release_gate_v0390.py',
-    'docs/V0390_MODEL_TASK_CONTRACT_AND_QA.md',
+
     'scripts/target_mac_acceptance_v03810.py',
     'scripts/release_gate_v03810.py',
     'tests/test_v03810_mac_release_acceptance.py',
-    'docs/V03810_MAC_RELEASE_AND_QA.md',
+
     # v0.38.9 goal-driven Y/X task configuration
     'src/timepilot/model_task_designer.py',
     'tests/test_model_task_designer_v0389.py',
     'frontend/native-bi/tests/model_task_designer_v0389.test.mjs',
     'scripts/release_gate_v0389.py',
-    'docs/V0389_MODEL_TASK_DESIGN_AND_QA.md',
+
     # v0.38.8 hash-verified source-to-ZIP parity and fail-closed offline gating
     'bootstrap/visible_hidden_config_backup/github_workflows_offline_release.yml',
     'scripts/repair_macos_workflows_v0388.py',
@@ -135,12 +492,12 @@ REQUIRED = (
     'scripts/accept_offline_zip_runtime_v0388.py',
     'scripts/release_gate_v0388.py',
     'tests/test_v0388_archive_gate.py',
-    'docs/V0388_PHYSICAL_RELEASE_AND_QA.md',
+
     # v0.38.7 independent registered asset integrity & strict filesystem audit
     'scripts/release_gate_v0387.py',
     'scripts/v0387_physical_integrity_acceptance.py',
     'tests/test_v0387_integrity_audit.py',
-    'docs/V0387_PHYSICAL_INTEGRITY_REVIEW.md',
+
     # v0.38.6 provenance-scoped Parquet crash recovery and forensic evidence
     'src/timepilot/native_bi_recovery.py',
     'scripts/native_snapshot_audit.py',
@@ -148,31 +505,31 @@ REQUIRED = (
     'scripts/native_bi_physical_crash_acceptance.py',
     'scripts/release_gate_v0386.py',
     'tests/test_v0386_native_recovery.py',
-    'docs/V0386_NATIVE_SNAPSHOT_RECOVERY_AND_QA.md',
+
     # v0.38.5 durable synchronous publication and write-ahead stage receipts
     'src/timepilot/publication_journal.py',
     'scripts/release_gate_v0385.py',
     'tests/test_v0385_durable_publication.py',
     'frontend/native-bi/tests/featurelab385_publication_journal.test.mjs',
-    'docs/V0385_DURABLE_PUBLICATION_AND_QA.md',
+
     # v0.38.4 cross-process source identity and immutable catalog conflict gates
     'src/timepilot/publication_identity.py',
     'scripts/release_gate_v0384.py',
     'tests/test_v0384_publication_identity.py',
-    'docs/V0384_IDENTITY_CONCURRENCY_REVIEW.md',
+
     # v0.38.3 audited reconciliation, idempotent review and publish evidence
     'src/timepilot/publication_reconciliation.py',
     'scripts/release_gate_v0383.py',
     'tests/test_v0383_publication_reconciliation.py',
     'frontend/native-bi/tests/featurelab383_reconciliation_ui.test.mjs',
-    'docs/V0383_PUBLICATION_RECONCILIATION_AND_QA.md',
+
     # v0.38.2 role-scoped runtime, artifact commit fencing and measured footprint
     'src/timepilot/worker_runtime.py',
     'src/timepilot/worker_entrypoint.py',
     'scripts/featurelab382_worker_acceptance.py',
     'scripts/release_gate_v0382.py',
     'tests/test_v0382_light_runtime_and_fencing.py',
-    'docs/V0382_LIGHT_WORKER_AND_RECOVERY.md',
+
     # v0.38.1 independent job workers and operational diagnostics
     'src/timepilot/worker_supervisor.py',
     'src/timepilot/startup_guard.py',
@@ -182,13 +539,13 @@ REQUIRED = (
     'scripts/release_gate_v0381.py',
     'tests/test_v0381_worker_supervisor.py',
     'frontend/native-bi/tests/featurelab381_worker_diagnostics.test.mjs',
-    'docs/V0381_WORKER_RELIABILITY_AND_REVIEW.md',
+
     # v0.38.0 task-first lazy workbench, pinned statistical selection and regressions
     'scripts/release_gate_v0380.py',
     'scripts/featurelab380_chromium_dom_qa.py',
     'tests/test_featurelab380_field_scope.py',
     'frontend/native-bi/tests/featurelab380_task_scope.test.mjs',
-    'docs/V0380_TASK_WORKSPACE_REVIEW.md',
+
     # v0.37.9 recovery and complete offline runtime
     'scripts/offline_wheels.py',
     'scripts/release_gate_v0379.py',
@@ -197,7 +554,7 @@ REQUIRED = (
     'Dockerfile.offline',
     'tests/test_v0379_runtime_recovery.py',
     'tests/test_v0379_offline_release.py',
-    'docs/V0379_OFFLINE_RECOVERY_AND_QA.md',
+
     # v0.37.8 contract and physical release gates
     'src/timepilot/dashboard_metrics_contract.py',
     'contracts/featurelab/dashboard_metrics.schema.json',
@@ -206,7 +563,7 @@ REQUIRED = (
     'tests/test_featurelab378_logging_readiness.py',
     'frontend/native-bi/tests/featurelab378_metric_contract.test.mjs',
     'scripts/release_gate_v0378.py',
-    'docs/V0378_IMPLEMENTATION_AND_RELEASE_GATES.md',
+
     # v0.37.5-7 dashboard SQL, truthful statistics, independent verification
     'src/timepilot/feature_dashboard_sql.py',
     'tests/test_featurelab377_dashboard_regression.py',
@@ -214,19 +571,19 @@ REQUIRED = (
     'frontend/native-bi/tests/featurelab377_chart_race.test.mjs',
     'scripts/featurelab377_dashboard_acceptance.py',
     'scripts/featurelab377_dashboard_performance.py',
-    'docs/FEATURELAB_V0375_377_IMPLEMENTATION_AND_QA.md',
+
     'tests/test_featurelab374_dashboard_diagnostics.py',
     'frontend/native-bi/tests/featurelab374_dashboard_ui.test.mjs',
-    'docs/FEATURELAB_V0374_DASHBOARD_AND_LOGGING_QA.md',
+
     'scripts/npm_lock_health.py',
     'tests/test_mac_startup_npm_lock_hotfix.py',
-    'docs/MAC_STARTUP_HOTFIX_0373.md',
+
     # v0.37.3: unified evidence-only explanations, model comparisons and immutable reporting
     'src/timepilot/feature_evidence_v0373.py',
     'scripts/featurelab373_evidence_acceptance.py',
     'tests/test_featurelab373_evidence.py',
     'frontend/native-bi/tests/featurelab373_evidence_ui.test.mjs',
-    'docs/FEATURELAB_V0373_EVIDENCE_AND_QA.md',
+
     # v0.37.2: parameterized DuckDB overview, charts, real SQL parity and UI recovery
     'src/timepilot/feature_dashboard_v0372.py',
     'src/timepilot/static/data-dashboard-v0372.js',
@@ -237,14 +594,14 @@ REQUIRED = (
     'tests/test_featurelab372_dashboard_contract.py',
     'tests/test_featurelab372_real_duckdb.py',
     'frontend/native-bi/tests/featurelab372_dashboard_ui.test.mjs',
-    'docs/FEATURELAB_V0372_DASHBOARD_QA.md',
+
     # v0.37.1: singleton ESM, audited WebSocket, tested feature BI and 30 real Chrome transitions
     'src/timepilot/static/perspective-loader.js',
     'frontend/native-bi/src/connection-diagnostics.mjs',
     'frontend/native-bi/tests/connection-diagnostics-v0371.test.mjs',
     'scripts/featurelab371_chrome_cycles.py',
     'tests/test_v0371_bi_repair.py',
-    'docs/FEATURELAB_V0371_BI_REPAIR_AND_QA.md',
+
     # v0.37.0: real industrial raw-data contract, device/time separation, benchmarking
     'src/timepilot/industrial_dataset_v0370.py',
     'src/timepilot/industrial_eval_v0370.py',
@@ -260,12 +617,12 @@ REQUIRED = (
     'tests/test_featurelab370_industrial.py',
     'benchmarks/featurelab_v0370/PUBLIC_NAB_PIN.json',
     'examples/featurelab370_factory_schema.example.json',
-    'docs/FEATURELAB_V0370_INDUSTRIAL_ACCEPTANCE.md',
+
     # v0.36.5: mandatory installed-Chrome UI journey, browser-visible fixes, reproducible QA
     'scripts/featurelab365_chrome_journey.py',
     'tests/test_featurelab365_browser_gate.py',
     'frontend/native-bi/tests/featurelab365_refresh_and_error.test.mjs',
-    'docs/FEATURELAB_V0365_BROWSER_ACCEPTANCE.md',
+
     # v0.36.3-v0.36.4: reproducible real QA, project UX, math help and admin logs
     'scripts/featurelab364_physical_acceptance.py',
     'src/timepilot/system_logs.py',
@@ -277,7 +634,7 @@ REQUIRED = (
     'src/timepilot/static/vendor/MATHJAX_LICENSE.txt',
     'tests/test_system_logs_v0364.py',
     'frontend/native-bi/tests/featurelab364_workspace_and_help.test.mjs',
-    'docs/FEATURELAB_V0364_RELEASE_AND_QA.md',
+
     # v0.36.2 frozen, independent synthetic QA and reproducible API/ML gates
     'src/timepilot/featurelab362_reference.py',
     'src/timepilot/featurelab362_model_matrix.py',
@@ -289,7 +646,7 @@ REQUIRED = (
     'tests/test_featurelab362_duckdb.py',
     'benchmarks/featurelab_v0362/BASELINE.json',
     'benchmarks/featurelab_v0362/MODEL_BASELINE.json',
-    'docs/FEATURELAB_V0362_REGRESSION_QA.md',
+
     # v0.36.1 deterministic data-driven QA (not a production certification)
     'src/timepilot/featurelab361_fixtures.py',
     'src/timepilot/featurelab361_public.py',
@@ -298,7 +655,7 @@ REQUIRED = (
     'scripts/featurelab361_public_data.py',
     'tests/test_featurelab361_fixtures.py',
     'tests/test_featurelab361_public.py',
-    'docs/FEATURELAB_V0361_DATA_QA.md',
+
     # v0.36.0 real-source release gates and OS crash/migration QA
     'src/timepilot/featurelab360_gate.py',
     'scripts/featurelab360_acceptance.py',
@@ -307,7 +664,7 @@ REQUIRED = (
     'tests/test_featurelab360_migration.py',
     'tests/test_featurelab360_real_lease.py',
     'tests/test_featurelab360_static_assets.py',
-    'docs/FEATURELAB_V0360_ACCEPTANCE.md',
+
     'examples/featurelab360_field_map.example.json',
     # v0.35.6 integrated hand-built features, native BI, immutable report delivery
     'src/timepilot/static/analysis-delivery-ui.js',
@@ -316,7 +673,7 @@ REQUIRED = (
     'tests/test_featurelab356_delivery_contract.py',
     'frontend/native-bi/tests/featurelab356_unified_tools.test.mjs',
     'scripts/featurelab356_acceptance.py',
-    'docs/FEATURELAB_V0356_IMPLEMENTATION_REVIEW.md',
+
     # v0.35.5 evidence-only automatic judgement and model comparison
     'src/timepilot/feature_insights.py',
     'src/timepilot/static/analysis-insights-ui.js',
@@ -325,7 +682,7 @@ REQUIRED = (
     'tests/test_featurelab355_api.py',
     'frontend/native-bi/tests/featurelab355_insight_ui.test.mjs',
     'scripts/featurelab355_acceptance.py',
-    'docs/FEATURELAB_V0355_IMPLEMENTATION_REVIEW.md',
+
     # v0.35.3-v0.35.4 evidence-based visual explanation and one-page journey
     'src/timepilot/feature_chart_insights.py',
     'src/timepilot/feature_analysis_journey.py',
@@ -335,7 +692,7 @@ REQUIRED = (
     'tests/test_featurelab354_journey.py',
     'frontend/native-bi/tests/featurelab354_unified_workspace.test.mjs',
     'scripts/featurelab354_acceptance.py',
-    'docs/FEATURELAB_V0353_V0354_IMPLEMENTATION_REVIEW.md',
+
     # v0.35.2: human-attested maintenance resets, regime epochs and heldout-transfer evidence
     'src/timepilot/feature_industrial.py',
     'src/timepilot/feature_industrial_transfer.py',
@@ -344,7 +701,7 @@ REQUIRED = (
     'tests/test_featurelab352_real_duckdb.py',
     'frontend/native-bi/tests/featurelab352_industrial_ui.test.mjs',
     'scripts/featurelab352_acceptance.py',
-    'docs/FEATURELAB_V0352_IMPLEMENTATION_REVIEW.md',
+
     # v0.34.4—v0.35.1 trusted charts, search evidence, ablation, advanced handoff and QA
     'src/timepilot/feature_chart_semantics.py',
     'src/timepilot/feature_search_orchestrator.py',
@@ -353,13 +710,13 @@ REQUIRED = (
     'tests/test_featurelab344_real_duckdb.py',
     'frontend/native-bi/tests/featurelab351_integrated_ui.test.mjs',
     'scripts/featurelab351_acceptance.py',
-    'docs/FEATURELAB_V0344_V0351_IMPLEMENTATION_REVIEW.md',
+
     # v0.34.1-v0.34.3: adaptive, multi-family and PIT-safe review
     'src/timepilot/feature_strategy.py',
     'src/timepilot/feature_candidate_bridge.py',
     'tests/test_featurelab341_343_integration.py',
     'frontend/native-bi/tests/featurelab343_unified_workbench.test.mjs',
-    'docs/FEATURELAB_V0341_V0343_IMPLEMENTATION_REVIEW.md',
+
     # v0.34.0: source-pinned automatic EDA and model evidence UI
     'src/timepilot/feature_data_analysis.py',
     'src/timepilot/static/data-analysis-ui.js',
@@ -367,7 +724,7 @@ REQUIRED = (
     'tests/test_featurelab340_data_analysis.py',
     'frontend/native-bi/tests/featurelab340_data_analysis_ui.test.mjs',
     'frontend/native-bi/tests/featurelab340_model_evidence.test.mjs',
-    'docs/FEATURELAB_V0340_INTEGRATED_RELEASE_REVIEW.md',
+
     'scripts/featurelab340_acceptance.py',
     # v0.33.5: immutable report and actual DuckDB chart gate
     'src/timepilot/feature_report_artifacts.py',
@@ -379,7 +736,7 @@ REQUIRED = (
     'src/timepilot/feature_auto_coordinator.py',
     'tests/test_featurelab333_resilience.py',
     'frontend/native-bi/tests/featurelab333_resilience_ui.test.mjs',
-    'docs/FEATURELAB_V0333_RELEASE_REVIEW.md',
+
     # v0.33.2 fixed evaluation benchmarks, split isolation and audit
     'tests/test_featurelab332_fixed_benchmarks.py',
     'tests/test_featurelab332_real_duckdb.py',
@@ -388,7 +745,7 @@ REQUIRED = (
     'tests/fixtures/featurelab_v0332/static_binary.csv',
     'tests/fixtures/featurelab_v0332/multi_device_time.csv',
     'frontend/native-bi/tests/featurelab332_supervision.test.mjs',
-    'docs/FEATURELAB_V0332_RELEASE_REVIEW.md',
+
     # v0.33.0–v0.33.1 focused workbench, four real feature chart families and QA
     'src/timepilot/feature_workbench.py',
     'src/timepilot/static/feature-workbench-ui.js',
@@ -396,43 +753,43 @@ REQUIRED = (
     'tests/test_feature_workbench_v033.py',
     'frontend/native-bi/tests/featurelab331_workbench.test.mjs',
     'frontend/native-bi/tests/featurelab331_interaction.test.mjs',
-    'docs/FEATURELAB_V0330_V0331_RELEASE_REVIEW.md',
+
     # v0.32.4: legacy time/partition audit, strict real same-source receipt and UX
     'src/timepilot/feature_legacy_audit.py',
     'scripts/featurelab324_acceptance.py',
     'tests/test_featurelab324_legacy_gate_and_evidence.py',
     'tests/test_featurelab324_next_action.py',
     'frontend/native-bi/tests/featurelab324_manual_and_audit.test.mjs',
-    'docs/FEATURELAB_V0324_RELEASE_AND_REVIEW.md',
+
     # v0.32.3 P0/P1 safe temporal topology and supervised evidence UX
     'src/timepilot/feature_topology.py',
     'tests/test_featurelab323_topology_and_p1.py',
     'frontend/native-bi/tests/featurelab323_safe_auto_ui.test.mjs',
-    'docs/FEATURELAB_V0323_P0_P1_RELEASE_AND_REVIEW.md',
+
     # v0.32.2 supervised handoff, immutable artifact report and updated user docs
     'src/timepilot/feature_auto_delivery.py',
     'tests/test_featurelab322_same_artifact.py',
     'frontend/native-bi/tests/featurelab322_delivery_ui.test.mjs',
-    'docs/FEATURELAB_V0322_RELEASE_AND_REVIEW.md',
-    'docs/CURRENT_USER_GUIDE.md',
-    'docs/DOCUMENT_INDEX.md',
-    'docs/HISTORICAL_README.md',
+
+
+
+
     # v0.32.1 evidence-bounded LLM orchestration and candidate reranking
     'src/timepilot/feature_auto_agent.py',
     'tests/test_featurelab321_agent_orchestration.py',
     'frontend/native-bi/tests/featurelab321_agent_ui.test.mjs',
-    'docs/FEATURELAB_V0321_RELEASE_AND_REVIEW.md',
+
     # v0.32.0 source-pinned guided automatic FeatureLab
     'src/timepilot/feature_auto_analysis.py',
     'src/timepilot/feature_time_inference.py',
     'src/timepilot/static/feature-auto-ui.js',
     'tests/test_featurelab32_auto_workflow.py',
     'frontend/native-bi/tests/featurelab32_auto_ui.test.mjs',
-    'docs/FEATURELAB_V032_RELEASE_AND_REVIEW.md',
+
     # v0.31.0 macOS/OneDrive deployment repair entry points
     'scripts/setup_native_bi.py',
     'tests/test_mac_source_repair_v0310.py',
-    'docs/MAC_SOURCE_AND_BI_REPAIR_V0310.md',
+
     # v0.31.0 production gates: dynamic workflow, advanced PIT, real human QA
     'src/timepilot/feature_advanced_join.py',
     'src/timepilot/feature_workflow.py',
@@ -444,7 +801,7 @@ REQUIRED = (
     'tests/test_featurelab31_join_release.py',
     'tests/test_featurelab31_business_metrics.py',
     'frontend/native-bi/tests/featurelab31_workflow.test.mjs',
-    'docs/FEATURELAB_V031_RELEASE_AND_REVIEW.md',
+
     # v0.30.0 optional industrial feature algorithms and same-source supervised gate
     'src/timepilot/feature_advanced.py','src/timepilot/feature_advanced_service.py',
     'src/timepilot/feature_advanced_isolation.py',
@@ -453,16 +810,16 @@ REQUIRED = (
     'tests/test_featurelab30_optional_engines.py',
     'scripts/featurelab30_e2e.py',
     'requirements-featurelab-advanced.txt',
-    'docs/FEATURELAB_V030_RELEASE_AND_REVIEW.md',
+
     # v0.29.0: fold-only feature quality, model contribution, drift, search and review
     'src/timepilot/feature_search.py', 'src/timepilot/feature_stability.py',
     'tests/test_featurelab29_selection_and_search.py',
     'tests/test_featurelab29_review_and_schema.py',
     'scripts/featurelab29_benchmark.py',
-    'docs/FEATURELAB_V029_RELEASE_AND_REVIEW.md',
+
     'src/timepilot/projects.py',
     'scripts/inspect_catalog.py', 'scripts/accept_catalog_v0261.py',
-    'tests/test_catalog_bootstrap_v0261.py', 'docs/CATALOG_STARTUP_V0261.md',
+    'tests/test_catalog_bootstrap_v0261.py', 
     # v0.25.7-v0.26.0 independent-audit repairs and Viewer receipts
     'src/timepilot/feature_artifact_policy.py',
     'src/timepilot/feature_label_contract.py',
@@ -472,7 +829,7 @@ REQUIRED = (
     'tests/test_featurelab4_real_duckdb_v0258.py',
     'scripts/accept_featurelab4_stages.py',
     'scripts/accept_featurelab4_ui_v0260.py',
-    'docs/featurelab/ITERATION_V0257_V0260_QA.md',
+
     # v0.25.3-v0.25.6 audited feature safety, preview, comparison and Agent
     'src/timepilot/feature_safety.py', 'src/timepilot/feature_viewer_state.py',
     'src/timepilot/static/feature-perspective-bridge.js',
@@ -482,7 +839,7 @@ REQUIRED = (
     'tests/test_featurelab3_versions_v0255.py',
     'tests/test_featurelab3_agent_v0256.py',
     'tests/test_featurelab3_real_duckdb_v0254.py',
-    'docs/featurelab/ITERATION_V0253_V0256_QA.md',
+
     # v0.24.7-v0.25.2 FeatureLab 2.0 contracts, profiling, execution, evaluation, registry and Agent
     'src/timepilot/feature_contracts.py','src/timepilot/feature_semantics.py',
     'src/timepilot/feature_operator_registry.py','src/timepilot/feature_dag.py',
@@ -502,9 +859,9 @@ REQUIRED = (
     'tests/test_featurelab2_monitor_and_pit_v0251.py',
     'tests/test_featurelab2_agent_workflows_v0252.py',
     'tests/test_featurelab2_real_duckdb_v0249.py',
-    'docs/featurelab/USER_GUIDE.md','docs/featurelab/API_CONTRACT.md',
-    'docs/featurelab/OPERATOR_CATALOG.md','docs/featurelab/AGENT_TOOL_MANIFEST.md',
-    'docs/featurelab/ITERATION_V0247_V0252_QA.md',
+
+
+
     'contracts/featurelab/data_contract.schema.json',
     'contracts/featurelab/feature_spec_v2.schema.json',
     'examples/featurelab/equipment_wide.csv',
@@ -514,7 +871,7 @@ REQUIRED = (
     'frontend/native-bi/src/series-preservation.mjs',
     'frontend/native-bi/tests/series-preservation-v0246.test.mjs',
     'tests/test_bi_ux_preferences_v0246.py','tests/test_bi_ux_static_v0246.py','scripts/accept_bi_ux_v0246.py',
-    'docs/BI_USER_GUIDE_CN.md','docs/ITERATION_V0246_QA.md',
+
     # v0.24.1-v0.24.5: recoverable summaries, source contracts, causal
     # FeatureLab, single-viewer tool patches and bounded reasoning.
     'src/timepilot/import_data_contract.py',
@@ -527,7 +884,7 @@ REQUIRED = (
     'tests/test_import_contract_and_jobs_v0242.py',
     'tests/test_feature_lab_v0244.py','tests/test_bi_math_and_context_v0245.py',
     'scripts/accept_bi_stages_v0245.py',
-    'docs/ITERATION_V0241_V0245_QA.md',
+
     # v0.23.6-v0.24.0: asset lifecycle, single-viewer bridge, bounded planner and QA
     'src/timepilot/asset_lifecycle.py',
     'src/timepilot/bi_perspective_workspace.py',
@@ -546,7 +903,7 @@ REQUIRED = (
     'tests/test_bi_reasoning_v0240.py',
     'tests/test_bi_reasoning_effort_v0240.py',
     'benchmarks/perspective_capability_matrix.json',
-    'docs/ITERATION_V0236_V0240_QA.md',
+
     # v0.23.3-v0.23.5 source delivery: core APIs, static UI, real-engine acceptance gates
     'src/timepilot/project_migrations.py', 'src/timepilot/bi_ui_preferences.py',
     'src/timepilot/import_summary.py', 'src/timepilot/bi_intent_resolver.py',
@@ -562,7 +919,7 @@ REQUIRED = (
     'scripts/accept_bi_workspace_ui_v0233.py', 'scripts/accept_import_summary_v0234.py',
     'scripts/accept_bi_fuzzy_live_v0235.py', 'scripts/evaluate_bi_fuzzy_v0235.py',
     'benchmarks/bi_nl/v2_fuzzy_cases.jsonl', 'benchmarks/bi_nl/annotation_schema.json',
-    'docs/ITERATION_V0233_V0235_QA.md',
+
     # v0.23.2: immutable approved derivations, fixed BI evaluation, industrial real integration gates
     'src/timepilot/derived_assets.py','src/timepilot/derived_assets_api.py',
     'src/timepilot/bi_nl_evaluation.py',
@@ -571,7 +928,7 @@ REQUIRED = (
     'scripts/accept_industrial_bi_v0232.py',
     'scripts/evaluate_bi_nl_v0232.py',
     'benchmarks/bi_nl/v1_fixed_cases.jsonl',
-    'docs/APPROVED_DERIVATIONS_AND_BI_EVAL_V0232.md',
+
 
     # v0.23.0 and v0.23.1: scoped agent tools, immutable BI workspaces and live acceptance
     'src/timepilot/bi_tool_registry.py', 'src/timepilot/bi_query_engine.py',
@@ -581,7 +938,7 @@ REQUIRED = (
     'frontend/native-bi/tests/analytical-dashboard-v0231.test.mjs',
     'scripts/accept_conversational_bi_v0231.py',
     'scripts/accept_bi_conversation_browser_v0231.py',
-    'docs/CONVERSATIONAL_BI_WORKBENCH_V0231.md',
+
     'src/timepilot/enterprise_security.py', 'src/timepilot/physical_store.py',
     'src/timepilot/industrial_bi.py',
     'src/timepilot/static/login.html', 'src/timepilot/static/identity.html',
@@ -591,7 +948,7 @@ REQUIRED = (
     'scripts/benchmark_native_bi.py', 'scripts/system_chrome.py',
     'tests/test_enterprise_security_v021.py', 'tests/test_physical_store_v021.py',
     'tests/test_industrial_bi_v021.py', 'tests/test_industrial_duckdb_v021.py',
-    'docs/ENTERPRISE_BI_V0210.md',
+
     # v0.22.1 universal source scanner, region directory and one-click batch
     'src/timepilot/table_region_scanner.py',
     'src/timepilot/project_region_catalog.py',
@@ -600,7 +957,7 @@ REQUIRED = (
     'src/timepilot/project_publish_batches.py',
     'tests/test_universal_import_v0221.py',
     'scripts/accept_universal_import_v0221.py',
-    'docs/UNIVERSAL_IMPORT_BATCH_V0221.md',
+
 
     '.dockerignore', '.env.example', '.gitignore', '.github/workflows/ci.yml',
     '.python-version', 'pyproject.toml', 'requirements.txt',
@@ -622,11 +979,11 @@ REQUIRED = (
     'src/timepilot/generic_publish_checkpoint.py', 'src/timepilot/build_lock.py',
     'src/timepilot/runtime_backup.py',
     'scripts/preflight_schema.py', 'scripts/backup_runtime.py',
-    'docs/DATA_PLATFORM_UNIFICATION_V0201.md',
+
     'tests/test_data_governance_v020.py', 'tests/test_project_publication_jobs_v020.py',
-    'docs/UNIVERSAL_DATA_WORKFLOW_V0160.md', 'tests/test_generic_data_workflow_v016.py',
-    'docs/DEVICE_TEMPERATURE_MODELING_V0170.md',
-    'docs/INDUSTRIAL_MODELING_V0180.md', 'tests/test_industrial_modeling_v018.py',
+     'tests/test_generic_data_workflow_v016.py',
+
+     'tests/test_industrial_modeling_v018.py',
     'tests/test_modeling_workflow_v017.py', 'tests/test_modeling_browser_v017.py',
     'src/timepilot/smart_import.py', 'src/timepilot/smart_import_api.py',
     'src/timepilot/static/smart-import-ui.js', 'src/timepilot/static/smart-import-ui.css',
@@ -635,8 +992,8 @@ REQUIRED = (
     'scripts/accept_workbench_browser.py', 'tests/test_smart_workbench_v070.py',
     'src/timepilot/data_understanding.py', 'src/timepilot/data_understanding_api.py',
     'scripts/accept_data_agent_browser.py', 'tests/test_data_understanding_v080.py',
-    'docs/DATA_AGENT_V080.md',
-    'docs/P0_UNIFIED_ASSETS_V090.md',
+
+
     'src/timepilot/data_assets.py', 'src/timepilot/data_assets_api.py',
     'src/timepilot/static/data-assets-ui.js', 'tests/test_p0_data_assets_v090.py',
     'scripts/accept_native_bi_live.py', 'scripts/build_native_bi.py',
@@ -646,7 +1003,7 @@ REQUIRED = (
     'TIMEPILOT.sh', 'TIMEPILOT.bat', 'scripts/launcher.py',
     'src/timepilot/agent_tools.py', 'src/timepilot/agent_executor.py',
     'src/timepilot/agent_api.py', 'src/timepilot/static/agent-ui.js',
-    'tests/test_unified_agent_v100.py', 'docs/UNIFIED_SKILLS_EXECUTOR_V0100.md',
+    'tests/test_unified_agent_v100.py', 
     'skills/data-understanding/SKILL.md', 'skills/data-quality/SKILL.md',
     'skills/bi-analysis/SKILL.md', 'skills/feature-engineering/SKILL.md',
     'skills/forecast-preparation/SKILL.md',
@@ -667,16 +1024,16 @@ REQUIRED = (
     'src/timepilot/project_import_jobs.py',
     'src/timepilot/import_checkpoints.py',
     'src/timepilot/static/project-bi-ui.js', 'src/timepilot/static/project-bi-ui.css',
-    'tests/test_project_bi_recovery_v015.py', 'docs/PROJECT_BI_WORKBENCH_V0150.md',
+    'tests/test_project_bi_recovery_v015.py', 
     'src/timepilot/static/project-ui.js', 'src/timepilot/static/project-ui.css',
     'scripts/ensure_native_bi.py', 'tests/test_projects_v013.py',
-    'tests/test_project_layout_v013.py', 'docs/PROJECT_WORKFLOW_V0130.md',
+    'tests/test_project_layout_v013.py', 
     'tests/test_project_async_import_v014.py',
     'tests/test_project_profile_v014.py',
     'tests/test_model_semantic_proposals_v014.py',
-    'docs/PROJECT_WORKFLOW_V0140.md',
+
     'tests/test_research_stage4_v0110.py',
-    'docs/RESEARCH_AUTONOMY_V0110.md',
+
     'scripts/accept_research_browser.py',
 
 )
@@ -686,13 +1043,102 @@ REQUIRED = (
 # CI settings, Docker config, docs and frontend build inputs are release artifacts,
 # so their absence must not make a working service unstartable.
 RUNTIME_REQUIRED = (
+    'src/timepilot/data_foundation/actual_revisions.py',
+    'contracts/data_foundation/forecast_actual_revision.schema.json',
+    'src/timepilot/data_foundation/forecast_comparison.py',
+    'src/timepilot/data_foundation/source_capture.py',
+    'src/timepilot/data_foundation/classification_operating_point.py',
+    'src/timepilot/data_foundation/maintenance_review.py',
+    'contracts/data_foundation/forecast_maintenance_review.schema.json',
+    'contracts/data_foundation/forecast_comparison_request.schema.json',
+    'src/timepilot/data_foundation/domain_evaluation.py',
+    'src/timepilot/data_foundation/business_templates.py',
+    'src/timepilot/data_foundation/forecast_cycles.py',
+    'src/timepilot/data_foundation/forecast_monitoring.py',
+    'src/timepilot/data_foundation/forecast_workbench.py',
+    'contracts/data_foundation/forecast_model_use.schema.json',
+    'contracts/data_foundation/forecast_business_actuals.schema.json',
+    'tests/test_release_v04228.py',
+    'scripts/accept_forecast_workbench.py',
+    'scripts/accept_forecast_workbench_browser.py',
+    'frontend/native-bi/tests/data_foundation_forecast_workbench.test.mjs',
+    'src/timepilot/data_foundation/partition_forecasts.py',
+    'src/timepilot/data_foundation/partition_agent.py',
+    'contracts/data_foundation/partition_forecast_request.schema.json',
+    'contracts/data_foundation/partition_forecast_actuals.schema.json',
+    'contracts/data_foundation/partition_agent_plan.schema.json',
+    'src/timepilot/data_foundation/partition_statistics.py',
+    'src/timepilot/data_foundation/partition_validation.py',
+    'src/timepilot/data_foundation/partition_training.py',
+    'src/timepilot/data_foundation/relation_audit.py',
+    'contracts/data_foundation/partition_train_request.schema.json',
+    'contracts/data_foundation/partition_train_final.schema.json',
+    'scripts/accept_partition_training.py',
+    'tests/test_release_v04223.py',
+    'src/timepilot/data_foundation/auto_study.py',
+    'contracts/data_foundation/auto_study_request.schema.json',
+    'contracts/data_foundation/auto_study_submission.schema.json',
+    'src/timepilot/data_foundation/raw_frozen.py',
+    'src/timepilot/data_foundation/external_evaluation.py',
+    'contracts/data_foundation/raw_source_review.schema.json',
+    'contracts/data_foundation/raw_frozen_input.schema.json',
+    'contracts/data_foundation/external_plan_input.schema.json',
+    'contracts/data_foundation/external_deposit.schema.json',
+    'contracts/data_foundation/external_open.schema.json',
+    'contracts/data_foundation/external_approval.schema.json',
+    'src/timepilot/data_foundation/deployments.py',
+    'src/timepilot/data_foundation/frozen_study.py',
+    'src/timepilot/model_adapters/frozen_tabular.py',
+    'contracts/data_foundation/validate_frozen.schema.json',
+    'contracts/data_foundation/approve_frozen.schema.json',
+    'contracts/data_foundation/change_deployment.schema.json',
+    'contracts/data_foundation/deployment_batch.schema.json',
+    'contracts/data_foundation/monitor_input.schema.json',
+    'contracts/data_foundation/frozen_study_input.schema.json',
+    'src/timepilot/data_foundation/method_contracts.py',
+    'src/timepilot/data_foundation/task_index.py',
+    'src/timepilot/model_adapters/preprocessing.py',
+    'src/timepilot/distribution_profile.py',
+    'src/timepilot/data_foundation/distributions.py',
+    'src/timepilot/data_foundation/feature_experiments.py',
+    'src/timepilot/data_foundation/feature_studies.py',
+    'contracts/data_foundation/feature_study_request.schema.json',
+    'contracts/data_foundation/feature_study_submission.schema.json',
+    'contracts/data_foundation/feature_study_final.schema.json',
+    'tests/test_feature_studies.py',
+    'src/timepilot/static/distribution-profile-ui.js',
+
+    # v0.42.3 contract-driven feature proposals and fixed-horizon regression
+    'src/timepilot/data_foundation/feature_proposals.py',
+    'contracts/data_foundation/feature_proposal_input.schema.json',
+    'tests/test_feature_proposals_v0423.py',
+    'tests/test_fixed_horizon_v0423.py',
+    'tests/test_browser_feature_candidates_v0423.py',
+
+    'src/timepilot/enterprise_contract/visibility.py',
+    # v0.41.12 independent enterprise standard, signed, project-scoped manual review
+    'scripts/release_gate_v04112.py',
+    'src/timepilot/enterprise_contract/catalog.py',
+    'src/timepilot/enterprise_contract/profile.py',
+    'src/timepilot/enterprise_contract/templates/material_master.contract.json',
+    'src/timepilot/enterprise_contract/schemas/sc_dataset_contract.v1_2.schema.json',
+    'tests/test_enterprise_contract_v04112.py',
+    'frontend/native-bi/tests/enterprise_protocol_v04112.test.mjs',
+
+    # v0.41.5 signed paired evaluation with per-sample provenance
+    'src/timepilot/data_foundation/evaluation.py',
+    'contracts/data_foundation/paired_evaluation.schema.json',
+    'tests/test_data_foundation_v0415.py',
+    'frontend/native-bi/tests/data_foundation_evaluation_v0415.test.mjs',
+    'scripts/release_gate_v0415.py',
+
     # v0.40.5 deterministic industrial synthetic QA and real browser contract
     'src/timepilot/synthetic_industrial.py',
     'scripts/accept_synthetic_industrial_v0405.py',
     'scripts/accept_prediction_browser_contract_v0405.py',
     'tests/test_synthetic_industrial_v0405.py',
     'scripts/release_gate_v0405.py',
-    'docs/V0405_SYNTHETIC_INDUSTRIAL_ACCEPTANCE_REVIEW.md',
+
     # v0.40.4 million-row query budgets, native prediction-row identity and
     # target-only physical performance acceptance
     'frontend/native-bi/src/prediction-selection.mjs',
@@ -700,14 +1146,14 @@ RUNTIME_REQUIRED = (
     'tests/test_model_prediction_scale_v0404.py',
     'scripts/accept_prediction_scale_v0404.py',
     'scripts/release_gate_v0404.py',
-    'docs/V0404_PREDICTION_SCALE_PERSPECTIVE_REVIEW.md',
+
     # v0.40.3 signed tabular lineage, forecast history edges and scoped BI query
     'src/timepilot/model_tabular_lineage.py',
     'src/timepilot/model_prediction_query.py',
     'tests/test_model_prediction_query_lineage_v0403.py',
     'frontend/native-bi/tests/model_prediction_query_v0403.test.mjs',
     'scripts/release_gate_v0403.py',
-    'docs/V0403_PREDICTION_BI_WINDOW_LINEAGE_REVIEW.md',
+
     'src/timepilot/model_task_temporal_bridge.py',
     'src/timepilot/model_task_spec.py',
     'src/timepilot/model_task_store.py',
@@ -716,11 +1162,11 @@ RUNTIME_REQUIRED = (
     'src/timepilot/model_task_execution.py',
     'scripts/release_gate_v0391.py',
     'tests/test_model_task_execution_v0391.py',
-    'docs/V0391_MODEL_COMPARISON_AND_QA.md',
+
     'src/timepilot/model_task_execution.py',
     'tests/test_model_task_execution_v0391.py',
     'scripts/release_gate_v0391.py',
-    'docs/V0391_MODEL_COMPARISON_AND_QA.md',
+
     'src/timepilot/model_task_spec.py',
     'src/timepilot/model_task_store.py',
     'src/timepilot/model_task_api.py',
@@ -728,11 +1174,11 @@ RUNTIME_REQUIRED = (
     'tests/test_model_task_api_integration_v0390.py',
     'frontend/native-bi/tests/model_task_contract_v0390.test.mjs',
     'scripts/release_gate_v0390.py',
-    'docs/V0390_MODEL_TASK_CONTRACT_AND_QA.md',
+
     'scripts/target_mac_acceptance_v03810.py',
     'scripts/release_gate_v03810.py',
     'tests/test_v03810_mac_release_acceptance.py',
-    'docs/V03810_MAC_RELEASE_AND_QA.md',
+
     # v0.38.8 hash-verified source-to-ZIP parity and fail-closed offline gating
     'bootstrap/visible_hidden_config_backup/github_workflows_offline_release.yml',
     'scripts/repair_macos_workflows_v0388.py',
@@ -741,12 +1187,12 @@ RUNTIME_REQUIRED = (
     'scripts/accept_offline_zip_runtime_v0388.py',
     'scripts/release_gate_v0388.py',
     'tests/test_v0388_archive_gate.py',
-    'docs/V0388_PHYSICAL_RELEASE_AND_QA.md',
+
     # v0.38.7 independent registered asset integrity & strict filesystem audit
     'scripts/release_gate_v0387.py',
     'scripts/v0387_physical_integrity_acceptance.py',
     'tests/test_v0387_integrity_audit.py',
-    'docs/V0387_PHYSICAL_INTEGRITY_REVIEW.md',
+
     # v0.38.1 worker processes and selected execution entrypoints
     'src/timepilot/worker_supervisor.py',
     'src/timepilot/startup_guard.py',
@@ -757,7 +1203,7 @@ RUNTIME_REQUIRED = (
     'scripts/featurelab380_chromium_dom_qa.py',
     'tests/test_featurelab380_field_scope.py',
     'frontend/native-bi/tests/featurelab380_task_scope.test.mjs',
-    'docs/V0380_TASK_WORKSPACE_REVIEW.md',
+
     # v0.37.8 contract and physical release gates
     'src/timepilot/dashboard_metrics_contract.py',
     'contracts/featurelab/dashboard_metrics.schema.json',
@@ -766,7 +1212,7 @@ RUNTIME_REQUIRED = (
     'tests/test_featurelab378_logging_readiness.py',
     'frontend/native-bi/tests/featurelab378_metric_contract.test.mjs',
     'scripts/release_gate_v0378.py',
-    'docs/V0378_IMPLEMENTATION_AND_RELEASE_GATES.md',
+
     # v0.37.5-7 dashboard SQL, truthful statistics, independent verification
     'src/timepilot/feature_dashboard_sql.py',
     'tests/test_featurelab377_dashboard_regression.py',
@@ -774,10 +1220,10 @@ RUNTIME_REQUIRED = (
     'frontend/native-bi/tests/featurelab377_chart_race.test.mjs',
     'scripts/featurelab377_dashboard_acceptance.py',
     'scripts/featurelab377_dashboard_performance.py',
-    'docs/FEATURELAB_V0375_377_IMPLEMENTATION_AND_QA.md',
+
     'tests/test_featurelab374_dashboard_diagnostics.py',
     'frontend/native-bi/tests/featurelab374_dashboard_ui.test.mjs',
-    'docs/FEATURELAB_V0374_DASHBOARD_AND_LOGGING_QA.md',
+
     'src/timepilot/feature_evidence_v0373.py',
     # v0.37.2: parameterized DuckDB overview, charts, real SQL parity and UI recovery
     'src/timepilot/feature_dashboard_v0372.py',
@@ -789,14 +1235,14 @@ RUNTIME_REQUIRED = (
     'tests/test_featurelab372_dashboard_contract.py',
     'tests/test_featurelab372_real_duckdb.py',
     'frontend/native-bi/tests/featurelab372_dashboard_ui.test.mjs',
-    'docs/FEATURELAB_V0372_DASHBOARD_QA.md',
+
     # v0.37.1: singleton ESM, audited WebSocket, tested feature BI and 30 real Chrome transitions
     'src/timepilot/static/perspective-loader.js',
     'frontend/native-bi/src/connection-diagnostics.mjs',
     'frontend/native-bi/tests/connection-diagnostics-v0371.test.mjs',
     'scripts/featurelab371_chrome_cycles.py',
     'tests/test_v0371_bi_repair.py',
-    'docs/FEATURELAB_V0371_BI_REPAIR_AND_QA.md',
+
     # v0.36.1 deterministic data-driven QA (not a production certification)
     'src/timepilot/featurelab361_fixtures.py',
     'src/timepilot/featurelab361_public.py',
@@ -805,7 +1251,7 @@ RUNTIME_REQUIRED = (
     'scripts/featurelab361_public_data.py',
     'tests/test_featurelab361_fixtures.py',
     'tests/test_featurelab361_public.py',
-    'docs/FEATURELAB_V0361_DATA_QA.md',
+
     # v0.35.6 integrated hand-built features, native BI, immutable report delivery
     'src/timepilot/static/analysis-delivery-ui.js',
     'src/timepilot/static/analysis-delivery-ui.css',
@@ -813,7 +1259,7 @@ RUNTIME_REQUIRED = (
     'tests/test_featurelab356_delivery_contract.py',
     'frontend/native-bi/tests/featurelab356_unified_tools.test.mjs',
     'scripts/featurelab356_acceptance.py',
-    'docs/FEATURELAB_V0356_IMPLEMENTATION_REVIEW.md',
+
     # v0.35.5 evidence-only automatic judgement and model comparison
     'src/timepilot/feature_insights.py',
     'src/timepilot/static/analysis-insights-ui.js',
@@ -822,7 +1268,7 @@ RUNTIME_REQUIRED = (
     'tests/test_featurelab355_api.py',
     'frontend/native-bi/tests/featurelab355_insight_ui.test.mjs',
     'scripts/featurelab355_acceptance.py',
-    'docs/FEATURELAB_V0355_IMPLEMENTATION_REVIEW.md',
+
     # v0.35.2: human-attested maintenance resets, regime epochs and heldout-transfer evidence
     'src/timepilot/feature_industrial.py',
     'src/timepilot/feature_industrial_transfer.py',
@@ -834,27 +1280,27 @@ RUNTIME_REQUIRED = (
     'tests/test_featurelab344_real_duckdb.py',
     'frontend/native-bi/tests/featurelab351_integrated_ui.test.mjs',
     'scripts/featurelab351_acceptance.py',
-    'docs/FEATURELAB_V0344_V0351_IMPLEMENTATION_REVIEW.md',
+
     # v0.33.3 server-side continuation, bounded AI modes and delivery resilience
     'src/timepilot/feature_auto_coordinator.py',
     'tests/test_featurelab333_resilience.py',
     'frontend/native-bi/tests/featurelab333_resilience_ui.test.mjs',
-    'docs/FEATURELAB_V0333_RELEASE_REVIEW.md',
+
     # v0.32.2 supervised handoff, immutable artifact report and updated user docs
     'src/timepilot/feature_auto_delivery.py',
     'tests/test_featurelab322_same_artifact.py',
     'frontend/native-bi/tests/featurelab322_delivery_ui.test.mjs',
-    'docs/FEATURELAB_V0322_RELEASE_AND_REVIEW.md',
-    'docs/CURRENT_USER_GUIDE.md',
-    'docs/DOCUMENT_INDEX.md',
-    'docs/HISTORICAL_README.md',
+
+
+
+
     # v0.31.0 macOS/OneDrive deployment repair entry points
     'scripts/setup_native_bi.py',
     'tests/test_mac_source_repair_v0310.py',
-    'docs/MAC_SOURCE_AND_BI_REPAIR_V0310.md',
+
     'src/timepilot/projects.py',
     'scripts/inspect_catalog.py', 'scripts/accept_catalog_v0261.py',
-    'tests/test_catalog_bootstrap_v0261.py', 'docs/CATALOG_STARTUP_V0261.md',
+    'tests/test_catalog_bootstrap_v0261.py', 
     'src/timepilot/asset_lifecycle.py',
     'src/timepilot/bi_perspective_workspace.py',
     'src/timepilot/bi_tool_manifest.py',
@@ -883,7 +1329,7 @@ RUNTIME_REQUIRED = (
     'frontend/native-bi/tests/analytical-dashboard-v0231.test.mjs',
     'scripts/accept_conversational_bi_v0231.py',
     'scripts/accept_bi_conversation_browser_v0231.py',
-    'docs/CONVERSATIONAL_BI_WORKBENCH_V0231.md',
+
     'pyproject.toml',
     'src/timepilot/__init__.py', 'src/timepilot/__main__.py',
     'src/timepilot/sdk.py', 'src/timepilot/api.py', 'src/timepilot/cli.py',
@@ -935,7 +1381,21 @@ def check_runtime_tree(root: Path) -> tuple[list[str], list[str], dict | None]:
     archive verification still uses the strict full-tree contract unchanged.
     """
     all_issues, manifest = check_tree(root)
-    critical = set(RUNTIME_REQUIRED)
+    # Startup must never fail merely because source-distribution QA files,
+    # historical reports, test fixtures or frontend test sources were excluded
+    # from an installed app. They remain strictly required by check_tree().
+    # Executable Python and the actual launch/setup entrypoints are fatal.
+    runtime_scripts = {
+        'launcher.py', 'verify_installation.py', 'release_integrity.py',
+        'ensure_native_bi.py', 'setup_native_bi.py', 'build_native_bi.py',
+        'node_toolchain.py', 'npm_runtime.py', 'npm_lock_health.py',
+        'sync_requirements.py', 'repair_installation.py', 'restore_hidden.py',
+        'backup_runtime.py', 'preflight_schema.py',
+    }
+    critical = {name for name in RUNTIME_REQUIRED
+                if name.startswith('src/timepilot/')
+                or name in {'pyproject.toml', 'TIMEPILOT.bat', 'TIMEPILOT.sh'}
+                or (name.startswith('scripts/') and name[8:] in runtime_scripts)}
     errors: list[str] = []
     warnings: list[str] = []
     for filename in sorted(critical):
@@ -1017,6 +1477,9 @@ def project_version(root: Path) -> str:
 
 
 def build_manifest(root: Path) -> dict:
+    problems = recovery_pair_issues(root)
+    if problems:
+        raise ValueError('; '.join(problems))
     files = source_files(root)
     missing = sorted(set(REQUIRED) - files.keys())
     if missing:
@@ -1081,6 +1544,7 @@ def validate_manifest(root: Path, payload: object, *, detect_extra: bool = True)
             continue
         if target.stat().st_size != meta['bytes'] or file_sha256(target) != meta['sha256']:
             issues.append(f'CHANGED OR DAMAGED FILE: {name}')
+    issues.extend(recovery_pair_issues(root))
     if detect_extra:
         extra = set(source_files(root)) - set(files)
         if extra:
@@ -1094,3 +1558,34 @@ def check_tree(root: Path, *, detect_extra: bool = False) -> tuple[list[str], di
     except (OSError, ValueError) as exc:
         return [f'Release manifest missing or invalid: {exc}'], None
     return validate_manifest(root, payload, detect_extra=detect_extra), payload
+
+
+def check_target_source(root: Path) -> tuple[list[str], dict | None, str | None]:
+    """Strict source check with one explicit, validated local build artifact.
+
+    A generated npm lock is allowed on a target host, not promoted to signed
+    source. A signed lock still has to match its manifest. No other extra
+    tracked source file is exempted.
+    """
+    issues, manifest = check_tree(root, detect_extra=False)
+    if not isinstance(manifest, dict) or not isinstance(manifest.get('files'), dict):
+        return issues, manifest, None
+    name = 'frontend/native-bi/package-lock.json'
+    extras = set(source_files(root)) - set(manifest['files'])
+    local_hash = None
+    lock = root / name
+    if lock.is_symlink():
+        issues.append('UNSAFE LOCAL NPM LOCK: symlink')
+    elif lock.is_file():
+        try:
+            from npm_lock_health import lock_issues
+        except ImportError:
+            from scripts.npm_lock_health import lock_issues
+        problems = lock_issues(lock.parent)
+        issues.extend(problems)
+        if name in extras and not problems:
+            local_hash = file_sha256(lock)
+            extras.remove(name)
+    if extras:
+        issues.append('EXTRA SOURCE FILES (possible mixed release): ' + ', '.join(sorted(extras)[:30]))
+    return issues, manifest, local_hash

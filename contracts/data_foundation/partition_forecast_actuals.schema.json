@@ -1,0 +1,71 @@
+{
+  "$defs": {
+    "ActualItem": {
+      "additionalProperties": false,
+      "properties": {
+        "sample_id": {
+          "pattern": "^[a-f0-9]{32}$",
+          "title": "Sample Id",
+          "type": "string"
+        },
+        "actual": {
+          "title": "Actual",
+          "type": "number"
+        },
+        "available_at": {
+          "maxLength": 80,
+          "title": "Available At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "sample_id",
+        "actual",
+        "available_at"
+      ],
+      "title": "ActualItem",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "manifest_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Manifest Sha256",
+      "type": "string"
+    },
+    "evaluation_as_of": {
+      "maxLength": 80,
+      "title": "Evaluation As Of",
+      "type": "string"
+    },
+    "source_reference": {
+      "maxLength": 500,
+      "minLength": 3,
+      "title": "Source Reference",
+      "type": "string"
+    },
+    "items": {
+      "items": {
+        "$ref": "#/$defs/ActualItem"
+      },
+      "maxItems": 5000,
+      "minItems": 1,
+      "title": "Items",
+      "type": "array"
+    },
+    "confirm": {
+      "default": false,
+      "title": "Confirm",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "manifest_sha256",
+    "evaluation_as_of",
+    "source_reference",
+    "items"
+  ],
+  "title": "ActualBatch",
+  "type": "object"
+}

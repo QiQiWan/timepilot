@@ -1,0 +1,32 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "baseline_run_id": {
+      "maxLength": 80,
+      "minLength": 1,
+      "title": "Baseline Run Id",
+      "type": "string"
+    },
+    "candidate_run_id": {
+      "maxLength": 80,
+      "minLength": 1,
+      "title": "Candidate Run Id",
+      "type": "string"
+    },
+    "model": {
+      "default": "linear",
+      "enum": [
+        "linear",
+        "forest"
+      ],
+      "title": "Model",
+      "type": "string"
+    }
+  },
+  "required": [
+    "baseline_run_id",
+    "candidate_run_id"
+  ],
+  "title": "FeatureComparisonInput",
+  "type": "object"
+}

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -64,11 +65,12 @@ def test_build_config_and_main_define_same_required_browser_exports():
     assert "preserveEntrySignatures: 'strict'" in config
     assert 'perspectiveExportContractPlugin()' in config
     for function in PUBLIC_EXPORTS:
-        assert f'export async function {function}(' in main
+        assert re.search(r'export\s+(?:async\s+)?function\s+' + re.escape(function) + r'\s*\(', main)
         assert f"'{function}'" in plugin
         assert f"'{function}'" in js
     loader = (ROOT / 'src/timepilot/static/perspective-loader.js').read_text(encoding='utf-8')
-    assert 'TimePilotPerspectiveLoader.load()' in js
+    assert 'TimePilotPerspectiveLoader.claim(' in js
+    assert 'lease.load()' in js
     assert 'perspective-build.json' in loader
     assert "manifest?.files?.['perspective-entry.js']?.sha256" in loader
     assert 'import(ENTRY)' in loader

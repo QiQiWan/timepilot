@@ -1,0 +1,40 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "before_job_id": {
+      "pattern": "^[a-f0-9]{32}$",
+      "title": "Before Job Id",
+      "type": "string"
+    },
+    "after_job_id": {
+      "pattern": "^[a-f0-9]{32}$",
+      "title": "After Job Id",
+      "type": "string"
+    },
+    "owner": {
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Owner",
+      "type": "string"
+    },
+    "remediation_note": {
+      "maxLength": 800,
+      "minLength": 4,
+      "title": "Remediation Note",
+      "type": "string"
+    },
+    "confirm": {
+      "default": false,
+      "title": "Confirm",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "before_job_id",
+    "after_job_id",
+    "owner",
+    "remediation_note"
+  ],
+  "title": "QualityReviewInput",
+  "type": "object"
+}

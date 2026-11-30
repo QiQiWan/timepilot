@@ -39,14 +39,18 @@ def setup_mock(tmp_path, monkeypatch, succeed):
     frontend = root / 'frontend/native-bi'
     (frontend / 'node_modules').mkdir(parents=True)
     (frontend / 'node_modules/.package-lock.json').write_text('{}')
-    (frontend / 'package.json').write_text('{"dependencies":{},"devDependencies":{}}')
-    (frontend / 'package-lock.json').write_text('{"name":"test-build","lockfileVersion":3,"packages":{}}')
+    (frontend / 'package.json').write_text('{"name":"test-build","version":"1.0.0","dependencies":{},"devDependencies":{}}')
+    (frontend / 'package-lock.json').write_text('{"name":"test-build","lockfileVersion":3,"packages":{"":{"version":"1.0.0"}}}')
     monkeypatch.setattr(builder, 'ROOT', root)
     monkeypatch.setattr(builder, 'FRONTEND', frontend)
     monkeypatch.setattr(builder, 'OUTPUT', output)
     monkeypatch.setattr(builder.shutil, 'which', lambda command: '/usr/bin/npm')
 
+    builder.test_commands = []
     def run(args, **kwargs):
+        builder.test_commands.append(args)
+        if args[:2] == ['npm', 'ci']:
+            return subprocess.CompletedProcess(args, 0, stdout='', stderr='')
         if args == ['npm', 'ls', '--depth=0', '--json']:
             return subprocess.CompletedProcess(args, 0, stdout='{"dependencies":{}}', stderr='')
         assert args == ['npm', 'run', 'build']
@@ -80,9 +84,26 @@ def test_failed_build_keeps_last_good_static_bundle(tmp_path, monkeypatch):
 def test_successful_build_replaces_bundle_after_verification(tmp_path, monkeypatch):
     builder, output = setup_mock(tmp_path, monkeypatch, succeed=True)
     assert builder.main() == 0
+    assert builder.test_commands[0][:2] == ['npm', 'ci']
     assert not (output / 'old-file.txt').exists()
     assert (output / 'README.txt').is_file()
     from timepilot.native_bi_bundle import bundle_status
     assert bundle_status(output)['ready']
     assert not list(builder.ROOT.glob('.native-bi-staging-*'))
     assert not (output.parent / '.native-bi-previous').exists()
+
+
+def test_offline_new_build_requires_clean_cached_install(tmp_path, monkeypatch):
+    builder, output = setup_mock(tmp_path, monkeypatch, succeed=True)
+    monkeypatch.setenv('TIMEPILOT_OFFLINE','1')
+    monkeypatch.delenv('TIMEPILOT_SKIP_NPM_INSTALL',raising=False)
+    assert builder.main() == 0
+    assert builder.test_commands[0] == ['npm','ci','--no-audit','--no-fund','--offline']
+
+
+def test_skip_install_cannot_publish_unverified_new_build(tmp_path, monkeypatch):
+    builder, output = setup_mock(tmp_path, monkeypatch, succeed=True)
+    monkeypatch.setenv('TIMEPILOT_SKIP_NPM_INSTALL','1')
+    assert builder.main() == 2
+    assert not builder.test_commands
+    assert (output / 'old-file.txt').exists()

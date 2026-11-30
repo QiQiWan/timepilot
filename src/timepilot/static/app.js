@@ -128,7 +128,14 @@
     try{const s=await req(`/runs/${encodeURIComponent(id)}`);const [q,f,e]=await Promise.allSettled([req(`/runs/${id}/quality`),req(`/runs/${id}/forecasts`),req(`/runs/${id}/events`)]);
       if((location.pathname||'').includes(id))root.innerHTML=errorNotice()+runDetail(s,q.status==='fulfilled'?q.value:null,f.status==='fulfilled'?f.value:null,e.status==='fulfilled'?e.value:[]);
     }catch(e){root.innerHTML=errorNotice()+header('任务不可用','无法读取该任务。')+`<div class="helper danger">${E(e.message)}</div>`}}
+  let renderGeneration=0;
   async function render(){
+    const generation=++renderGeneration;
+    const route=location.pathname+location.search;
+    const retired=window.TimePilotPerspectiveLoader?.retireAll?.();
+    await window.TimePilotResultWorkbench?.dispose?.();
+    await retired;
+    if(generation!==renderGeneration||route!==location.pathname+location.search)return;
     const current=page(),parts=(location.pathname||'/projects').replace(/^\//,'').split('/');lastRoute=location.pathname;
     const isNative=/^\/projects\/[^/]+\/bi\/native\/[^/]+/.test(location.pathname);
     window.TimePilotBIWorkspaceLayout?.mode(isNative);
@@ -137,7 +144,7 @@
     document.querySelectorAll('[data-nav]').forEach(x=>x.classList.toggle('active',x.getAttribute('href')==='/'+current));
     document.getElementById('sidebar').classList.remove('open');
     await refresh();
-    if(location.pathname!==lastRoute) return;
+    if(generation!==renderGeneration||route!==location.pathname+location.search) return;
     if(apiUnavailable){
       root.innerHTML=errorNotice()+`<div class="panel empty-server"><h2>工作台暂时不可用</h2><p>无法读取数据集、任务和模型插件。请检查后台服务，连接恢复后再继续操作。</p><button class="button button-primary" type="button" data-action="refresh">重新连接</button></div>`;
       return;
@@ -163,7 +170,7 @@
     if(current==='logs'){await window.TimePilotSystemLogs.render({root,req,toast,navigate});return}
     if(current==='settings'){await window.TimePilotSettings.render({root,req,toast,navigate,route:location.pathname});return}
     const pages={new:newPage,runs:runsPage,plugins:pluginsPage,help:helpPage};
-    root.innerHTML=errorNotice()+(pages[current]||helpPage)()+`<div class="app-footer">TimePilot v0.37.9 · ${window.TIMEPILOT_ENTERPRISE?"企业受控模式":"本地研发环境"} · 数据来源与实验版本可追溯</div>`;
+    root.innerHTML=errorNotice()+(pages[current]||helpPage)()+`<div class="app-footer">TimePilot v0.42.40 · ${window.TIMEPILOT_ENTERPRISE?"企业受控模式":"本地研发环境"} · 数据来源与实验版本可追溯</div>`;
   }
   async function runDemo(){try{toast('正在创建合成数据示例…');const result=await req('/demo/bootstrap',{method:'POST'});toast('示例任务已提交，正在执行');navigate('/runs/'+result.run_id);await render()}catch(e){toast('示例执行失败：'+e.message)}}
   async function handleClick(event){const el=event.target.closest('[data-action]');if(!el)return;
@@ -221,6 +228,7 @@
   });
   document.addEventListener('click',event=>{
     if(window.TimePilotBIConversations?.click && event.target.closest('[data-bi-agent]')){window.TimePilotBIConversations.click(event);return;}
+    if(window.TimePilotDataFoundation?.click && event.target.closest('[data-df]')){window.TimePilotDataFoundation.click(event);return;}
     if(window.TimePilotProjects?.click && event.target.closest('[data-project]')){window.TimePilotProjects.click(event);return;}
     if(window.TimePilotResearch?.click && event.target.closest('[data-research]')){window.TimePilotResearch.click(event);return;}
     if(window.TimePilotAgentCenter?.click && event.target.closest('[data-agent]')){window.TimePilotAgentCenter.click(event);return;}
@@ -233,6 +241,7 @@
     if(window.TimePilotBIConversations?.submit && event.target?.id==='tp-bi-agent-form'){window.TimePilotBIConversations.submit(event);return;}
     if(window.TimePilotFeatureV2UI?.submit && event.target?.id?.startsWith('tp-fl2-')){window.TimePilotFeatureV2UI.submit(event);return;}
     if(window.TimePilotFeatureLabUI?.submit && event.target?.id==='tp-feature-form'){window.TimePilotFeatureLabUI.submit(event);return;}
+    if(window.TimePilotDataFoundation?.submit && event.target?.id?.startsWith('tp-df-')){window.TimePilotDataFoundation.submit(event);return;}
     if(window.TimePilotProjects?.submit && event.target?.id?.startsWith('project-')){window.TimePilotProjects.submit(event);return;}
     if(window.TimePilotResearch?.submit && event.target?.id?.startsWith('research-')){window.TimePilotResearch.submit(event);return;}
     if(window.TimePilotAgentCenter?.submit && event.target?.id==='agent-job-form'){window.TimePilotAgentCenter.submit(event);return;}
@@ -250,6 +259,7 @@
     if(window.TimePilotFeatureV2UI?.change && event.target?.dataset.featureV2Change){window.TimePilotFeatureV2UI.change(event);return;}
     if(window.TimePilotFeatureLabUI?.change && ['select-asset','choose-kind'].includes(event.target?.dataset.feature)){window.TimePilotFeatureLabUI.change(event);return;}
     if(window.TimePilotProjectBI?.change && event.target?.id==='project-bi-version'){window.TimePilotProjectBI.change(event);return;}
+    if(window.TimePilotDataFoundation?.change && window.TimePilotDataFoundation.change(event))return;
     if(window.TimePilotProjects?.change && window.TimePilotProjects.change(event))return;
     if(window.TimePilotAgentCenter?.changed && window.TimePilotAgentCenter.changed(event))return;
     if(window.TimePilotSettings.handleChange && window.TimePilotSettings.handleChange(event))return;

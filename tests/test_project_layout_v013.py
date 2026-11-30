@@ -95,8 +95,8 @@ def test_standalone_launcher_does_not_provision_env():
     assert 'exec python ' in shell
     assert "bi_flags=['--status-only']" in launcher
     assert "TIMEPILOT_AUTO_BUILD_BI" in launcher
-    assert "bi_flags=['--auto-build']" in launcher
-    assert "'TIMEPILOT_SKIP_NPM_INSTALL'" in ensure
+    assert "bi_flags=['--auto-build', '--auto-bootstrap', '--auto-node']" in launcher
+    assert "env['TIMEPILOT_OFFLINE']='1'" in ensure
     forbidden = ('conda create', 'python -m venv', 'pip install', 'npm install')
     for text in (shell, launcher):
         assert all(term not in text for term in forbidden)

@@ -1,0 +1,52 @@
+{
+  "schema_version": "scmetric-1.0",
+  "status": "draft",
+  "metrics": [
+    {
+      "metric_id": "sc.metrics.open_po_qty",
+      "name_zh": "未完成采购订单数量",
+      "grain": "按工厂、物料、统计时刻",
+      "definition": "截至统计时刻，已生效未取消的订单行有效订购量，扣减已收货和已完成取消的业务量；具体状态集须业务审批。",
+      "numerator": "SUM(approved_order_qty - received_qty - cancelled_qty)",
+      "denominator": null,
+      "unit": "source_or_standard_qty_unit",
+      "time_policy": "仅按统计时刻之前已发布的修订版本计算",
+      "filters": [
+        "当前有效订单",
+        "已确认的物料/工厂映射"
+      ],
+      "owner_domain": "procurement",
+      "status": "proposed"
+    },
+    {
+      "metric_id": "sc.metrics.on_time_delivery_rate",
+      "name_zh": "按期交付率（订单行口径）",
+      "grain": "按供应商、工厂、统计周期",
+      "definition": "按业务确认的承诺交期和实际签收时刻判断订单行是否按期交付。",
+      "numerator": "按期交付且符合完整交付认定的订单行数",
+      "denominator": "同期应交付且进入考核范围的订单行数",
+      "unit": "ratio",
+      "time_policy": "承诺交期应选定冻结版本，实际签收需达到业务确认状态",
+      "filters": [
+        "业务确认的考核排除名单"
+      ],
+      "owner_domain": "logistics",
+      "status": "proposed"
+    },
+    {
+      "metric_id": "sc.metrics.material_forecast_error_wape",
+      "name_zh": "物料需求预测 WAPE",
+      "grain": "按预测发布版本、模型、预测周期、物料层级",
+      "definition": "绝对误差之和除以实际需求绝对值之和，分母为零时不输出有效百分比。",
+      "numerator": "SUM(ABS(predicted_qty - actual_qty))",
+      "denominator": "SUM(ABS(actual_qty))",
+      "unit": "ratio",
+      "time_policy": "预测按当时已发布版本，实际 Y 在 label_mature_at 后参与评价",
+      "filters": [
+        "业务确认的实际需求口径"
+      ],
+      "owner_domain": "demand",
+      "status": "proposed"
+    }
+  ]
+}

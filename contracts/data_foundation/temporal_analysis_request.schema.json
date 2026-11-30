@@ -1,0 +1,145 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "semantic_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Semantic Sha256",
+      "type": "string"
+    },
+    "column": {
+      "maxLength": 256,
+      "minLength": 1,
+      "title": "Column",
+      "type": "string"
+    },
+    "entity_value": {
+      "anyOf": [
+        {
+          "maxLength": 512,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Entity Value"
+    },
+    "as_of": {
+      "maxLength": 80,
+      "minLength": 10,
+      "title": "As Of",
+      "type": "string"
+    },
+    "start_at": {
+      "anyOf": [
+        {
+          "maxLength": 80,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Start At"
+    },
+    "cadence": {
+      "default": "fixed_seconds",
+      "enum": [
+        "fixed_seconds",
+        "month_start",
+        "month_end"
+      ],
+      "title": "Cadence",
+      "type": "string"
+    },
+    "step_seconds": {
+      "anyOf": [
+        {
+          "maximum": 31536000,
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Step Seconds"
+    },
+    "methods": {
+      "items": {
+        "enum": [
+          "acf",
+          "pacf",
+          "ljung_box",
+          "adf",
+          "kpss",
+          "periodogram",
+          "stl",
+          "welch",
+          "robust_mad",
+          "block_bootstrap_mean",
+          "cusum"
+        ],
+        "type": "string"
+      },
+      "maxItems": 11,
+      "minItems": 1,
+      "title": "Methods",
+      "type": "array"
+    },
+    "max_lag": {
+      "default": 12,
+      "maximum": 48,
+      "minimum": 1,
+      "title": "Max Lag",
+      "type": "integer"
+    },
+    "regression": {
+      "default": "c",
+      "enum": [
+        "c",
+        "ct"
+      ],
+      "title": "Regression",
+      "type": "string"
+    },
+    "seasonal_period": {
+      "anyOf": [
+        {
+          "maximum": 365,
+          "minimum": 2,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Seasonal Period"
+    },
+    "block_length": {
+      "default": 8,
+      "maximum": 256,
+      "minimum": 2,
+      "title": "Block Length",
+      "type": "integer"
+    },
+    "alpha": {
+      "default": 0.05,
+      "exclusiveMaximum": 1,
+      "exclusiveMinimum": 0,
+      "title": "Alpha",
+      "type": "number"
+    }
+  },
+  "required": [
+    "semantic_sha256",
+    "column",
+    "as_of"
+  ],
+  "title": "TemporalAnalysisRequest",
+  "type": "object"
+}

@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:sc:protocol:scpolicy:1.2",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "scpolicy-1.2"
+    },
+    "policy_id": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "dataset_contract_id": {
+      "type": "string"
+    },
+    "classification": {
+      "enum": [
+        "public",
+        "internal",
+        "confidential",
+        "restricted"
+      ]
+    },
+    "allowed_roles": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "allowed_purposes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "column_treatments": {
+      "type": "object",
+      "additionalProperties": {
+        "enum": [
+          "allow",
+          "mask",
+          "hash",
+          "deny"
+        ]
+      }
+    },
+    "row_filter_ref": {
+      "type": "string"
+    },
+    "export_review_required": {
+      "type": "boolean"
+    },
+    "owner": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "approved",
+        "retired"
+      ]
+    }
+  },
+  "required": [
+    "schema_version",
+    "policy_id",
+    "version",
+    "dataset_contract_id",
+    "classification",
+    "allowed_roles",
+    "allowed_purposes",
+    "column_treatments",
+    "export_review_required",
+    "owner",
+    "status"
+  ]
+}

@@ -85,7 +85,9 @@ def main():
                         if args.auto_node:
                             command.append('--auto-node')
                         if offline:
-                            env['TIMEPILOT_SKIP_NPM_INSTALL']='1'
+                            # Use only npm's offline cache for a clean locked install.
+                            # Respect a caller's explicit TIMEPILOT_SKIP_NPM_INSTALL.
+                            env['TIMEPILOT_OFFLINE']='1'
                         print('[BI AUTO BUILD] Missing/stale Perspective resources; '
                               'building once with the current Node/npm and lock.',flush=True)
                         completed=subprocess.run(command,cwd=ROOT,env=env,check=False)

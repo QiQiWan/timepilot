@@ -24,6 +24,7 @@ export function createSeriesPreserver(viewer, schema={}, {onNotice=()=>{}}={}) {
   async function inspect(){
     if(ended)return;
     const token=await viewer.saveWorkspace();
+    if(ended)return;
     const panels=token?.panels||{};
     for(const key of [...previous.keys()])if(!Object.hasOwn(panels,key))previous.delete(key);
     for(const [id,panel] of Object.entries(panels)){
@@ -41,14 +42,17 @@ export function createSeriesPreserver(viewer, schema={}, {onNotice=()=>{}}={}) {
         const selected=compatibleSeries(last.columns,plugin,schema);
         if(selected.length&& !equal(selected,panel.columns)){
           try{
+            if(ended)return;
             // Patch just columns; never reset filter, split_by, sort or layout.
             await viewer.restore({columns:selected},{panel:id,suppress_errors:true});
+            if(ended)return;
             const checked=await viewer.save({panel:id});
+            if(ended)return;
             if(equal(checked.columns,selected)){
               panel.columns=selected;
               onNotice(`已保留 ${selected.length} 个图表系列`);
             }
-          }catch(error){onNotice('新图表无法使用先前系列，已保留 Perspective 的默认配置');}
+          }catch(error){if(!ended)onNotice('新图表无法使用先前系列，已保留 Perspective 的默认配置');}
         }
       }
       previous.set(id,{plugin:panel.plugin,table:panel.table,columns:[...(panel.columns||[])]});
@@ -61,7 +65,7 @@ export function createSeriesPreserver(viewer, schema={}, {onNotice=()=>{}}={}) {
       do {pending=false;await inspect();}while(pending&&!ended);
     }finally{busy=false;}
   }
-  function changed(){Promise.resolve().then(flush).catch(e=>onNotice('系列状态读取失败：'+e.message));}
+  function changed(){Promise.resolve().then(flush).catch(e=>{if(!ended)onNotice('系列状态读取失败：'+e.message)});}
   viewer.addEventListener('perspective-config-update',changed);
   viewer.addEventListener('perspective-layout-update',changed);
   return {

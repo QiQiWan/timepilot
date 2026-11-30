@@ -23,7 +23,7 @@ from .model_task_spec import ModelTaskSpec, canonical_sha
 from .model_task_store import ModelTaskConflict, ModelTaskError
 
 LOG = logging.getLogger(__name__)
-ENGINE_VERSION = 'tabular-comparison-5-fenced-experiment'
+ENGINE_VERSION = 'tabular-comparison-6-signed-anchor-evidence'
 MAX_ROWS = 20000
 MAX_COLUMNS = 32
 LEASE_SECONDS = 60
@@ -107,6 +107,16 @@ class ModelTaskRunService:
                     row['spec_sha256'] != doc['spec_sha256'] or
                     row['approval_sha256'] != doc['approval_sha256']):
                 raise ModelTaskConflict('Task approval changed before the run was queued')
+            # A feature study reserves its exact signed view for development
+            # selection and a single final holdout. Do not queue a full-view
+            # comparator concurrently. Data access itself is not restricted.
+            if spec.asset_id.startswith('dfv_') and db.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name='df_feature_studies'").fetchone():
+                active=db.execute("""SELECT 1 FROM df_feature_studies WHERE project_id=?
+                    AND status IN ('queued','running','development_ready','final_queued','final_running')
+                    AND (view_id=? OR json_extract(plan,'$.source_sha256')=?) LIMIT 1""",
+                    (self.catalog._id(pid),spec.asset_id[4:],spec.asset.source_sha256)).fetchone()
+                if active:raise ModelTaskConflict('Feature study has reserved this signed source; finish its final evaluation before ordinary training')
             # A task revision owns one durable run. Reopening a historical
             # revision with a newer engine never silently starts a second one.
             saved=db.execute('''SELECT run_id FROM model_task_runs WHERE project_id=?
@@ -361,6 +371,16 @@ class ModelTaskRunService:
             raise ModelTaskError('Missing declared input columns: ' + ', '.join(missing))
         if len(frame) < 80 or len(cols) > MAX_COLUMNS:
             raise ModelTaskError('Need at least 80 rows and at most 32 feature columns')
+        # Freeze task-view SampleAnchor identity; older generic tables stay compatible.
+        sample_anchors = None
+        if spec.asset_id.startswith('dfv_'):
+            if 'sample_id' not in frame.columns or frame['sample_id'].isna().any():
+                raise ModelTaskError('Data Foundation model source is missing sample_id')
+            sample_anchors = frame['sample_id'].astype(str).tolist()
+            if (len(set(sample_anchors)) != len(sample_anchors) or
+                    any(len(x) != 32 or any(c not in '0123456789abcdef' for c in x)
+                        for x in sample_anchors)):
+                raise ModelTaskError('TaskView sample_id is missing, duplicated or invalid')
         raw = frame[cols].copy()
         converted = raw.apply(pd.to_numeric, errors='coerce').astype(float)
         invalid = {c:int((raw[c].notna() & raw[c].astype(str).str.strip().ne('') &
@@ -484,6 +504,10 @@ class ModelTaskRunService:
                       'validation_index_sha256':_sha_indices(va),
                       'disjoint':True,'gap_unit':extra['gap_unit'],
                       'shared_by_all_models':True}
+            if sample_anchors is not None:
+                evidence['train_sample_ids_sha256'] = canonical_sha([sample_anchors[i] for i in tr])
+                evidence['validation_sample_ids_sha256'] = canonical_sha([sample_anchors[i] for i in va])
+                evidence['sample_anchor_count'] = len(sample_anchors)
             if time_based:
                 if not (label_available.iloc[tr]<=cutoff).all():
                     raise ModelTaskError('Unmatured training labels included')
@@ -588,6 +612,10 @@ class ModelTaskRunService:
         result={'result_schema':'2.0','engine_version':ENGINE_VERSION,
                 'source_lineage_schema':TABULAR_LINEAGE_SCHEMA,
                 'source_rowset_sha256':rowset_sha256(frame),
+                'sample_anchor_evidence':({'schema_version':'task-view-sample-anchor-v1',
+                    'sample_ids_sha256':canonical_sha(sample_anchors),
+                    'count':len(sample_anchors),'source_sha256':row['source_sha256']}
+                    if sample_anchors is not None else None),
                 'task_id':row['task_id'],'run_id':row['run_id'],'task_revision':row['revision'],
                 'spec_sha256':row['spec_sha256'],'source_sha256':row['source_sha256'],
                 'native_sha256':spec.asset.native_sha256,'data_version':spec.version_id,

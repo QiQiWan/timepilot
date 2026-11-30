@@ -1,0 +1,276 @@
+{
+  "$defs": {
+    "DomainHoldout": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "entity",
+            "condition"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "entities": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 64,
+          "title": "Entities",
+          "type": "array"
+        },
+        "condition_feature": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Condition Feature"
+        },
+        "condition_values": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 16,
+          "title": "Condition Values",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "DomainHoldout",
+      "type": "object"
+    },
+    "OperatingPointPolicy": {
+      "additionalProperties": false,
+      "properties": {
+        "false_negative_cost": {
+          "default": 1.0,
+          "exclusiveMinimum": 0,
+          "maximum": 1000,
+          "title": "False Negative Cost",
+          "type": "number"
+        },
+        "false_positive_cost": {
+          "default": 1.0,
+          "exclusiveMinimum": 0,
+          "maximum": 1000,
+          "title": "False Positive Cost",
+          "type": "number"
+        },
+        "calibrate": {
+          "default": true,
+          "title": "Calibrate",
+          "type": "boolean"
+        }
+      },
+      "title": "OperatingPointPolicy",
+      "type": "object"
+    },
+    "QualitySelectionPolicy": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "default": true,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "max_missing_fraction": {
+          "default": 0.6,
+          "maximum": 0.99,
+          "minimum": 0.0,
+          "title": "Max Missing Fraction",
+          "type": "number"
+        },
+        "min_std": {
+          "default": 1e-10,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Min Std",
+          "type": "number"
+        },
+        "max_abs_correlation": {
+          "default": 0.985,
+          "maximum": 1.0,
+          "minimum": 0.5,
+          "title": "Max Abs Correlation",
+          "type": "number"
+        },
+        "max_selected": {
+          "default": 24,
+          "maximum": 100,
+          "minimum": 1,
+          "title": "Max Selected",
+          "type": "integer"
+        },
+        "min_pair_observations": {
+          "default": 16,
+          "maximum": 1000,
+          "minimum": 3,
+          "title": "Min Pair Observations",
+          "type": "integer"
+        },
+        "rank_method": {
+          "default": "univariate",
+          "enum": [
+            "univariate",
+            "quality_only",
+            "spearman",
+            "mutual_information",
+            "f_score",
+            "chi_square_binary"
+          ],
+          "title": "Rank Method",
+          "type": "string"
+        }
+      },
+      "title": "QualitySelectionPolicy",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "baseline": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 16,
+      "minItems": 1,
+      "title": "Baseline",
+      "type": "array"
+    },
+    "candidates": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 16,
+      "minItems": 1,
+      "title": "Candidates",
+      "type": "array"
+    },
+    "ablation_groups": {
+      "additionalProperties": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "maxProperties": 3,
+      "title": "Ablation Groups",
+      "type": "object"
+    },
+    "task_kind": {
+      "default": "tabular_regression",
+      "enum": [
+        "tabular_regression",
+        "tabular_classification"
+      ],
+      "title": "Task Kind",
+      "type": "string"
+    },
+    "positive_label": {
+      "anyOf": [
+        {
+          "maxLength": 200,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Positive Label"
+    },
+    "negative_label": {
+      "anyOf": [
+        {
+          "maxLength": 200,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Negative Label"
+    },
+    "model": {
+      "default": "linear",
+      "enum": [
+        "linear",
+        "forest"
+      ],
+      "title": "Model",
+      "type": "string"
+    },
+    "compare_forest": {
+      "default": false,
+      "title": "Compare Forest",
+      "type": "boolean"
+    },
+    "preprocessing_candidates": {
+      "items": {
+        "enum": [
+          "robust",
+          "yeo_johnson",
+          "pca95"
+        ],
+        "type": "string"
+      },
+      "maxItems": 3,
+      "title": "Preprocessing Candidates",
+      "type": "array"
+    },
+    "folds": {
+      "default": 2,
+      "maximum": 3,
+      "minimum": 2,
+      "title": "Folds",
+      "type": "integer"
+    },
+    "test_fraction": {
+      "default": 0.2,
+      "maximum": 0.3,
+      "minimum": 0.2,
+      "title": "Test Fraction",
+      "type": "number"
+    },
+    "policy": {
+      "$ref": "#/$defs/QualitySelectionPolicy"
+    },
+    "domain_holdout": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/DomainHoldout"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "operating_point": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/OperatingPointPolicy"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "baseline",
+    "candidates"
+  ],
+  "title": "StudyRequest",
+  "type": "object"
+}

@@ -1,0 +1,153 @@
+{
+  "$defs": {
+    "CalendarHorizon": {
+      "additionalProperties": false,
+      "description": "A natural month forecast in the reviewed source timezone.",
+      "properties": {
+        "months": {
+          "maximum": 12,
+          "minimum": 1,
+          "title": "Months",
+          "type": "integer"
+        },
+        "alignment": {
+          "enum": [
+            "month_start",
+            "month_end"
+          ],
+          "title": "Alignment",
+          "type": "string"
+        }
+      },
+      "required": [
+        "months",
+        "alignment"
+      ],
+      "title": "CalendarHorizon",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "bundle_id": {
+      "pattern": "^[a-f0-9]{24}$",
+      "title": "Bundle Id",
+      "type": "string"
+    },
+    "anchor_alias": {
+      "pattern": "^[a-z][a-z0-9_]{0,39}$",
+      "title": "Anchor Alias",
+      "type": "string"
+    },
+    "anchor_kind": {
+      "default": "temporal",
+      "enum": [
+        "temporal",
+        "row_independent"
+      ],
+      "title": "Anchor Kind",
+      "type": "string"
+    },
+    "anchor_id": {
+      "anyOf": [
+        {
+          "maxLength": 256,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Anchor Id"
+    },
+    "decision_at": {
+      "anyOf": [
+        {
+          "maxLength": 256,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Decision At"
+    },
+    "target_at": {
+      "anyOf": [
+        {
+          "maxLength": 256,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Target At"
+    },
+    "forecast_horizon_seconds": {
+      "anyOf": [
+        {
+          "maximum": 31536000,
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Forecast Horizon Seconds"
+    },
+    "calendar_horizon": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/CalendarHorizon"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "target_column": {
+      "maxLength": 256,
+      "minLength": 1,
+      "title": "Target Column",
+      "type": "string"
+    },
+    "lookback_seconds": {
+      "default": 86400,
+      "maximum": 31536000,
+      "minimum": 1,
+      "title": "Lookback Seconds",
+      "type": "integer"
+    },
+    "include_transforms": {
+      "default": false,
+      "title": "Include Transforms",
+      "type": "boolean"
+    },
+    "include_statistical_windows": {
+      "default": false,
+      "title": "Include Statistical Windows",
+      "type": "boolean"
+    },
+    "max_candidates": {
+      "default": 48,
+      "maximum": 48,
+      "minimum": 1,
+      "title": "Max Candidates",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "bundle_id",
+    "anchor_alias",
+    "target_column"
+  ],
+  "title": "FeatureProposalInput",
+  "type": "object"
+}

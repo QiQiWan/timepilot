@@ -1,0 +1,259 @@
+{
+  "schema_version": "scdc-1.2",
+  "contract_id": "sc.logistics.transport_route_leg",
+  "contract_version": "1.0.0",
+  "status": "draft",
+  "name": "运输路线明细",
+  "description": "一条运输路线的一个路段有效版本；候选标准，须业务确认。",
+  "domain": "logistics",
+  "record_kind": "relation",
+  "grain": "一条运输路线的一个路段有效版本",
+  "shapes": [
+    "edge"
+  ],
+  "producer": {
+    "source_system": "TMS",
+    "source_object": "transport_route_leg",
+    "team": "业务数据责任团队（待确定）",
+    "business_owner": "业务部门（待审批）",
+    "data_steward": "数据管理员（待指定）",
+    "technical_owner": "系统负责人（待指定）"
+  },
+  "fields": [
+    {
+      "field_id": "source_record_id",
+      "name": "source_record_id",
+      "type": "string",
+      "semantic_type": "identifier",
+      "description": "不可变来源行标识",
+      "nullable": false,
+      "availability_role": "static"
+    },
+    {
+      "field_id": "source_system",
+      "name": "source_system",
+      "type": "string",
+      "semantic_type": "identifier",
+      "description": "来源业务系统",
+      "nullable": false,
+      "availability_role": "static"
+    },
+    {
+      "field_id": "valid_from",
+      "name": "valid_from",
+      "type": "timestamp",
+      "semantic_type": "time",
+      "description": "实体或关系的开始生效时间",
+      "nullable": false,
+      "availability_role": "static"
+    },
+    {
+      "field_id": "valid_to",
+      "name": "valid_to",
+      "type": "timestamp",
+      "semantic_type": "time",
+      "description": "实体或关系的失效时间（左闭右开）",
+      "nullable": true,
+      "availability_role": "static"
+    },
+    {
+      "field_id": "route_id",
+      "name": "route_id",
+      "type": "string",
+      "semantic_type": "identifier",
+      "description": "路线编号",
+      "nullable": false,
+      "availability_role": "static",
+      "business_name": "路线编号"
+    },
+    {
+      "field_id": "leg_id",
+      "name": "leg_id",
+      "type": "string",
+      "semantic_type": "identifier",
+      "description": "路段编号",
+      "nullable": false,
+      "availability_role": "static",
+      "business_name": "路段编号"
+    },
+    {
+      "field_id": "origin_location_id",
+      "name": "origin_location_id",
+      "type": "string",
+      "semantic_type": "identifier",
+      "description": "起点编号",
+      "nullable": false,
+      "availability_role": "static",
+      "business_name": "起点编号"
+    },
+    {
+      "field_id": "destination_location_id",
+      "name": "destination_location_id",
+      "type": "string",
+      "semantic_type": "identifier",
+      "description": "终点编号",
+      "nullable": false,
+      "availability_role": "static",
+      "business_name": "终点编号"
+    },
+    {
+      "field_id": "transport_mode",
+      "name": "transport_mode",
+      "type": "string",
+      "semantic_type": "category",
+      "description": "运输方式",
+      "nullable": false,
+      "availability_role": "static",
+      "business_name": "运输方式"
+    },
+    {
+      "field_id": "revision_no",
+      "name": "revision_no",
+      "type": "int64",
+      "semantic_type": "identifier",
+      "description": "版本号",
+      "nullable": false,
+      "availability_role": "static",
+      "business_name": "版本号"
+    },
+    {
+      "field_id": "published_at",
+      "name": "published_at",
+      "type": "timestamp",
+      "semantic_type": "time",
+      "description": "上游首次可供消费的正式发布时间",
+      "nullable": false,
+      "availability_role": "published"
+    },
+    {
+      "field_id": "ingested_at",
+      "name": "ingested_at",
+      "type": "timestamp",
+      "semantic_type": "time",
+      "description": "目标历史业务消费系统首次实际收到该版本的时间；本次文件导入时间另存资产元数据，不可代填",
+      "nullable": false,
+      "availability_role": "published"
+    }
+  ],
+  "keys": {
+    "primary_key": [
+      "source_system",
+      "source_record_id"
+    ],
+    "entity_namespace": "TMS.transport_route_leg",
+    "foreign_keys": []
+  },
+  "temporal": {
+    "timezone": "Asia/Shanghai",
+    "known_at_field": "published_at",
+    "ingested_at_field": "ingested_at",
+    "availability_policy": "known_time_required",
+    "availability_clock": "consumer_visible",
+    "valid_from_field": "valid_from",
+    "valid_to_field": "valid_to"
+  },
+  "delivery": {
+    "mode": "append",
+    "format": "csv",
+    "expected_interval_minutes": 1440,
+    "max_latency_minutes": 2880
+  },
+  "quality_rules": [
+    {
+      "rule_id": "source_key_exists",
+      "type": "not_null",
+      "fields": [
+        "source_system",
+        "source_record_id"
+      ],
+      "severity": "block"
+    },
+    {
+      "rule_id": "time_publication_complete",
+      "type": "not_null",
+      "fields": [
+        "published_at",
+        "ingested_at"
+      ],
+      "severity": "block"
+    },
+    {
+      "rule_id": "business_key_complete",
+      "type": "not_null",
+      "fields": [
+        "source_system",
+        "route_id",
+        "leg_id",
+        "valid_from"
+      ],
+      "severity": "block"
+    },
+    {
+      "rule_id": "business_grain_unique",
+      "type": "unique",
+      "fields": [
+        "source_system",
+        "route_id",
+        "leg_id",
+        "valid_from"
+      ],
+      "severity": "block"
+    }
+  ],
+  "security": {
+    "classification": "confidential",
+    "permitted_roles": [
+      "approved_business_user",
+      "approved_analytics_service"
+    ],
+    "contains_personal_data": false,
+    "contains_supplier_sensitive": false,
+    "retention_policy_id": "PENDING_RETENTION_POLICY"
+  },
+  "lineage": {
+    "upstream_contracts": []
+  },
+  "compatibility": {
+    "reader_policy": "backward"
+  },
+  "governance": {
+    "change_ticket": "TEMPLATE_REQUIRES_BUSINESS_REVIEW",
+    "approval_policy": "business_and_technical",
+    "approval_status": "unsubmitted",
+    "approvals": []
+  },
+  "business_context": {
+    "subdomain": "transport_route_leg",
+    "business_process": "logistics",
+    "object_type": "transport_route_leg",
+    "source_grain": "一条运输路线的一个路段有效版本",
+    "change_semantics": "versioned",
+    "entity_types": [
+      "route_id",
+      "leg_id",
+      "origin_location_id",
+      "destination_location_id"
+    ],
+    "system_of_record": "TMS"
+  },
+  "usage_policy": {
+    "allowed_purposes": [
+      "analytics",
+      "reporting",
+      "forecasting"
+    ],
+    "prohibited_fields": [],
+    "label_policy": "not_a_label",
+    "predictive_availability": "verified_consumer_clock",
+    "require_human_review": true,
+    "access_scope": "approved_roles",
+    "sensitive_export": "reviewed_only"
+  },
+  "standard_refs": {
+    "semantic_dictionary": "sc-semantic-1.2",
+    "unit_dictionary": "sc-units-1.2",
+    "code_dictionary": "sc-codes-1.2",
+    "metric_dictionary": "sc-metrics-1.2",
+    "odcs_alignment": "ODCS-3.2.0"
+  }
+}

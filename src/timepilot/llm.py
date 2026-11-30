@@ -247,6 +247,34 @@ class ModelGateway:
             raise ValueError("模型建议格式不正确")
         return data
 
+    def propose_partition_training_mode(self, *, rows: int, feature_count: int, preferred_mode: str) -> str:
+        """Explicit metadata-only advisory request. No field names, rows or clocks.
+
+        The caller validates the signed asset and retains all submission and
+        final-confirmation authority. The response may select a registered
+        mode only; it cannot provide code, tools, cutoffs or hyperparameters.
+        """
+        if not 20_001 <= rows <= 1_000_000 or not 1 <= feature_count <= 32 or preferred_mode not in ('auto','ridge'):
+            raise ValueError('Invalid partition planning metadata')
+        if self.general().get('assistant_mode') == 'off':
+            raise ValueError('Assistant mode disabled')
+        answer = self._message([
+            {'role':'system','content':'Recommend one registered regression mode. ridge uses all complete numeric training rows and compares up to four penalties. auto also profiles training data, imputes blank X, compares selected features and full-data SGD, and fits a tree on up to 50000 training rows. You have counts only, not business data; do not claim accuracy. Return exactly one JSON object with key mode and value ridge or auto. No other keys, tools or text.'},
+            {'role':'user','content':json.dumps({'rows':rows,'feature_count':feature_count,'preferred_mode':preferred_mode})},
+        ],max_tokens=128)
+        obj=self._parse_json(answer['content'])
+        if set(obj)!={'mode'} or obj['mode'] not in ('ridge','auto'):
+            raise ValueError('Unregistered partition training recommendation')
+        return obj['mode']
+
+    def propose_partition_agent_step(self, context: dict) -> dict:
+        """Metadata-only read-tool protocol; the caller owns the fixed budget and dispatch."""
+        if self.general().get('assistant_mode')=='off':raise ValueError('Assistant mode disabled')
+        result=self._message([
+            {'role':'system','content':'Choose one action for a bounded regression experiment plan. Context contains only counts, available read tools and registered policy IDs. Return exactly {"tool":"inspect_asset"} or {"tool":"inspect_membership"} when listed, or {"policy":"registered_policy_id"} after both tools. No other keys or arguments. Never change time boundaries, entities, data or submit training; no code.'},
+            {'role':'user','content':json.dumps(context,ensure_ascii=False)}],max_tokens=128)
+        return self._parse_json(result['content'])
+
     def plan_bi(self, request: str, tables: list[dict]) -> dict:
         if not 1 <= len(request.strip()) <= 1200:
             raise ValueError("请输入不超过 1200 字的分析需求")

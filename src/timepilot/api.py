@@ -128,6 +128,26 @@ def _create_app_unlocked(*, home: str | Path | None = None, embedded_worker: boo
     from timepilot.data_platform import DataPlatform
     generic_assets = GenericAssetStore(smart_import)
     data_platform = DataPlatform(projects,native,generic_assets)
+    from timepilot.data_foundation.service import DataFoundationService
+    from timepilot.data_foundation.api import create_data_foundation_router
+    data_foundation = DataFoundationService(projects,data_platform)
+    from timepilot.data_foundation.standardization_jobs import StandardizationJobs
+    standard_jobs = StandardizationJobs(data_foundation)
+    from timepilot.data_foundation.partition_jobs import PartitionJobs
+    partition_jobs = PartitionJobs(data_foundation)
+    from timepilot.data_foundation.partition_training import PartitionTraining
+    partition_training = PartitionTraining(data_foundation)
+    from timepilot.data_foundation.partition_forecasts import PartitionForecasts
+    partition_forecasts = PartitionForecasts(data_foundation)
+    from timepilot.data_foundation.forecast_cycles import ForecastCycles
+    forecast_cycles = ForecastCycles(data_foundation)
+    modeling.data_foundation = data_foundation
+    from timepilot.data_foundation.model_bridge import TaskViewModelBridge
+    data_foundation_models = TaskViewModelBridge(data_foundation, model_tasks, model_task_runs)
+    from timepilot.data_foundation.feature_studies import FeatureStudies
+    feature_studies = FeatureStudies(data_foundation)
+    from timepilot.data_foundation.sequence_jobs import SequenceJobs
+    sequence_jobs = SequenceJobs(data_foundation)
     from timepilot.bi_agent_service import BIWorkspaceService
     from timepilot.bi_agent_api import create_bi_agent_router
     bi_agent = BIWorkspaceService(projects,native,data_platform,modeling=modeling,models=models)
@@ -164,11 +184,19 @@ def _create_app_unlocked(*, home: str | Path | None = None, embedded_worker: boo
         # starve approved supervised-model tasks.
         feature_worked = feature_cycle(feature_jobs, feature_auto_coordinator)
         model_worked = model_task_runs.work_once()
-        return bool(feature_worked or model_worked)
+        study_worked = feature_studies.work_once()
+        sequence_worked = sequence_jobs.work_once()
+        partition_worked = partition_jobs.work_once()
+        large_trained = partition_training.work_once()
+        cycle_worked = forecast_cycles.work_once()
+        forecast_worked = partition_forecasts.work_once()
+        return bool(feature_worked or model_worked or study_worked or sequence_worked or partition_worked or large_trained or cycle_worked or forecast_worked)
 
     def _publication_once():
-        return publication_cycle(publication_jobs, projects, native, semantic_features,
+        published = publication_cycle(publication_jobs, projects, native, semantic_features,
                                  feature_jobs, feature_auto_coordinator)
+        standardized = standard_jobs.work_once()
+        return bool(published or standardized)
 
     def _embedded_role_loop(role):
         from timepilot.worker_supervisor import WorkerSupervisor, WorkerLeaseBusy, WorkerLeaseLost
@@ -230,6 +258,12 @@ def _create_app_unlocked(*, home: str | Path | None = None, embedded_worker: boo
     app.state.auto_experiments = auto_experiments
     app.state.mechanism_study = mechanism_study
     app.state.projects = projects
+    app.state.data_foundation = data_foundation
+    app.state.standardization_jobs = standard_jobs
+    app.state.partition_jobs = partition_jobs
+    app.state.partition_training = partition_training
+    app.state.partition_forecasts = partition_forecasts
+    app.state.data_foundation_models = data_foundation_models
     app.state.project_import_jobs = import_jobs
     app.state.project_publication_jobs = publication_jobs
     app.state.generic_assets = generic_assets
@@ -256,9 +290,12 @@ def _create_app_unlocked(*, home: str | Path | None = None, embedded_worker: boo
     from timepilot.worker_supervisor import WorkerRegistry, ROLES, queue_summary
     worker_registry = WorkerRegistry(settings.home)
     app.state.worker_registry = worker_registry
+    from timepilot.runtime_health import RuntimeHealth
+    runtime_health = RuntimeHealth(settings.home)
     from timepilot.system_logs_api import create_logs_router
     app.include_router(create_logs_router(settings.home))
     app.include_router(create_projects_router(projects, understanding, native, import_jobs, publication_jobs))
+    app.include_router(create_data_foundation_router(data_foundation,data_foundation_models,standard_jobs,feature_studies,unified_model_runs,sequence_jobs,partition_jobs,model_gateway=models))
     app.include_router(create_modeling_router(modeling))
     from timepilot.model_task_api import create_model_task_router
     app.include_router(create_model_task_router(model_tasks, model_task_runs, temporal_model_bridge, unified_model_runs))
@@ -319,6 +356,7 @@ def _create_app_unlocked(*, home: str | Path | None = None, embedded_worker: boo
                                   for role, t in zip(ROLES, threads)}
         report['deployment'] = 'embedded' if embedded_worker else 'external'
         report['queues'] = queue_summary(projects)
+        report['resources'] = runtime_health.snapshot()
         return report
 
     @app.get("/api/v1/health")

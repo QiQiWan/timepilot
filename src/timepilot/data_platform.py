@@ -512,12 +512,28 @@ class DataPlatform:
             row=db.execute('''SELECT document FROM unified_quality_runs WHERE project_id=? AND asset_id=?
                   AND (? IS NULL OR version_id=?)
                   ORDER BY created_at DESC,rowid DESC LIMIT 1''',(pid,aid,version_id,version_id)).fetchone()
-        if not row:return None
-        report=json.loads(row['document'])
-        issues=self.issues(pid,report['run_id'])
-        report['issues']=issues
-        report['open_blockers']=sum(1 for x in issues if x['severity']=='blocking' and x['status']=='open')
-        report['status']='blocked' if report['open_blockers'] else 'warning' if any(x['status']=='open' for x in issues) else 'passed'
+        report=None
+        if row:
+            report=json.loads(row['document'])
+            issues=self.issues(pid,report['run_id'])
+            report['issues']=issues
+            report['open_blockers']=sum(1 for x in issues if x['severity']=='blocking' and x['status']=='open')
+            report['status']='blocked' if report['open_blockers'] else 'warning' if any(x['status']=='open' for x in issues) else 'passed'
+        with self.catalog._db() as db:
+            table=db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='df_standardization_runs'").fetchone()
+            standard=db.execute('''SELECT run_id,status,document,document_sha256 FROM df_standardization_runs
+                WHERE project_id=? AND output_asset_id=? AND (? IS NULL OR output_version_id=?) ORDER BY rowid DESC LIMIT 1''',(pid,aid,version_id,version_id)).fetchone() if table else None
+        if standard:
+            from timepilot.data_foundation.contracts import content_sha,FoundationError
+            doc=json.loads(standard['document'])
+            if content_sha(doc)!=standard['document_sha256'] or standard['run_id']!=standard['document_sha256']:
+                raise FoundationError('业务质量凭证签名不一致')
+            _,_,meta,path=self._physical(pid,aid,version_id)
+            if doc['output_sha256']!=meta['data_sha256']:raise FoundationError('标准资产质量凭证与数据版本不一致')
+            report=report or {'asset_id':aid,'status':'unchecked','issues':[],'open_blockers':0}
+            report['standardization_quality']={'run_id':standard['run_id'],'publication_status':standard['status'],**doc['quality']}
+            if standard['status']!='published' or doc['quality']['status']=='blocked':report['status']='blocked'
+            elif doc['quality']['status']=='warning' and report['status']!='blocked':report['status']='warning'
         return report
 
     def issues(self,pid,run_id=None):

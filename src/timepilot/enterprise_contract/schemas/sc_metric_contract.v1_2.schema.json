@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:sc:protocol:scmetric:1.2",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "scmetric-1.2"
+    },
+    "metric_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_.]+$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 2
+    },
+    "domain": {
+      "type": "string"
+    },
+    "definition": {
+      "type": "string",
+      "minLength": 8
+    },
+    "grain": {
+      "type": "string",
+      "minLength": 2
+    },
+    "measure": {
+      "type": "object",
+      "properties": {
+        "numerator": {
+          "type": "string"
+        },
+        "denominator": {
+          "type": "string"
+        },
+        "aggregation": {
+          "enum": [
+            "sum",
+            "count",
+            "avg",
+            "ratio",
+            "last",
+            "distinct_count",
+            "weighted_average"
+          ]
+        },
+        "zero_denominator": {
+          "enum": [
+            "null",
+            "zero",
+            "skip",
+            "error"
+          ]
+        }
+      },
+      "required": [
+        "aggregation",
+        "zero_denominator"
+      ],
+      "additionalProperties": false
+    },
+    "filters": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "dimensions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "unit": {
+      "type": "string"
+    },
+    "time_basis": {
+      "type": "string"
+    },
+    "upstream_contracts": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "owner_role": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "reviewed",
+        "approved"
+      ]
+    },
+    "metric_version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    }
+  },
+  "required": [
+    "schema_version",
+    "metric_id",
+    "name",
+    "domain",
+    "definition",
+    "grain",
+    "measure",
+    "unit",
+    "time_basis",
+    "upstream_contracts",
+    "owner_role",
+    "status",
+    "metric_version"
+  ]
+}

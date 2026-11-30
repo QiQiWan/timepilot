@@ -1,0 +1,40 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "template_id": {
+      "enum": [
+        "vehicle_sales",
+        "material_price",
+        "work_order_demand",
+        "equipment_temperature",
+        "equipment_failure"
+      ],
+      "title": "Template Id",
+      "type": "string"
+    },
+    "semantic_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Semantic Sha256",
+      "type": "string"
+    },
+    "target_column": {
+      "anyOf": [
+        {
+          "maxLength": 256,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Target Column"
+    }
+  },
+  "required": [
+    "template_id",
+    "semantic_sha256"
+  ],
+  "title": "BusinessTemplateRequest",
+  "type": "object"
+}

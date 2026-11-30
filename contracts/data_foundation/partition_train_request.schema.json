@@ -1,0 +1,101 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "manifest_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Manifest Sha256",
+      "type": "string"
+    },
+    "features": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 32,
+      "minItems": 1,
+      "title": "Features",
+      "type": "array"
+    },
+    "train_before": {
+      "maxLength": 80,
+      "minLength": 10,
+      "title": "Train Before",
+      "type": "string"
+    },
+    "final_from": {
+      "maxLength": 80,
+      "minLength": 10,
+      "title": "Final From",
+      "type": "string"
+    },
+    "alphas": {
+      "items": {
+        "type": "number"
+      },
+      "maxItems": 4,
+      "minItems": 1,
+      "title": "Alphas",
+      "type": "array"
+    },
+    "mode": {
+      "default": "ridge",
+      "enum": [
+        "ridge",
+        "auto"
+      ],
+      "title": "Mode",
+      "type": "string"
+    },
+    "feature_strategy": {
+      "default": "pearson",
+      "enum": [
+        "pearson",
+        "multi_strategy"
+      ],
+      "title": "Feature Strategy",
+      "type": "string"
+    },
+    "rolling_starts": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 3,
+      "title": "Rolling Starts",
+      "type": "array"
+    },
+    "holdout_entities": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 64,
+      "title": "Holdout Entities",
+      "type": "array"
+    },
+    "max_candidate_evaluations": {
+      "anyOf": [
+        {
+          "maximum": 110,
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Max Candidate Evaluations"
+    },
+    "confirm": {
+      "default": false,
+      "title": "Confirm",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "manifest_sha256",
+    "features",
+    "train_before",
+    "final_from"
+  ],
+  "title": "PartitionTrainRequest",
+  "type": "object"
+}

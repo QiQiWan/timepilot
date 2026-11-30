@@ -1,0 +1,2300 @@
+{
+  "version": "sc-domain-catalog-1.2",
+  "status": "draft",
+  "domain_count": 20,
+  "template_count": 79,
+  "templates": [
+    {
+      "template_id": "bom_relation",
+      "contract_id": "sc.engineering.bom_relation",
+      "domain": "engineering",
+      "record_kind": "relation",
+      "shapes": [
+        "edge"
+      ],
+      "grain": "BOM 父子物料的一个有效关系版本",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "src_id",
+        "dst_id",
+        "quantity",
+        "valid_from",
+        "valid_to",
+        "bom_version",
+        "quantity_uom",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "src_id",
+        "dst_id"
+      ],
+      "description": "供应链engineering领域的BOM 父子物料的一个有效关系版本，作为待业务确认的标准数据模板；按当时已发布且有效的BOM版本使用，不能用当前BOM回填历史。"
+    },
+    {
+      "template_id": "calendar_master",
+      "contract_id": "sc.master_data.calendar_master",
+      "domain": "master_data",
+      "record_kind": "reference",
+      "shapes": [
+        "table"
+      ],
+      "grain": "一个工作日及班次的企业日历规则",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "calendar_date",
+        "plant_id",
+        "shift_id",
+        "is_workday",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "plant_id",
+        "shift_id"
+      ],
+      "description": "供应链master_data领域的一个工作日及班次的企业日历规则，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "capacity_plan",
+      "contract_id": "sc.planning.capacity_plan",
+      "domain": "planning",
+      "record_kind": "forecast",
+      "shapes": [
+        "external"
+      ],
+      "grain": "产线在目标日期的计划产能版本",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "plant_id",
+        "line_id",
+        "target_at",
+        "issued_at",
+        "capacity_qty",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "plant_id",
+        "line_id"
+      ],
+      "description": "供应链planning领域的产线在目标日期的计划产能版本，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "carbon_emission",
+      "contract_id": "sc.sustainability.carbon_emission",
+      "domain": "sustainability",
+      "record_kind": "timeseries",
+      "shapes": [
+        "panel"
+      ],
+      "grain": "工厂在观测周期内记录的碳排放量",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "plant_id",
+        "emission_kg",
+        "event_at",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "plant_id"
+      ],
+      "description": "供应链sustainability领域的工厂在观测周期内记录的碳排放量，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "contract_document_ref",
+      "contract_id": "sc.procurement.contract_document_ref",
+      "domain": "procurement",
+      "record_kind": "document",
+      "shapes": [
+        "media_ref"
+      ],
+      "grain": "一份合同文件的不可变引用",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "contract_ref",
+        "supplier_id",
+        "file_uri",
+        "mime_type",
+        "checksum_sha256",
+        "event_at",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "contract_ref",
+        "supplier_id"
+      ],
+      "description": "供应链procurement领域的一份合同文件的不可变引用，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "customer_complaint",
+      "contract_id": "sc.customer.customer_complaint",
+      "domain": "customer",
+      "record_kind": "event",
+      "shapes": [
+        "event"
+      ],
+      "grain": "客户一次投诉或退货的业务事件",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "customer_id",
+        "order_id",
+        "event_at",
+        "quality_label",
+        "label_mature_at",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "customer_id",
+        "order_id"
+      ],
+      "description": "供应链customer领域的客户一次投诉或退货的业务事件，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "customer_delivery",
+      "contract_id": "sc.sales.customer_delivery",
+      "domain": "sales",
+      "record_kind": "event",
+      "shapes": [
+        "event"
+      ],
+      "grain": "向客户交付的一次交接签收事件",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "customer_id",
+        "shipment_id",
+        "quantity",
+        "event_at",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "customer_id",
+        "shipment_id"
+      ],
+      "description": "供应链sales领域的向客户交付的一次交接签收事件，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "customer_master",
+      "contract_id": "sc.master_data.customer_master",
+      "domain": "master_data",
+      "record_kind": "master",
+      "shapes": [
+        "entity"
+      ],
+      "grain": "一个客户的生效主数据",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "customer_id",
+        "customer_name",
+        "valid_from",
+        "valid_to",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "customer_id"
+      ],
+      "description": "供应链master_data领域的一个客户的生效主数据，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "customer_order_line",
+      "contract_id": "sc.demand.customer_order_line",
+      "domain": "demand",
+      "record_kind": "transaction",
+      "shapes": [
+        "table"
+      ],
+      "grain": "客户订单的一个明细行版本",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "customer_id",
+        "order_id",
+        "line_no",
+        "material_id",
+        "quantity",
+        "required_at",
+        "version_recorded_at",
+        "revision_no",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "customer_id",
+        "order_id",
+        "material_id"
+      ],
+      "description": "供应链demand领域的客户订单的一个明细行版本，作为待业务确认的标准数据模板；保留每次业务版本，禁止用最新状态覆盖历史。"
+    },
+    {
+      "template_id": "delivery_commitment",
+      "contract_id": "sc.logistics.delivery_commitment",
+      "domain": "logistics",
+      "record_kind": "forecast",
+      "shapes": [
+        "external"
+      ],
+      "grain": "物流承运方发布的交期承诺版本",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "shipment_id",
+        "target_at",
+        "issued_at",
+        "expected_arrival_at",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "shipment_id"
+      ],
+      "description": "供应链logistics领域的物流承运方发布的交期承诺版本，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "demand_actual",
+      "contract_id": "sc.demand.demand_actual",
+      "domain": "demand",
+      "record_kind": "timeseries",
+      "shapes": [
+        "panel"
+      ],
+      "grain": "物料在业务日期的实际出货记录",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "material_id",
+        "plant_id",
+        "quantity",
+        "event_at",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "material_id",
+        "plant_id"
+      ],
+      "description": "供应链demand领域的物料在业务日期的实际出货记录，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "demand_plan",
+      "contract_id": "sc.planning.demand_plan",
+      "domain": "planning",
+      "record_kind": "forecast",
+      "shapes": [
+        "external"
+      ],
+      "grain": "一份发布的物料需求计划版本",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "material_id",
+        "plant_id",
+        "target_at",
+        "issued_at",
+        "forecast_qty",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "material_id",
+        "plant_id"
+      ],
+      "description": "供应链planning领域的一份发布的物料需求计划版本，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "downtime_event",
+      "contract_id": "sc.manufacturing.downtime_event",
+      "domain": "manufacturing",
+      "record_kind": "event",
+      "shapes": [
+        "event"
+      ],
+      "grain": "设备的一次停机或复机业务事件",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "equipment_id",
+        "event_at",
+        "downtime_minutes",
+        "event_type",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "equipment_id"
+      ],
+      "description": "供应链manufacturing领域的设备的一次停机或复机业务事件，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "engineering_change",
+      "contract_id": "sc.engineering.engineering_change",
+      "domain": "engineering",
+      "record_kind": "event",
+      "shapes": [
+        "event"
+      ],
+      "grain": "一项工程变更批准发布事件",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "change_ref",
+        "material_id",
+        "event_at",
+        "revision_no",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "change_ref",
+        "material_id"
+      ],
+      "description": "供应链engineering领域的一项工程变更批准发布事件，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "equipment_master",
+      "contract_id": "sc.master_data.equipment_master",
+      "domain": "master_data",
+      "record_kind": "master",
+      "shapes": [
+        "entity"
+      ],
+      "grain": "一台设备的有效档案版本",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "equipment_id",
+        "plant_id",
+        "line_id",
+        "equipment_status",
+        "valid_from",
+        "valid_to",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "equipment_id",
+        "plant_id",
+        "line_id"
+      ],
+      "description": "供应链master_data领域的一台设备的有效档案版本，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "equipment_measurement",
+      "contract_id": "sc.manufacturing.equipment_measurement",
+      "domain": "manufacturing",
+      "record_kind": "timeseries",
+      "shapes": [
+        "panel"
+      ],
+      "grain": "一台设备一个测点一次采样记录",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "equipment_id",
+        "event_at",
+        "sensor_id",
+        "measurement_id",
+        "measurement_type",
+        "measurement_value",
+        "measurement_uom",
+        "operation_run_id",
+        "operating_mode",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "equipment_id",
+        "sensor_id",
+        "measurement_id",
+        "operation_run_id"
+      ],
+      "description": "一台设备一个测点一次采样记录；候选标准，须业务确认。；原始数值或推断结果必须分组标准化并另行批准，禁止直接作为预测特征。"
+    },
+    {
+      "template_id": "equipment_telemetry",
+      "contract_id": "sc.manufacturing.equipment_telemetry",
+      "domain": "manufacturing",
+      "record_kind": "timeseries",
+      "shapes": [
+        "panel"
+      ],
+      "grain": "设备在观测时刻的一条时序数据",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "equipment_id",
+        "temperature_c",
+        "vibration_mm_s",
+        "event_at",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "equipment_id"
+      ],
+      "description": "供应链manufacturing领域的设备在观测时刻的一条时序数据，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "equipment_topology",
+      "contract_id": "sc.assets.equipment_topology",
+      "domain": "assets",
+      "record_kind": "relation",
+      "shapes": [
+        "edge"
+      ],
+      "grain": "产线设备之间的一个有向关系版本",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "src_id",
+        "dst_id",
+        "relation_type",
+        "valid_from",
+        "valid_to",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "src_id",
+        "dst_id"
+      ],
+      "description": "供应链assets领域的产线设备之间的一个有向关系版本，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "external_event_evidence",
+      "contract_id": "sc.external.external_event_evidence",
+      "domain": "external",
+      "record_kind": "event",
+      "shapes": [
+        "event"
+      ],
+      "grain": "一个外部事件对应的一份独立来源证据",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "event_at",
+        "event_type",
+        "external_event_id",
+        "evidence_id",
+        "source_url",
+        "title",
+        "source_name",
+        "geo_code",
+        "retrieved_at",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "external_event_id",
+        "evidence_id"
+      ],
+      "description": "一个外部事件对应的一份独立来源证据；候选标准，须业务确认。"
+    },
+    {
+      "template_id": "failure_label",
+      "contract_id": "sc.maintenance.failure_label",
+      "domain": "maintenance",
+      "record_kind": "event",
+      "shapes": [
+        "event"
+      ],
+      "grain": "设备故障真值的一个成熟版本",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "equipment_id",
+        "event_at",
+        "quality_label",
+        "label_mature_at",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "equipment_id"
+      ],
+      "description": "供应链maintenance领域的设备故障真值的一个成熟版本，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "goods_receipt",
+      "contract_id": "sc.procurement.goods_receipt",
+      "domain": "procurement",
+      "record_kind": "event",
+      "shapes": [
+        "event"
+      ],
+      "grain": "一次采购收货记录",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "receipt_id",
+        "order_id",
+        "material_id",
+        "warehouse_id",
+        "quantity",
+        "event_at",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "receipt_id",
+        "order_id",
+        "material_id",
+        "warehouse_id"
+      ],
+      "description": "供应链procurement领域的一次采购收货记录，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "incoming_inspection",
+      "contract_id": "sc.quality.incoming_inspection",
+      "domain": "quality",
+      "record_kind": "event",
+      "shapes": [
+        "event"
+      ],
+      "grain": "一次来料检验判定",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "inspection_id",
+        "material_id",
+        "supplier_id",
+        "event_at",
+        "defect_qty",
+        "quality_label",
+        "label_mature_at",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "inspection_id",
+        "material_id",
+        "supplier_id"
+      ],
+      "description": "供应链quality领域的一次来料检验判定，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "inprocess_inspection",
+      "contract_id": "sc.quality.inprocess_inspection",
+      "domain": "quality",
+      "record_kind": "event",
+      "shapes": [
+        "event"
+      ],
+      "grain": "一次工序质检判定",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "inspection_id",
+        "work_order_id",
+        "equipment_id",
+        "event_at",
+        "quality_label",
+        "label_mature_at",
+        "piece_id",
+        "lot_id",
+        "operation_id",
+        "operation_run_id",
+        "inspection_stage",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "inspection_id",
+        "work_order_id",
+        "equipment_id"
+      ],
+      "description": "供应链quality领域的一次工序质检判定，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "inspection_image_ref",
+      "contract_id": "sc.quality.inspection_image_ref",
+      "domain": "quality",
+      "record_kind": "document",
+      "shapes": [
+        "media_ref"
+      ],
+      "grain": "一次产品缺陷检测图像的冻结文件引用",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "inspection_id",
+        "file_uri",
+        "mime_type",
+        "checksum_sha256",
+        "event_at",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "inspection_id"
+      ],
+      "description": "供应链quality领域的一次产品缺陷检测图像的冻结文件引用，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "inventory_movement",
+      "contract_id": "sc.inventory.inventory_movement",
+      "domain": "inventory",
+      "record_kind": "event",
+      "shapes": [
+        "event"
+      ],
+      "grain": "物料库存的一次收发调整事件",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "movement_id",
+        "material_id",
+        "warehouse_id",
+        "quantity",
+        "event_at",
+        "movement_type",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "movement_id",
+        "material_id",
+        "warehouse_id"
+      ],
+      "description": "供应链inventory领域的物料库存的一次收发调整事件，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "inventory_snapshot",
+      "contract_id": "sc.inventory.inventory_snapshot",
+      "domain": "inventory",
+      "record_kind": "snapshot",
+      "shapes": [
+        "table"
+      ],
+      "grain": "物料-仓库在某时点的库存状态",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "material_id",
+        "warehouse_id",
+        "lot_id",
+        "onhand_qty",
+        "reserved_qty",
+        "snapshot_at",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "material_id",
+        "warehouse_id",
+        "lot_id"
+      ],
+      "description": "供应链inventory领域的物料-仓库在某时点的库存状态，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "line_material_eligibility",
+      "contract_id": "sc.manufacturing.line_material_eligibility",
+      "domain": "manufacturing",
+      "record_kind": "relation",
+      "shapes": [
+        "edge"
+      ],
+      "grain": "物料与可生产产线之间一个生效版本的能力关系",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "valid_from",
+        "valid_to",
+        "material_id",
+        "line_id",
+        "cycle_time_seconds",
+        "revision_no",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "material_id",
+        "line_id"
+      ],
+      "description": "物料与可生产产线之间一个生效版本的能力关系；候选标准，须业务确认。"
+    },
+    {
+      "template_id": "line_shift_capacity",
+      "contract_id": "sc.planning.line_shift_capacity",
+      "domain": "planning",
+      "record_kind": "forecast",
+      "shapes": [
+        "external"
+      ],
+      "grain": "一条产线一个班次在某次发布版本的可用产能",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "plant_id",
+        "line_id",
+        "target_at",
+        "issued_at",
+        "shift_id",
+        "revision_no",
+        "shift_start",
+        "shift_end",
+        "effective_minutes",
+        "workday_type",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "plant_id",
+        "line_id",
+        "shift_id"
+      ],
+      "description": "一条产线一个班次在某次发布版本的可用产能；候选标准，须业务确认。"
+    },
+    {
+      "template_id": "maintenance_event",
+      "contract_id": "sc.maintenance.maintenance_event",
+      "domain": "maintenance",
+      "record_kind": "event",
+      "shapes": [
+        "event"
+      ],
+      "grain": "设备的一次保养或故障维修事件",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "equipment_id",
+        "event_at",
+        "maintenance_type",
+        "downtime_minutes",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "equipment_id"
+      ],
+      "description": "供应链maintenance领域的设备的一次保养或故障维修事件，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "maintenance_plan",
+      "contract_id": "sc.maintenance.maintenance_plan",
+      "domain": "maintenance",
+      "record_kind": "forecast",
+      "shapes": [
+        "external"
+      ],
+      "grain": "设备维护计划的一次发布版本",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "equipment_id",
+        "target_at",
+        "issued_at",
+        "maintenance_type",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "equipment_id"
+      ],
+      "description": "供应链maintenance领域的设备维护计划的一次发布版本，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "material_master",
+      "contract_id": "sc.master_data.material_master",
+      "domain": "master_data",
+      "record_kind": "master",
+      "shapes": [
+        "entity"
+      ],
+      "grain": "一条物料主数据的有效版本",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "material_id",
+        "material_name",
+        "material_group",
+        "base_uom",
+        "valid_from",
+        "valid_to",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "material_id"
+      ],
+      "description": "供应链master_data领域的一条物料主数据的有效版本，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "material_price_forecast",
+      "contract_id": "sc.pricing.material_price_forecast",
+      "domain": "pricing",
+      "record_kind": "forecast",
+      "shapes": [
+        "external"
+      ],
+      "grain": "物料目标期的一次价格预测版本",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "material_id",
+        "target_at",
+        "issued_at",
+        "unit_price",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "material_id"
+      ],
+      "description": "供应链pricing领域的物料目标期的一次价格预测版本，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "material_price_index",
+      "contract_id": "sc.pricing.material_price_index",
+      "domain": "pricing",
+      "record_kind": "timeseries",
+      "shapes": [
+        "panel"
+      ],
+      "grain": "一个物料关联的一条市场价格或指数序列在一次发布时点的原始值",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "material_id",
+        "unit_price",
+        "event_at",
+        "price_basis",
+        "original_currency",
+        "original_price_uom",
+        "tax_basis",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "material_id"
+      ],
+      "description": "公开市场价格、期货报价或指数的原始发布值；必须保留来源序列、原始币种和计价单位，禁止把指数点数强行转换为每件人民币价格。经审核按同一序列及单位整理后的数据方可另建预测合同。"
+    },
+    {
+      "template_id": "material_price_observation",
+      "contract_id": "sc.pricing.material_price_observation",
+      "domain": "pricing",
+      "record_kind": "timeseries",
+      "shapes": [
+        "panel"
+      ],
+      "grain": "物料在一次报价时点的有效价格",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "material_id",
+        "supplier_id",
+        "unit_price",
+        "event_at",
+        "price_basis",
+        "original_currency",
+        "original_price_uom",
+        "tax_basis",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "material_id",
+        "supplier_id"
+      ],
+      "description": "供应链pricing领域的物料在一次报价时点的有效价格，作为待业务确认的标准数据模板；标准价格固定使用合同单位，原始价格和换算依据单独保留。；不适用CNY/pc的价格或指数须单独合同，禁止强制换算无可比单位的指数。"
+    },
+    {
+      "template_id": "material_reservation",
+      "contract_id": "sc.inventory.material_reservation",
+      "domain": "inventory",
+      "record_kind": "transaction",
+      "shapes": [
+        "table"
+      ],
+      "grain": "一条工单物料的预留记录",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "work_order_id",
+        "material_id",
+        "warehouse_id",
+        "reserved_qty",
+        "event_at",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "work_order_id",
+        "material_id",
+        "warehouse_id"
+      ],
+      "description": "供应链inventory领域的一条工单物料的预留记录，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "material_shortage",
+      "contract_id": "sc.inventory.material_shortage",
+      "domain": "inventory",
+      "record_kind": "event",
+      "shapes": [
+        "event"
+      ],
+      "grain": "一次可观测的物料缺料异常",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "material_id",
+        "plant_id",
+        "shortage_qty",
+        "event_at",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "material_id",
+        "plant_id"
+      ],
+      "description": "供应链inventory领域的一次可观测的物料缺料异常，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "material_substitution",
+      "contract_id": "sc.engineering.material_substitution",
+      "domain": "engineering",
+      "record_kind": "relation",
+      "shapes": [
+        "edge"
+      ],
+      "grain": "替代物料的有效映射关系",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "src_id",
+        "dst_id",
+        "valid_from",
+        "valid_to",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "src_id",
+        "dst_id"
+      ],
+      "description": "供应链engineering领域的替代物料的有效映射关系，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "material_uom_conversion",
+      "contract_id": "sc.master_data.material_uom_conversion",
+      "domain": "master_data",
+      "record_kind": "relation",
+      "shapes": [
+        "edge"
+      ],
+      "grain": "某物料两种计量单位之间的有效换算关系",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "valid_from",
+        "valid_to",
+        "material_id",
+        "from_uom",
+        "to_uom",
+        "conversion_factor",
+        "revision_no",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "material_id"
+      ],
+      "description": "某物料两种计量单位之间的有效换算关系；候选标准，须业务确认。"
+    },
+    {
+      "template_id": "nonconformance",
+      "contract_id": "sc.quality.nonconformance",
+      "domain": "quality",
+      "record_kind": "event",
+      "shapes": [
+        "event"
+      ],
+      "grain": "一次不合格品事件及状态",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "nonconformance_id",
+        "material_id",
+        "event_at",
+        "defect_qty",
+        "quality_label",
+        "label_mature_at",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "nonconformance_id",
+        "material_id"
+      ],
+      "description": "供应链quality领域的一次不合格品事件及状态，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "operation_execution",
+      "contract_id": "sc.manufacturing.operation_execution",
+      "domain": "manufacturing",
+      "record_kind": "event",
+      "shapes": [
+        "event"
+      ],
+      "grain": "一次工单工序报工事件",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "work_order_id",
+        "operation_id",
+        "equipment_id",
+        "quantity",
+        "event_at",
+        "operation_run_id",
+        "piece_id",
+        "lot_id",
+        "recipe_version",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "work_order_id",
+        "operation_id",
+        "equipment_id"
+      ],
+      "description": "供应链manufacturing领域的一次工单工序报工事件，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "operation_routing",
+      "contract_id": "sc.engineering.operation_routing",
+      "domain": "engineering",
+      "record_kind": "relation",
+      "shapes": [
+        "edge"
+      ],
+      "grain": "两个工艺节点的有效顺序关系",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "src_id",
+        "dst_id",
+        "relation_type",
+        "valid_from",
+        "valid_to",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "src_id",
+        "dst_id"
+      ],
+      "description": "供应链engineering领域的两个工艺节点的有效顺序关系，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "plant_master",
+      "contract_id": "sc.master_data.plant_master",
+      "domain": "master_data",
+      "record_kind": "master",
+      "shapes": [
+        "entity"
+      ],
+      "grain": "一个工厂在有效期内的主数据",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "plant_id",
+        "plant_name",
+        "valid_from",
+        "valid_to",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "plant_id"
+      ],
+      "description": "供应链master_data领域的一个工厂在有效期内的主数据，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "plm_drawing_ref",
+      "contract_id": "sc.engineering.plm_drawing_ref",
+      "domain": "engineering",
+      "record_kind": "document",
+      "shapes": [
+        "media_ref"
+      ],
+      "grain": "一个PLM技术图纸文件的冻结元数据版本",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "material_id",
+        "file_uri",
+        "mime_type",
+        "checksum_sha256",
+        "event_at",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "material_id"
+      ],
+      "description": "供应链engineering领域的一个PLM技术图纸文件的冻结元数据版本，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "power_meter_panel",
+      "contract_id": "sc.energy.power_meter_panel",
+      "domain": "energy",
+      "record_kind": "timeseries",
+      "shapes": [
+        "panel"
+      ],
+      "grain": "设备在采样时刻的一次耗电记录",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "equipment_id",
+        "energy_kwh",
+        "event_at",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "equipment_id"
+      ],
+      "description": "供应链energy领域的设备在采样时刻的一次耗电记录，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "procurement_scenario",
+      "contract_id": "sc.planning.procurement_scenario",
+      "domain": "planning",
+      "record_kind": "scenario",
+      "shapes": [
+        "external"
+      ],
+      "grain": "一次采购计划人工情景与假设",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "scenario_id",
+        "material_id",
+        "plant_id",
+        "target_at",
+        "issued_at",
+        "forecast_qty",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "scenario_id",
+        "material_id",
+        "plant_id"
+      ],
+      "description": "供应链planning领域的一次采购计划人工情景与假设，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "procurement_spend",
+      "contract_id": "sc.finance.procurement_spend",
+      "domain": "finance",
+      "record_kind": "transaction",
+      "shapes": [
+        "table"
+      ],
+      "grain": "一条采购支出记账记录",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "order_id",
+        "line_no",
+        "supplier_id",
+        "unit_price",
+        "quantity",
+        "event_at",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "order_id",
+        "supplier_id"
+      ],
+      "description": "供应链finance领域的一条采购支出记账记录，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "product_master",
+      "contract_id": "sc.master_data.product_master",
+      "domain": "master_data",
+      "record_kind": "master",
+      "shapes": [
+        "entity"
+      ],
+      "grain": "一个产品型号的有效版本",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "product_id",
+        "product_name",
+        "material_id",
+        "valid_from",
+        "valid_to",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "product_id",
+        "material_id"
+      ],
+      "description": "供应链master_data领域的一个产品型号的有效版本，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "product_traceability",
+      "contract_id": "sc.quality.product_traceability",
+      "domain": "quality",
+      "record_kind": "relation",
+      "shapes": [
+        "edge"
+      ],
+      "grain": "一个批次与其物料来源的有效追溯关系",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "src_id",
+        "dst_id",
+        "relation_type",
+        "valid_from",
+        "valid_to",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "src_id",
+        "dst_id"
+      ],
+      "description": "供应链quality领域的一个批次与其物料来源的有效追溯关系，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "production_plan",
+      "contract_id": "sc.planning.production_plan",
+      "domain": "planning",
+      "record_kind": "forecast",
+      "shapes": [
+        "external"
+      ],
+      "grain": "产线在目标周期的生产计划版本",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "plant_id",
+        "line_id",
+        "target_at",
+        "issued_at",
+        "forecast_qty",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "plant_id",
+        "line_id"
+      ],
+      "description": "供应链planning领域的产线在目标周期的生产计划版本，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "production_plan_line",
+      "contract_id": "sc.planning.production_plan_line",
+      "domain": "planning",
+      "record_kind": "forecast",
+      "shapes": [
+        "external"
+      ],
+      "grain": "某次发布计划中一个工单在一条产线和班次的一段排产记录",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "plant_id",
+        "line_id",
+        "target_at",
+        "issued_at",
+        "plan_id",
+        "plan_line_id",
+        "revision_no",
+        "work_order_id",
+        "shift_id",
+        "planned_start",
+        "planned_finish",
+        "scheduled_qty",
+        "capacity_overload_minutes",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "plant_id",
+        "line_id",
+        "plan_id",
+        "plan_line_id",
+        "work_order_id",
+        "shift_id"
+      ],
+      "description": "某次发布计划中一个工单在一条产线和班次的一段排产记录；候选标准，须业务确认。"
+    },
+    {
+      "template_id": "public_holiday",
+      "contract_id": "sc.external.public_holiday",
+      "domain": "external",
+      "record_kind": "reference",
+      "shapes": [
+        "table"
+      ],
+      "grain": "一个地区的法定节日及工作日日期",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "calendar_date",
+        "scope_id",
+        "is_workday",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "scope_id"
+      ],
+      "description": "供应链external领域的一个地区的法定节日及工作日日期，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "published_weather_forecast",
+      "contract_id": "sc.external.published_weather_forecast",
+      "domain": "external",
+      "record_kind": "forecast",
+      "shapes": [
+        "external"
+      ],
+      "grain": "一个地区在目标时间的历史天气预报版本",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "scope_id",
+        "target_at",
+        "issued_at",
+        "temperature_c",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "scope_id"
+      ],
+      "description": "供应链external领域的一个地区在目标时间的历史天气预报版本，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "purchase_contract_price",
+      "contract_id": "sc.procurement.purchase_contract_price",
+      "domain": "procurement",
+      "record_kind": "transaction",
+      "shapes": [
+        "table"
+      ],
+      "grain": "合同价格的一个业务生效版本",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "contract_ref",
+        "material_id",
+        "supplier_id",
+        "unit_price",
+        "valid_from",
+        "valid_to",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "contract_ref",
+        "material_id",
+        "supplier_id"
+      ],
+      "description": "供应链procurement领域的合同价格的一个业务生效版本，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "purchase_order_change",
+      "contract_id": "sc.procurement.purchase_order_change",
+      "domain": "procurement",
+      "record_kind": "event",
+      "shapes": [
+        "event"
+      ],
+      "grain": "一次采购订单变更事件",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "order_id",
+        "line_no",
+        "revision_no",
+        "event_at",
+        "quantity",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "order_id"
+      ],
+      "description": "供应链procurement领域的一次采购订单变更事件，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "purchase_order_line",
+      "contract_id": "sc.procurement.purchase_order_line",
+      "domain": "procurement",
+      "record_kind": "transaction",
+      "shapes": [
+        "table"
+      ],
+      "grain": "采购订单行的一个修订",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "order_id",
+        "line_no",
+        "revision_no",
+        "material_id",
+        "supplier_id",
+        "quantity",
+        "unit_price",
+        "required_at",
+        "version_recorded_at",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "order_id",
+        "material_id",
+        "supplier_id"
+      ],
+      "description": "供应链procurement领域的采购订单行的一个修订，作为待业务确认的标准数据模板；保留每次业务版本，禁止用最新状态覆盖历史。"
+    },
+    {
+      "template_id": "purchase_requisition_line",
+      "contract_id": "sc.procurement.purchase_requisition_line",
+      "domain": "procurement",
+      "record_kind": "transaction",
+      "shapes": [
+        "table"
+      ],
+      "grain": "一次采购申请的单据行",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "requisition_id",
+        "line_no",
+        "material_id",
+        "plant_id",
+        "quantity",
+        "required_at",
+        "version_recorded_at",
+        "revision_no",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "requisition_id",
+        "material_id",
+        "plant_id"
+      ],
+      "description": "供应链procurement领域的一次采购申请的单据行，作为待业务确认的标准数据模板；保留每次业务版本，禁止用最新状态覆盖历史。"
+    },
+    {
+      "template_id": "risk_impact_relation",
+      "contract_id": "sc.external.risk_impact_relation",
+      "domain": "external",
+      "record_kind": "relation",
+      "shapes": [
+        "edge"
+      ],
+      "grain": "某风险事件对一个业务对象的一条版本化影响关系",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "valid_from",
+        "valid_to",
+        "external_event_id",
+        "affected_object_id",
+        "affected_object_type",
+        "evidence_id",
+        "assertion_type",
+        "method_version",
+        "revision_no",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "external_event_id",
+        "affected_object_id",
+        "evidence_id"
+      ],
+      "description": "某风险事件对一个业务对象的一条版本化影响关系；候选标准，须业务确认。；原始数值或推断结果必须分组标准化并另行批准，禁止直接作为预测特征。"
+    },
+    {
+      "template_id": "sales_forecast",
+      "contract_id": "sc.demand.sales_forecast",
+      "domain": "demand",
+      "record_kind": "forecast",
+      "shapes": [
+        "external"
+      ],
+      "grain": "销售预测的一份目标期发布版本",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "product_id",
+        "plant_id",
+        "target_at",
+        "issued_at",
+        "forecast_qty",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "product_id",
+        "plant_id"
+      ],
+      "description": "供应链demand领域的销售预测的一份目标期发布版本，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "settlement_price",
+      "contract_id": "sc.finance.settlement_price",
+      "domain": "finance",
+      "record_kind": "transaction",
+      "shapes": [
+        "table"
+      ],
+      "grain": "一条采购最终结算价格记录",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "order_id",
+        "line_no",
+        "material_id",
+        "unit_price",
+        "event_at",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "order_id",
+        "material_id"
+      ],
+      "description": "供应链finance领域的一条采购最终结算价格记录，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "shift_execution",
+      "contract_id": "sc.manufacturing.shift_execution",
+      "domain": "manufacturing",
+      "record_kind": "event",
+      "shapes": [
+        "event"
+      ],
+      "grain": "产线一次班次生产报工",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "plant_id",
+        "line_id",
+        "shift_id",
+        "event_at",
+        "quantity",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "plant_id",
+        "line_id",
+        "shift_id"
+      ],
+      "description": "供应链manufacturing领域的产线一次班次生产报工，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "shift_roster",
+      "contract_id": "sc.workforce.shift_roster",
+      "domain": "workforce",
+      "record_kind": "transaction",
+      "shapes": [
+        "table"
+      ],
+      "grain": "产线班次人员的一项排班记录",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "plant_id",
+        "line_id",
+        "shift_id",
+        "shift_date",
+        "headcount",
+        "issued_at",
+        "revision_no",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "plant_id",
+        "line_id",
+        "shift_id"
+      ],
+      "description": "供应链workforce领域的产线班次人员的一项排班记录，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "shipment",
+      "contract_id": "sc.logistics.shipment",
+      "domain": "logistics",
+      "record_kind": "transaction",
+      "shapes": [
+        "table"
+      ],
+      "grain": "一个发运批次的配送计划和状态",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "shipment_id",
+        "order_id",
+        "supplier_id",
+        "quantity",
+        "expected_arrival_at",
+        "shipment_status",
+        "version_recorded_at",
+        "revision_no",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "shipment_id",
+        "order_id",
+        "supplier_id"
+      ],
+      "description": "供应链logistics领域的一个发运批次的配送计划和状态，作为待业务确认的标准数据模板；保留每次业务版本，禁止用最新状态覆盖历史。"
+    },
+    {
+      "template_id": "shipment_proof_ref",
+      "contract_id": "sc.logistics.shipment_proof_ref",
+      "domain": "logistics",
+      "record_kind": "document",
+      "shapes": [
+        "media_ref"
+      ],
+      "grain": "一份物流签收证明的文件引用",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "shipment_id",
+        "file_uri",
+        "mime_type",
+        "checksum_sha256",
+        "event_at",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "shipment_id"
+      ],
+      "description": "供应链logistics领域的一份物流签收证明的文件引用，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "stock_aging",
+      "contract_id": "sc.inventory.stock_aging",
+      "domain": "inventory",
+      "record_kind": "snapshot",
+      "shapes": [
+        "table"
+      ],
+      "grain": "库位批次在指定时刻的库存账龄",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "material_id",
+        "warehouse_id",
+        "lot_id",
+        "age_days",
+        "snapshot_at",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "material_id",
+        "warehouse_id",
+        "lot_id"
+      ],
+      "description": "供应链inventory领域的库位批次在指定时刻的库存账龄，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "supplier_capacity",
+      "contract_id": "sc.supplier.supplier_capacity",
+      "domain": "supplier",
+      "record_kind": "snapshot",
+      "shapes": [
+        "table"
+      ],
+      "grain": "供应商-物料在指定时点的承诺产能",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "supplier_id",
+        "material_id",
+        "capacity_qty",
+        "snapshot_at",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "supplier_id",
+        "material_id"
+      ],
+      "description": "供应链supplier领域的供应商-物料在指定时点的承诺产能，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "supplier_master",
+      "contract_id": "sc.master_data.supplier_master",
+      "domain": "master_data",
+      "record_kind": "master",
+      "shapes": [
+        "entity"
+      ],
+      "grain": "一个供应商在有效期内的主数据",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "supplier_id",
+        "supplier_name",
+        "supplier_status",
+        "valid_from",
+        "valid_to",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "supplier_id"
+      ],
+      "description": "供应链master_data领域的一个供应商在有效期内的主数据，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "supplier_performance",
+      "contract_id": "sc.supplier.supplier_performance",
+      "domain": "supplier",
+      "record_kind": "snapshot",
+      "shapes": [
+        "table"
+      ],
+      "grain": "供应商在业务周期内的履约结果",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "supplier_id",
+        "on_time_rate",
+        "defect_rate",
+        "snapshot_at",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "supplier_id"
+      ],
+      "description": "供应链supplier领域的供应商在业务周期内的履约结果，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "supplier_quote",
+      "contract_id": "sc.procurement.supplier_quote",
+      "domain": "procurement",
+      "record_kind": "transaction",
+      "shapes": [
+        "table"
+      ],
+      "grain": "供应商针对物料的一次报价版本",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "quote_id",
+        "supplier_id",
+        "material_id",
+        "unit_price",
+        "valid_from",
+        "valid_to",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "quote_id",
+        "supplier_id",
+        "material_id"
+      ],
+      "description": "供应链procurement领域的供应商针对物料的一次报价版本，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "supplier_site",
+      "contract_id": "sc.supplier.supplier_site",
+      "domain": "supplier",
+      "record_kind": "master",
+      "shapes": [
+        "entity"
+      ],
+      "grain": "一个供应商生产基地的有效版本",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "supplier_id",
+        "supplier_name",
+        "supplier_status",
+        "valid_from",
+        "valid_to",
+        "site_id",
+        "country_code",
+        "region_code",
+        "site_address",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "supplier_id",
+        "site_id"
+      ],
+      "description": "一个供应商生产基地的有效版本；候选标准，须业务确认。"
+    },
+    {
+      "template_id": "supply_disruption",
+      "contract_id": "sc.external.supply_disruption",
+      "domain": "external",
+      "record_kind": "event",
+      "shapes": [
+        "event"
+      ],
+      "grain": "一次供应链外部冲击事件",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "scope_id",
+        "event_at",
+        "event_type",
+        "risk_score",
+        "external_event_id",
+        "evidence_id",
+        "scope_type",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "scope_id"
+      ],
+      "description": "供应链external领域的一次供应链外部冲击事件，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "supply_plan",
+      "contract_id": "sc.planning.supply_plan",
+      "domain": "planning",
+      "record_kind": "forecast",
+      "shapes": [
+        "external"
+      ],
+      "grain": "供应侧在目标周期的计划版本",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "material_id",
+        "plant_id",
+        "target_at",
+        "issued_at",
+        "forecast_qty",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "material_id",
+        "plant_id"
+      ],
+      "description": "供应链planning领域的供应侧在目标周期的计划版本，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "transport_milestone",
+      "contract_id": "sc.logistics.transport_milestone",
+      "domain": "logistics",
+      "record_kind": "event",
+      "shapes": [
+        "event"
+      ],
+      "grain": "运输单据的一次里程碑事件",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "shipment_id",
+        "event_at",
+        "event_type",
+        "warehouse_id",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "shipment_id",
+        "warehouse_id"
+      ],
+      "description": "供应链logistics领域的运输单据的一次里程碑事件，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "transport_route_leg",
+      "contract_id": "sc.logistics.transport_route_leg",
+      "domain": "logistics",
+      "record_kind": "relation",
+      "shapes": [
+        "edge"
+      ],
+      "grain": "一条运输路线的一个路段有效版本",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "valid_from",
+        "valid_to",
+        "route_id",
+        "leg_id",
+        "origin_location_id",
+        "destination_location_id",
+        "transport_mode",
+        "revision_no",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "route_id",
+        "leg_id",
+        "origin_location_id",
+        "destination_location_id"
+      ],
+      "description": "一条运输路线的一个路段有效版本；候选标准，须业务确认。"
+    },
+    {
+      "template_id": "vehicle_model_master",
+      "contract_id": "sc.sales.vehicle_model_master",
+      "domain": "sales",
+      "record_kind": "master",
+      "shapes": [
+        "entity"
+      ],
+      "grain": "一个车型及代际的有效版本",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "product_id",
+        "product_name",
+        "material_id",
+        "valid_from",
+        "valid_to",
+        "vehicle_model_id",
+        "brand_id",
+        "model_generation",
+        "lifecycle_status",
+        "launch_at",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "product_id",
+        "material_id",
+        "vehicle_model_id",
+        "brand_id"
+      ],
+      "description": "一个车型及代际的有效版本；候选标准，须业务确认。"
+    },
+    {
+      "template_id": "vehicle_sales_panel",
+      "contract_id": "sc.sales.vehicle_sales_panel",
+      "domain": "sales",
+      "record_kind": "timeseries",
+      "shapes": [
+        "panel"
+      ],
+      "grain": "一个车型在一个月的真实销量数据",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "product_id",
+        "plant_id",
+        "quantity",
+        "event_at",
+        "vehicle_model_id",
+        "market_region",
+        "sales_channel",
+        "sales_basis",
+        "revision_no",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "product_id",
+        "plant_id"
+      ],
+      "description": "供应链sales领域的一个车型在一个月的真实销量数据，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "vibration_file_ref",
+      "contract_id": "sc.maintenance.vibration_file_ref",
+      "domain": "maintenance",
+      "record_kind": "document",
+      "shapes": [
+        "media_ref"
+      ],
+      "grain": "设备一次原始振动波形数据文件的冻结引用",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "equipment_id",
+        "file_uri",
+        "mime_type",
+        "checksum_sha256",
+        "event_at",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "equipment_id"
+      ],
+      "description": "供应链maintenance领域的设备一次原始振动波形数据文件的冻结引用，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "warehouse_master",
+      "contract_id": "sc.master_data.warehouse_master",
+      "domain": "master_data",
+      "record_kind": "master",
+      "shapes": [
+        "entity"
+      ],
+      "grain": "一个仓库在有效期内的主数据",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "warehouse_id",
+        "plant_id",
+        "warehouse_name",
+        "valid_from",
+        "valid_to",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "warehouse_id",
+        "plant_id"
+      ],
+      "description": "供应链master_data领域的一个仓库在有效期内的主数据，作为待业务确认的标准数据模板"
+    },
+    {
+      "template_id": "work_order",
+      "contract_id": "sc.manufacturing.work_order",
+      "domain": "manufacturing",
+      "record_kind": "transaction",
+      "shapes": [
+        "table"
+      ],
+      "grain": "一个生产工单的一个修订版本",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "work_order_id",
+        "material_id",
+        "plant_id",
+        "line_id",
+        "quantity",
+        "required_at",
+        "order_status",
+        "version_recorded_at",
+        "revision_no",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "work_order_id",
+        "material_id",
+        "plant_id",
+        "line_id"
+      ],
+      "description": "供应链manufacturing领域的一个生产工单的一个修订版本，作为待业务确认的标准数据模板；保留每次业务版本，禁止用最新状态覆盖历史。"
+    },
+    {
+      "template_id": "work_order_status_event",
+      "contract_id": "sc.manufacturing.work_order_status_event",
+      "domain": "manufacturing",
+      "record_kind": "event",
+      "shapes": [
+        "event"
+      ],
+      "grain": "某工单一次状态变化事件",
+      "fields": [
+        "source_record_id",
+        "source_system",
+        "work_order_id",
+        "event_at",
+        "status_event_id",
+        "previous_status",
+        "new_status",
+        "revision_no",
+        "published_at",
+        "ingested_at"
+      ],
+      "required_business_approval": true,
+      "status": "draft",
+      "entity_types": [
+        "work_order_id",
+        "status_event_id"
+      ],
+      "description": "某工单一次状态变化事件；候选标准，须业务确认。"
+    }
+  ]
+}

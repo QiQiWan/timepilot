@@ -181,7 +181,8 @@ def test_native_frontend_uses_real_perspective_plugins_and_history():
     assert '@perspective-dev/viewer-datagrid' in js
     assert '@perspective-dev/viewer-charts' in js
     assert 'saveWorkspace()' in js and 'restoreWorkspace(' in js
-    assert "name: ROOT_TABLE" in js
+    assert "name:ROOT_TABLE" in "".join(js.split())
+    assert "openHostedTable(socket,options.tableName||ROOT_TABLE,bounded)" in js
     assert 'rebindWorkspaceBase' in js
     helper=(root/'frontend/native-bi/src/viewer-contract.mjs').read_text()
     assert 'if (!metric) throw new Error' in helper

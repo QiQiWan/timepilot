@@ -17,6 +17,7 @@ import shutil
 import subprocess
 import sys
 import time
+import tomllib
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -78,7 +79,8 @@ def main() -> int:
     parser.add_argument('--timeout', type=int, default=2400)
     args = parser.parse_args()
     out = args.out if args.out.is_absolute() else ROOT / args.out
-    report = {'version': '0.39.6', 'environment': inventory(), 'gates': {}, 'status': 'inventory_only'}
+    release_version = tomllib.loads((ROOT / 'pyproject.toml').read_text(encoding='utf-8'))['project']['version']
+    report = {'version': release_version, 'environment': inventory(), 'gates': {}, 'status': 'inventory_only'}
     save(out, report)
     if not args.run:
         print(json.dumps(report, ensure_ascii=False, indent=2))
@@ -91,8 +93,12 @@ def main() -> int:
             report['status'] = 'blocked'
             save(out, report)
             continue
-        command = [sys.executable, str(ROOT / 'scripts/release_gate_v0396.py'),
-                   '--mode', stage, '--out', str(receipt)]
+        command = ([sys.executable, str(ROOT / 'scripts/qa_release.py'), '--scope', 'all',
+                    *(['--physical'] if stage in ('physical', 'offline') else []),
+                    *(['--browser-smoke'] if stage == 'browser' else []), '--out', str(receipt)]
+                   if stage != 'offline' else
+                   [sys.executable, str(ROOT / 'scripts/release_gate_v0406.py'),
+                    '--mode', 'offline', '--out', str(receipt)])
         if stage == 'offline':
             if args.archive:
                 command += ['--archive', str(args.archive.expanduser().resolve())]

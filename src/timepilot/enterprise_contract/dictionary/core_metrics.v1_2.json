@@ -1,0 +1,70 @@
+{
+  "version": "sc-metrics-1.2",
+  "status": "draft",
+  "metrics": [
+    {
+      "id": "sc.metrics.otd",
+      "name": "准时交付率",
+      "numerator": "按承诺日期交付的订单行数",
+      "denominator": "应交付订单行数",
+      "unit": "1",
+      "notes": "需明确部分交付、允许偏差及取消单"
+    },
+    {
+      "id": "sc.metrics.material_wape",
+      "name": "物料需求 WAPE",
+      "numerator": "sum(abs(actual - forecast))",
+      "denominator": "sum(abs(actual))",
+      "unit": "1",
+      "notes": "actual 总绝对值为零时不定义"
+    },
+    {
+      "id": "sc.metrics.inventory_turnover",
+      "name": "库存周转率",
+      "numerator": "周期内销售/领用成本",
+      "denominator": "周期内平均库存成本",
+      "unit": "1",
+      "notes": "同币种同期间"
+    },
+    {
+      "id": "sc.metrics.shortage_rate",
+      "name": "缺料率",
+      "numerator": "缺料工单数",
+      "denominator": "有效工单总数",
+      "unit": "1",
+      "notes": "同一业务定义下的分母"
+    },
+    {
+      "id": "sc.metrics.supplier_quality_ppm",
+      "name": "供应商不良率 PPM",
+      "numerator": "不良件数乘以一百万",
+      "denominator": "已检件数",
+      "unit": "ppm",
+      "notes": "确认抽样检验与全检差异"
+    },
+    {
+      "id": "sc.metrics.capacity_utilization",
+      "name": "产能利用率",
+      "numerator": "实际占用工时",
+      "denominator": "有效产能工时",
+      "unit": "1",
+      "notes": "要与班次有效工时定义一致"
+    },
+    {
+      "id": "sc.metrics.purchase_price_variance",
+      "name": "采购价差",
+      "numerator": "实际采购单价减基准价格",
+      "denominator": "无",
+      "unit": "CNY/pc",
+      "notes": "同货币和税口径"
+    },
+    {
+      "id": "sc.metrics.forecast_bias",
+      "name": "预测偏差率",
+      "numerator": "sum(forecast-actual)",
+      "denominator": "sum(abs(actual))",
+      "unit": "1",
+      "notes": "分母为零时不定义"
+    }
+  ]
+}

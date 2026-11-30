@@ -1,0 +1,154 @@
+{
+  "$defs": {
+    "CaptureEvidence": {
+      "additionalProperties": false,
+      "properties": {
+        "receipt": {
+          "$ref": "#/$defs/CaptureReceipt"
+        },
+        "connector_receipt_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Connector Receipt Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "receipt",
+        "connector_receipt_sha256"
+      ],
+      "title": "CaptureEvidence",
+      "type": "object"
+    },
+    "CaptureReceipt": {
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "const": "source-candidate-v1",
+          "title": "Format",
+          "type": "string"
+        },
+        "configuration_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Configuration Sha256",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "directory",
+            "http",
+            "sqlite"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "state": {
+          "additionalProperties": true,
+          "maxProperties": 1,
+          "title": "State",
+          "type": "object"
+        },
+        "previous_receipt_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[a-f0-9]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Previous Receipt Sha256"
+        },
+        "data_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Data Sha256",
+          "type": "string"
+        },
+        "merge_receipt_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Merge Receipt Sha256",
+          "type": "string"
+        },
+        "rows_received": {
+          "maximum": 1000000,
+          "minimum": 0,
+          "title": "Rows Received",
+          "type": "integer"
+        },
+        "output_rows": {
+          "maximum": 1000000,
+          "minimum": 0,
+          "title": "Output Rows",
+          "type": "integer"
+        },
+        "inserted_rows": {
+          "maximum": 1000000,
+          "minimum": 0,
+          "title": "Inserted Rows",
+          "type": "integer"
+        },
+        "identical_replays": {
+          "maximum": 1000000,
+          "minimum": 0,
+          "title": "Identical Replays",
+          "type": "integer"
+        },
+        "status": {
+          "const": "awaiting_import_and_semantic_review",
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "format",
+        "configuration_sha256",
+        "kind",
+        "state",
+        "previous_receipt_sha256",
+        "data_sha256",
+        "merge_receipt_sha256",
+        "rows_received",
+        "output_rows",
+        "inserted_rows",
+        "identical_replays",
+        "status"
+      ],
+      "title": "CaptureReceipt",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "bundle_id": {
+      "pattern": "^[a-f0-9]{24}$",
+      "title": "Bundle Id",
+      "type": "string"
+    },
+    "replacement_reviews": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "maxProperties": 12,
+      "title": "Replacement Reviews",
+      "type": "object"
+    },
+    "capture_receipts": {
+      "additionalProperties": {
+        "$ref": "#/$defs/CaptureEvidence"
+      },
+      "maxProperties": 12,
+      "title": "Capture Receipts",
+      "type": "object"
+    },
+    "confirm": {
+      "default": false,
+      "title": "Confirm",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "bundle_id"
+  ],
+  "title": "CycleBundle",
+  "type": "object"
+}

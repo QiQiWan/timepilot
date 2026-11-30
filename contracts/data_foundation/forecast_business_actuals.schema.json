@@ -1,0 +1,105 @@
+{
+  "$defs": {
+    "BusinessActual": {
+      "additionalProperties": false,
+      "properties": {
+        "entity_id": {
+          "maxLength": 1024,
+          "minLength": 1,
+          "title": "Entity Id",
+          "type": "string"
+        },
+        "target_at": {
+          "maxLength": 80,
+          "title": "Target At",
+          "type": "string"
+        },
+        "business_key": {
+          "anyOf": [
+            {
+              "maxLength": 1024,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Business Key"
+        },
+        "decision_at": {
+          "anyOf": [
+            {
+              "maxLength": 80,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Decision At"
+        },
+        "actual": {
+          "title": "Actual",
+          "type": "number"
+        },
+        "available_at": {
+          "maxLength": 80,
+          "title": "Available At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "entity_id",
+        "target_at",
+        "actual",
+        "available_at"
+      ],
+      "title": "BusinessActual",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "manifest_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Manifest Sha256",
+      "type": "string"
+    },
+    "evaluation_as_of": {
+      "maxLength": 80,
+      "title": "Evaluation As Of",
+      "type": "string"
+    },
+    "source_reference": {
+      "maxLength": 500,
+      "minLength": 3,
+      "title": "Source Reference",
+      "type": "string"
+    },
+    "items": {
+      "items": {
+        "$ref": "#/$defs/BusinessActual"
+      },
+      "maxItems": 5000,
+      "minItems": 1,
+      "title": "Items",
+      "type": "array"
+    },
+    "confirm": {
+      "default": false,
+      "title": "Confirm",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "manifest_sha256",
+    "evaluation_as_of",
+    "source_reference",
+    "items"
+  ],
+  "title": "BusinessActualBatch",
+  "type": "object"
+}

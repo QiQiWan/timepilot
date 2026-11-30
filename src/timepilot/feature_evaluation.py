@@ -58,9 +58,9 @@ def _metrics(truth,pred,kind):
         raise ValueError('二分类预测概率必须为有限的 [0,1] 数值')
     y=truth.astype(bool);h=pred>=0.5
     tp=int(np.sum(y&h));fn=int(np.sum(y&~h));fp=int(np.sum(~y&h));tn=int(np.sum(~y&~h))
-    # Ranking-based average precision with explicit positive count.
-    order=np.argsort(-pred,kind='stable');sorted_y=y[order];positives=int(np.sum(y))
-    ap=float(np.sum(np.cumsum(sorted_y)[sorted_y]/np.arange(1,len(y)+1)[sorted_y])/positives) if positives else None
+    # Group equal prediction scores at a common threshold, independent of row order.
+    from sklearn.metrics import average_precision_score
+    ap=float(average_precision_score(truth,pred)) if int(y.sum()) else None
     return {'average_precision':ap,'balanced_accuracy':((tp/(tp+fn))+(tn/(tn+fp)))/2 if (tp+fn)*(tn+fp)>0 else None,
             'recall':tp/(tp+fn) if tp+fn else None,
             'precision':tp/(tp+fp) if tp+fp else None,
@@ -69,38 +69,11 @@ def _metrics(truth,pred,kind):
 
 
 
-def _fit_predict(train, train_y, valid, kind, family='linear', *, seed=42, return_model=False):
-    """Real sklearn estimator, with imputation and scaling fitted on train only."""
-    from sklearn.impute import SimpleImputer
-    from sklearn.pipeline import make_pipeline
-    from sklearn.preprocessing import StandardScaler
-    from sklearn.linear_model import LogisticRegression, Ridge
-    from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
-    if kind=='binary_classification' and len(np.unique(train_y))<2:
-        raise ValueError('训练折没有二分类的全部标签')
-    if train.ndim!=2 or valid.ndim!=2 or train.shape[1]!=valid.shape[1]:
-        raise ValueError('训练与验证输入矩阵不匹配')
-    if train.shape[1]==0:raise ValueError('模型输入不能没有数值特征')
-    a=np.where(np.isfinite(train),train,np.nan)
-    b=np.where(np.isfinite(valid),valid,np.nan)
-    # Constant/all-null raw columns are retained for comparator fairness. The
-    # imputer keeps the dimensionality fixed; no valid-fold median is touched.
-    imputer=SimpleImputer(strategy='median',keep_empty_features=True)
-    if family=='linear':
-        estimator=(Ridge(alpha=10.0) if kind=='regression' else
-                   LogisticRegression(solver='liblinear',class_weight='balanced',
-                                      max_iter=350,random_state=seed))
-        model=make_pipeline(imputer,StandardScaler(),estimator)
-    elif family=='forest':
-        common=dict(n_estimators=75,max_depth=10,min_samples_leaf=4,
-                    n_jobs=1,random_state=seed)
-        estimator=(RandomForestRegressor(**common) if kind=='regression' else
-                   RandomForestClassifier(class_weight='balanced_subsample',**common))
-        model=make_pipeline(imputer,estimator)
-    else:raise ValueError('未知模型方案：'+str(family))
-    model.fit(a,np.asarray(train_y))
-    prediction = model.predict(b) if kind=='regression' else model.predict_proba(b)[:,1]
-    return (prediction, model) if return_model else prediction
+def _fit_predict(train, train_y, valid, kind, family='linear', *, seed=42, return_model=False, preprocessing="default"):
+    # Retain the historical entry point; the same approved worker and FeatureLab
+    # evaluation now consume the common numerical adapter.
+    from timepilot.model_adapters.tabular import fit_predict_tabular
+    return fit_predict_tabular(train,train_y,valid,kind,family,seed=seed,return_model=return_model,preprocessing=preprocessing)
 
 
 def _evaluate_matrix(data,base,outputs,task,protocol,contract,*,source_sha256, spec_sha256, feature_groups=None):
@@ -221,7 +194,10 @@ def _evaluate_matrix(data,base,outputs,task,protocol,contract,*,source_sha256, s
         search,search_train,search_valid=search_training_fold(
             xtrain[:,:nbase],xvalid[:,:nbase],y[train_idx],task.task_type,
             protocol.search,base,[ids_by_name[x] for x in base],
-            [units_by_name[x] for x in base])
+            [units_by_name[x] for x in base],split_kind=task.split_kind,seed=protocol.seed,
+            inner_times=None if static else decision.iloc[train_idx].tolist(),
+            inner_available_at=None if static else available.iloc[train_idx].tolist(),
+            inner_groups=(pd.factorize(pd.Series(list(zip(*(data[c].iloc[train_idx].astype(str) for c in group_cols))),dtype=object),sort=True)[0] if group_cols else None))
         search_reports.append(search)
         chosen=[*range(nbase),*selected]
         matrices={

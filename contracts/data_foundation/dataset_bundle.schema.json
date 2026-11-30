@@ -1,0 +1,160 @@
+{
+  "$defs": {
+    "AssetBinding": {
+      "additionalProperties": false,
+      "properties": {
+        "alias": {
+          "pattern": "^[a-z][a-z0-9_]{0,39}$",
+          "title": "Alias",
+          "type": "string"
+        },
+        "asset_id": {
+          "maxLength": 150,
+          "minLength": 1,
+          "title": "Asset Id",
+          "type": "string"
+        },
+        "version_id": {
+          "maxLength": 150,
+          "minLength": 1,
+          "title": "Version Id",
+          "type": "string"
+        },
+        "semantic_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Semantic Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "alias",
+        "asset_id",
+        "version_id",
+        "semantic_sha256"
+      ],
+      "title": "AssetBinding",
+      "type": "object"
+    },
+    "RelationRule": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "pattern": "^[a-z][a-z0-9_]{0,39}$",
+          "title": "Name",
+          "type": "string"
+        },
+        "left_alias": {
+          "pattern": "^[a-z][a-z0-9_]{0,39}$",
+          "title": "Left Alias",
+          "type": "string"
+        },
+        "right_alias": {
+          "pattern": "^[a-z][a-z0-9_]{0,39}$",
+          "title": "Right Alias",
+          "type": "string"
+        },
+        "left_key": {
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "Left Key",
+          "type": "string"
+        },
+        "right_key": {
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "Right Key",
+          "type": "string"
+        },
+        "cardinality": {
+          "enum": [
+            "many_to_one",
+            "one_to_one",
+            "one_to_many_event_count",
+            "one_to_many_graph",
+            "one_to_many_external"
+          ],
+          "title": "Cardinality",
+          "type": "string"
+        },
+        "temporal_join": {
+          "enum": [
+            "current",
+            "asof_valid",
+            "lookback_event_count",
+            "graph_snapshot",
+            "asof_external"
+          ],
+          "title": "Temporal Join",
+          "type": "string"
+        },
+        "crosswalk_id": {
+          "anyOf": [
+            {
+              "pattern": "^[a-f0-9]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Crosswalk Id"
+        }
+      },
+      "required": [
+        "name",
+        "left_alias",
+        "right_alias",
+        "left_key",
+        "right_key",
+        "cardinality",
+        "temporal_join"
+      ],
+      "title": "RelationRule",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "tp-bundle-1.0",
+      "default": "tp-bundle-1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "name": {
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "assets": {
+      "items": {
+        "$ref": "#/$defs/AssetBinding"
+      },
+      "maxItems": 12,
+      "minItems": 1,
+      "title": "Assets",
+      "type": "array"
+    },
+    "relations": {
+      "items": {
+        "$ref": "#/$defs/RelationRule"
+      },
+      "maxItems": 24,
+      "title": "Relations",
+      "type": "array"
+    },
+    "confirm": {
+      "default": false,
+      "title": "Confirm",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "name",
+    "assets"
+  ],
+  "title": "DatasetBundleInput",
+  "type": "object"
+}

@@ -79,7 +79,7 @@ def main() -> int:
     initial_issues = lock_issues(FRONTEND)
     if initial_issues:
         print('[BI LOCK CHECK] ' + '; '.join(initial_issues[:12]), flush=True)
-        if not args.bootstrap_lock:
+        if not args.bootstrap_lock or os.environ.get('TIMEPILOT_OFFLINE','').strip().lower() in ('1','true','yes'):
             print('[BI SETUP BLOCKED] npm lock is missing/incomplete. Run `TIMEPILOT.bat start` '
                   'for automatic unsigned-lock bootstrap.', file=sys.stderr)
             return 2
@@ -95,7 +95,7 @@ def main() -> int:
         return 2
 
     code = run([sys.executable, 'scripts/build_native_bi.py'], cwd=ROOT, timeout=900)
-    if code == 3 and args.bootstrap_lock and not initial_issues:
+    if code == 3 and args.bootstrap_lock and not initial_issues and os.environ.get('TIMEPILOT_OFFLINE','').strip().lower() not in ('1','true','yes'):
         # npm ci can find omissions not detectable from the known Rollup/esbuild
         # platform metadata. Repair at most once, never looping on EUSAGE.
         try:

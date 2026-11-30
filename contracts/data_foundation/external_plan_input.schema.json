@@ -1,0 +1,65 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "result_id": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Result Id",
+      "type": "string"
+    },
+    "result_kind": {
+      "default": "tabular_frozen",
+      "enum": [
+        "tabular_frozen",
+        "sequence"
+      ],
+      "title": "Result Kind",
+      "type": "string"
+    },
+    "reference": {
+      "maxLength": 200,
+      "minLength": 4,
+      "title": "Reference",
+      "type": "string"
+    },
+    "evaluation_as_of": {
+      "anyOf": [
+        {
+          "maxLength": 80,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Evaluation As Of"
+    },
+    "primary_metric": {
+      "enum": [
+        "mae",
+        "average_precision"
+      ],
+      "title": "Primary Metric",
+      "type": "string"
+    },
+    "threshold": {
+      "maximum": 1e+100,
+      "minimum": 0,
+      "title": "Threshold",
+      "type": "number"
+    },
+    "confirm": {
+      "default": false,
+      "title": "Confirm",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "result_id",
+    "reference",
+    "primary_metric",
+    "threshold"
+  ],
+  "title": "ExternalPlanInput",
+  "type": "object"
+}

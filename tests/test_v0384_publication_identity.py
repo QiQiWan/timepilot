@@ -275,5 +275,6 @@ def test_launcher_routes_release_gate_to_current_version(monkeypatch,tmp_path):
     monkeypatch.setattr(sys,'argv',['launcher.py','release-gate','--mode','source'])
     assert launcher.main()==0
     assert len(called)==1
-    assert called[0][1]==f'scripts/release_gate_v{__version__.replace(".", "")}.py'
-    assert called[0][2:]==('--mode','source')
+    assert called[0][1]=='scripts/qa_release.py'
+    assert '--scope' in called[0] and 'all' in called[0]
+    assert called[0][2:]==('--scope','all')

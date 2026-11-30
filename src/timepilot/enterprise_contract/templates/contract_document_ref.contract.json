@@ -1,0 +1,209 @@
+{
+  "schema_version": "scdc-1.2",
+  "contract_id": "sc.procurement.contract_document_ref",
+  "contract_version": "1.0.0",
+  "status": "draft",
+  "name": "contract document ref",
+  "description": "供应链procurement领域的一份合同文件的不可变引用，作为待业务确认的标准数据模板",
+  "domain": "procurement",
+  "record_kind": "document",
+  "grain": "一份合同文件的不可变引用",
+  "shapes": [
+    "media_ref"
+  ],
+  "producer": {
+    "source_system": "ERP",
+    "source_object": "contract_document_ref",
+    "team": "业务数据责任团队（待确定）",
+    "business_owner": "业务部门（待审批）",
+    "data_steward": "数据管理员（待指定）",
+    "technical_owner": "系统负责人（待指定）"
+  },
+  "fields": [
+    {
+      "field_id": "source_record_id",
+      "name": "source_record_id",
+      "type": "string",
+      "semantic_type": "identifier",
+      "description": "不可变来源行标识",
+      "nullable": false,
+      "availability_role": "static"
+    },
+    {
+      "field_id": "source_system",
+      "name": "source_system",
+      "type": "string",
+      "semantic_type": "identifier",
+      "description": "来源业务系统",
+      "nullable": false,
+      "availability_role": "static"
+    },
+    {
+      "field_id": "contract_ref",
+      "name": "contract_ref",
+      "type": "string",
+      "semantic_type": "identifier",
+      "description": "contract_ref 所代表的业务实体唯一标识，按企业命名空间解释",
+      "nullable": true,
+      "availability_role": "static"
+    },
+    {
+      "field_id": "supplier_id",
+      "name": "supplier_id",
+      "type": "string",
+      "semantic_type": "identifier",
+      "description": "supplier_id 所代表的业务实体唯一标识，按企业命名空间解释",
+      "nullable": true,
+      "availability_role": "static"
+    },
+    {
+      "field_id": "file_uri",
+      "name": "file_uri",
+      "type": "string",
+      "semantic_type": "reference",
+      "description": "签名文件对象或可控资源引用",
+      "nullable": true,
+      "availability_role": "static"
+    },
+    {
+      "field_id": "mime_type",
+      "name": "mime_type",
+      "type": "string",
+      "semantic_type": "category",
+      "description": "媒体文件类型",
+      "nullable": true,
+      "availability_role": "static"
+    },
+    {
+      "field_id": "checksum_sha256",
+      "name": "checksum_sha256",
+      "type": "string",
+      "semantic_type": "identifier",
+      "description": "媒体文件真实SHA256校验值",
+      "nullable": true,
+      "availability_role": "static"
+    },
+    {
+      "field_id": "event_at",
+      "name": "event_at",
+      "type": "timestamp",
+      "semantic_type": "time",
+      "description": "真实业务发生时刻",
+      "nullable": true,
+      "availability_role": "static"
+    },
+    {
+      "field_id": "published_at",
+      "name": "published_at",
+      "type": "timestamp",
+      "semantic_type": "time",
+      "description": "上游首次可供消费的正式发布时间",
+      "nullable": false,
+      "availability_role": "published"
+    },
+    {
+      "field_id": "ingested_at",
+      "name": "ingested_at",
+      "type": "timestamp",
+      "semantic_type": "time",
+      "description": "数据接入当前消费系统的时间",
+      "nullable": false,
+      "availability_role": "published"
+    }
+  ],
+  "keys": {
+    "primary_key": [
+      "source_system",
+      "source_record_id"
+    ],
+    "entity_namespace": "ERP.contract_document_ref",
+    "foreign_keys": []
+  },
+  "temporal": {
+    "timezone": "Asia/Shanghai",
+    "known_at_field": "published_at",
+    "ingested_at_field": "ingested_at",
+    "availability_policy": "known_time_required",
+    "availability_clock": "consumer_visible",
+    "event_time_field": "event_at"
+  },
+  "delivery": {
+    "mode": "snapshot",
+    "format": "csv",
+    "expected_interval_minutes": 1440,
+    "max_latency_minutes": 2880
+  },
+  "quality_rules": [
+    {
+      "rule_id": "source_key_exists",
+      "type": "not_null",
+      "fields": [
+        "source_system",
+        "source_record_id"
+      ],
+      "severity": "block"
+    },
+    {
+      "rule_id": "time_publication_complete",
+      "type": "not_null",
+      "fields": [
+        "published_at",
+        "ingested_at"
+      ],
+      "severity": "block"
+    }
+  ],
+  "security": {
+    "classification": "confidential",
+    "permitted_roles": [
+      "approved_business_user",
+      "approved_analytics_service"
+    ],
+    "contains_personal_data": false,
+    "contains_supplier_sensitive": true,
+    "retention_policy_id": "PENDING_RETENTION_POLICY"
+  },
+  "lineage": {
+    "upstream_contracts": []
+  },
+  "compatibility": {
+    "reader_policy": "backward"
+  },
+  "governance": {
+    "change_ticket": "TEMPLATE_REQUIRES_BUSINESS_REVIEW",
+    "approval_policy": "business_and_technical",
+    "approval_status": "unsubmitted",
+    "approvals": []
+  },
+  "business_context": {
+    "subdomain": "contract_document_ref",
+    "business_process": "procurement",
+    "object_type": "contract_document_ref",
+    "source_grain": "一份合同文件的不可变引用",
+    "change_semantics": "append",
+    "entity_types": [
+      "contract_ref",
+      "supplier_id"
+    ],
+    "system_of_record": "ERP"
+  },
+  "usage_policy": {
+    "allowed_purposes": [
+      "analytics",
+      "reporting"
+    ],
+    "prohibited_fields": [],
+    "label_policy": "not_a_label",
+    "predictive_availability": "forbidden",
+    "require_human_review": true,
+    "access_scope": "approved_roles",
+    "sensitive_export": "reviewed_only"
+  },
+  "standard_refs": {
+    "semantic_dictionary": "sc-semantic-1.2",
+    "unit_dictionary": "sc-units-1.2",
+    "code_dictionary": "sc-codes-1.2",
+    "metric_dictionary": "sc-metrics-1.2",
+    "odcs_alignment": "ODCS-3.2.0"
+  }
+}

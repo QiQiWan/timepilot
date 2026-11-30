@@ -1,0 +1,2723 @@
+{
+  "taskview_operations": [
+    "direct",
+    "dimension_lookup",
+    "event_count",
+    "event_active_count",
+    "event_interval_seconds",
+    "graph_out_degree",
+    "graph_in_degree",
+    "external_value",
+    "history_mean",
+    "history_last",
+    "history_count",
+    "history_min",
+    "history_max",
+    "history_sum",
+    "history_std",
+    "history_median",
+    "history_range",
+    "history_p90",
+    "history_mad",
+    "history_zero_fraction",
+    "history_skew",
+    "history_excess_kurtosis",
+    "history_diff",
+    "history_cv",
+    "category_onehot",
+    "direct_zero_indicator",
+    "direct_abs",
+    "direct_log1p",
+    "direct_sqrt"
+  ],
+  "method_contracts": {
+    "formal": [
+      {
+        "id": "direct",
+        "input_schema": "FeatureRule; reviewed sources, fields and relations",
+        "fit_scope": "no_fitted_parameters",
+        "uses_y": false,
+        "causal": "PIT compiler enforced; requires reviewed semantics and clocks",
+        "unit_rule": "source unit; business interpretation requires review",
+        "min_support": 1,
+        "output_schema": "one feature per sample; missing permitted where contract allows",
+        "execution_path": "data_foundation.task_views.compile_task_view",
+        "status": "formal_executable",
+        "test_id": "TaskView family regression (see ACCEPTANCE.md)"
+      },
+      {
+        "id": "dimension_lookup",
+        "input_schema": "FeatureRule; reviewed sources, fields and relations",
+        "fit_scope": "no_fitted_parameters",
+        "uses_y": false,
+        "causal": "PIT compiler enforced; requires reviewed semantics and clocks",
+        "unit_rule": "source unit; business interpretation requires review",
+        "min_support": 1,
+        "output_schema": "one feature per sample; missing permitted where contract allows",
+        "execution_path": "data_foundation.task_views.compile_task_view",
+        "status": "formal_executable",
+        "test_id": "TaskView family regression (see ACCEPTANCE.md)"
+      },
+      {
+        "id": "event_count",
+        "input_schema": "FeatureRule; reviewed sources, fields and relations",
+        "fit_scope": "no_fitted_parameters",
+        "uses_y": false,
+        "causal": "PIT compiler enforced; requires reviewed semantics and clocks",
+        "unit_rule": "count",
+        "min_support": 1,
+        "output_schema": "one feature per sample; missing permitted where contract allows",
+        "execution_path": "data_foundation.task_views.compile_task_view",
+        "status": "formal_executable",
+        "test_id": "TaskView family regression (see ACCEPTANCE.md)"
+      },
+      {
+        "id": "event_active_count",
+        "input_schema": "FeatureRule; reviewed sources, fields and relations",
+        "fit_scope": "no_fitted_parameters",
+        "uses_y": false,
+        "causal": "PIT compiler enforced; requires reviewed semantics and clocks",
+        "unit_rule": "count",
+        "min_support": 1,
+        "output_schema": "one feature per sample; missing permitted where contract allows",
+        "execution_path": "data_foundation.task_views.compile_task_view",
+        "status": "formal_executable",
+        "test_id": "TaskView family regression (see ACCEPTANCE.md)"
+      },
+      {
+        "id": "event_interval_seconds",
+        "input_schema": "FeatureRule; reviewed sources, fields and relations",
+        "fit_scope": "no_fitted_parameters",
+        "uses_y": false,
+        "causal": "PIT compiler enforced; requires reviewed semantics and clocks",
+        "unit_rule": "seconds",
+        "min_support": 1,
+        "output_schema": "one feature per sample; missing permitted where contract allows",
+        "execution_path": "data_foundation.task_views.compile_task_view",
+        "status": "formal_executable",
+        "test_id": "TaskView family regression (see ACCEPTANCE.md)"
+      },
+      {
+        "id": "graph_out_degree",
+        "input_schema": "FeatureRule; reviewed sources, fields and relations",
+        "fit_scope": "no_fitted_parameters",
+        "uses_y": false,
+        "causal": "PIT compiler enforced; requires reviewed semantics and clocks",
+        "unit_rule": "count",
+        "min_support": 1,
+        "output_schema": "one feature per sample; missing permitted where contract allows",
+        "execution_path": "data_foundation.task_views.compile_task_view",
+        "status": "formal_executable",
+        "test_id": "TaskView family regression (see ACCEPTANCE.md)"
+      },
+      {
+        "id": "graph_in_degree",
+        "input_schema": "FeatureRule; reviewed sources, fields and relations",
+        "fit_scope": "no_fitted_parameters",
+        "uses_y": false,
+        "causal": "PIT compiler enforced; requires reviewed semantics and clocks",
+        "unit_rule": "count",
+        "min_support": 1,
+        "output_schema": "one feature per sample; missing permitted where contract allows",
+        "execution_path": "data_foundation.task_views.compile_task_view",
+        "status": "formal_executable",
+        "test_id": "TaskView family regression (see ACCEPTANCE.md)"
+      },
+      {
+        "id": "external_value",
+        "input_schema": "FeatureRule; reviewed sources, fields and relations",
+        "fit_scope": "no_fitted_parameters",
+        "uses_y": false,
+        "causal": "PIT compiler enforced; requires reviewed semantics and clocks",
+        "unit_rule": "source unit; business interpretation requires review",
+        "min_support": 1,
+        "output_schema": "one feature per sample; missing permitted where contract allows",
+        "execution_path": "data_foundation.task_views.compile_task_view",
+        "status": "formal_executable",
+        "test_id": "TaskView family regression (see ACCEPTANCE.md)"
+      },
+      {
+        "id": "history_mean",
+        "input_schema": "FeatureRule; same-entity past numeric observations",
+        "fit_scope": "no_fitted_parameters",
+        "uses_y": "historical_mature_target_only",
+        "causal": "PIT compiler enforced; requires reviewed semantics and clocks",
+        "unit_rule": "source unit; business interpretation requires review",
+        "min_support": 1,
+        "output_schema": "one feature per sample; missing permitted where contract allows",
+        "execution_path": "data_foundation.task_views.compile_task_view",
+        "status": "formal_executable",
+        "test_id": "TaskView family regression (see ACCEPTANCE.md)"
+      },
+      {
+        "id": "history_last",
+        "input_schema": "FeatureRule; same-entity past numeric observations",
+        "fit_scope": "no_fitted_parameters",
+        "uses_y": "historical_mature_target_only",
+        "causal": "PIT compiler enforced; requires reviewed semantics and clocks",
+        "unit_rule": "source unit; business interpretation requires review",
+        "min_support": 1,
+        "output_schema": "one feature per sample; missing permitted where contract allows",
+        "execution_path": "data_foundation.task_views.compile_task_view",
+        "status": "formal_executable",
+        "test_id": "TaskView family regression (see ACCEPTANCE.md)"
+      },
+      {
+        "id": "history_count",
+        "input_schema": "FeatureRule; reviewed sources, fields and relations",
+        "fit_scope": "no_fitted_parameters",
+        "uses_y": false,
+        "causal": "PIT compiler enforced; requires reviewed semantics and clocks",
+        "unit_rule": "count",
+        "min_support": 1,
+        "output_schema": "one feature per sample; missing permitted where contract allows",
+        "execution_path": "data_foundation.task_views.compile_task_view",
+        "status": "formal_executable",
+        "test_id": "TaskView family regression (see ACCEPTANCE.md)"
+      },
+      {
+        "id": "history_min",
+        "input_schema": "FeatureRule; same-entity past numeric observations",
+        "fit_scope": "no_fitted_parameters",
+        "uses_y": "historical_mature_target_only",
+        "causal": "PIT compiler enforced; requires reviewed semantics and clocks",
+        "unit_rule": "source unit; business interpretation requires review",
+        "min_support": 1,
+        "output_schema": "one feature per sample; missing permitted where contract allows",
+        "execution_path": "data_foundation.task_views.compile_task_view",
+        "status": "formal_executable",
+        "test_id": "TaskView family regression (see ACCEPTANCE.md)"
+      },
+      {
+        "id": "history_max",
+        "input_schema": "FeatureRule; same-entity past numeric observations",
+        "fit_scope": "no_fitted_parameters",
+        "uses_y": "historical_mature_target_only",
+        "causal": "PIT compiler enforced; requires reviewed semantics and clocks",
+        "unit_rule": "source unit; business interpretation requires review",
+        "min_support": 1,
+        "output_schema": "one feature per sample; missing permitted where contract allows",
+        "execution_path": "data_foundation.task_views.compile_task_view",
+        "status": "formal_executable",
+        "test_id": "TaskView family regression (see ACCEPTANCE.md)"
+      },
+      {
+        "id": "history_sum",
+        "input_schema": "FeatureRule; same-entity past numeric observations",
+        "fit_scope": "no_fitted_parameters",
+        "uses_y": "historical_mature_target_only",
+        "causal": "PIT compiler enforced; requires reviewed semantics and clocks",
+        "unit_rule": "source unit; business interpretation requires review",
+        "min_support": 1,
+        "output_schema": "one feature per sample; missing permitted where contract allows",
+        "execution_path": "data_foundation.task_views.compile_task_view",
+        "status": "formal_executable",
+        "test_id": "TaskView family regression (see ACCEPTANCE.md)"
+      },
+      {
+        "id": "history_std",
+        "input_schema": "FeatureRule; same-entity past numeric observations",
+        "fit_scope": "no_fitted_parameters",
+        "uses_y": "historical_mature_target_only",
+        "causal": "PIT compiler enforced; requires reviewed semantics and clocks",
+        "unit_rule": "source unit; business interpretation requires review",
+        "min_support": 2,
+        "output_schema": "one feature per sample; missing permitted where contract allows",
+        "execution_path": "data_foundation.task_views.compile_task_view",
+        "status": "formal_executable",
+        "test_id": "TaskView family regression (see ACCEPTANCE.md)"
+      },
+      {
+        "id": "history_median",
+        "input_schema": "FeatureRule; same-entity past numeric observations",
+        "fit_scope": "no_fitted_parameters",
+        "uses_y": "historical_mature_target_only",
+        "causal": "PIT compiler enforced; requires reviewed semantics and clocks",
+        "unit_rule": "source unit; business interpretation requires review",
+        "min_support": 1,
+        "output_schema": "one feature per sample; missing permitted where contract allows",
+        "execution_path": "data_foundation.task_views.compile_task_view",
+        "status": "formal_executable",
+        "test_id": "TaskView family regression (see ACCEPTANCE.md)"
+      },
+      {
+        "id": "history_range",
+        "input_schema": "FeatureRule; same-entity past numeric observations",
+        "fit_scope": "no_fitted_parameters",
+        "uses_y": "historical_mature_target_only",
+        "causal": "PIT compiler enforced; requires reviewed semantics and clocks",
+        "unit_rule": "source unit; business interpretation requires review",
+        "min_support": 2,
+        "output_schema": "one feature per sample; missing permitted where contract allows",
+        "execution_path": "data_foundation.task_views.compile_task_view",
+        "status": "formal_executable",
+        "test_id": "TaskView family regression (see ACCEPTANCE.md)"
+      },
+      {
+        "id": "history_p90",
+        "input_schema": "FeatureRule; same-entity past numeric observations",
+        "fit_scope": "no_fitted_parameters",
+        "uses_y": "historical_mature_target_only",
+        "causal": "PIT compiler enforced; requires reviewed semantics and clocks",
+        "unit_rule": "source",
+        "min_support": 2,
+        "output_schema": "one feature per sample; missing permitted where contract allows",
+        "execution_path": "data_foundation.task_views.compile_task_view",
+        "status": "formal_executable",
+        "test_id": "TaskView family regression (see ACCEPTANCE.md)"
+      },
+      {
+        "id": "history_mad",
+        "input_schema": "FeatureRule; same-entity past numeric observations",
+        "fit_scope": "no_fitted_parameters",
+        "uses_y": "historical_mature_target_only",
+        "causal": "PIT compiler enforced; requires reviewed semantics and clocks",
+        "unit_rule": "source",
+        "min_support": 2,
+        "output_schema": "one feature per sample; missing permitted where contract allows",
+        "execution_path": "data_foundation.task_views.compile_task_view",
+        "status": "formal_executable",
+        "test_id": "TaskView family regression (see ACCEPTANCE.md)"
+      },
+      {
+        "id": "history_zero_fraction",
+        "input_schema": "FeatureRule; same-entity past numeric observations",
+        "fit_scope": "no_fitted_parameters",
+        "uses_y": "historical_mature_target_only",
+        "causal": "PIT compiler enforced; requires reviewed semantics and clocks",
+        "unit_rule": "1",
+        "min_support": 1,
+        "output_schema": "one feature per sample; missing permitted where contract allows",
+        "execution_path": "data_foundation.task_views.compile_task_view",
+        "status": "formal_executable",
+        "test_id": "TaskView family regression (see ACCEPTANCE.md)"
+      },
+      {
+        "id": "history_skew",
+        "input_schema": "FeatureRule; same-entity past numeric observations",
+        "fit_scope": "no_fitted_parameters",
+        "uses_y": "historical_mature_target_only",
+        "causal": "PIT compiler enforced; requires reviewed semantics and clocks",
+        "unit_rule": "1",
+        "min_support": 8,
+        "output_schema": "one feature per sample; missing permitted where contract allows",
+        "execution_path": "data_foundation.task_views.compile_task_view",
+        "status": "formal_executable",
+        "test_id": "TaskView family regression (see ACCEPTANCE.md)"
+      },
+      {
+        "id": "history_excess_kurtosis",
+        "input_schema": "FeatureRule; same-entity past numeric observations",
+        "fit_scope": "no_fitted_parameters",
+        "uses_y": "historical_mature_target_only",
+        "causal": "PIT compiler enforced; requires reviewed semantics and clocks",
+        "unit_rule": "1",
+        "min_support": 20,
+        "output_schema": "one feature per sample; missing permitted where contract allows",
+        "execution_path": "data_foundation.task_views.compile_task_view",
+        "status": "formal_executable",
+        "test_id": "TaskView family regression (see ACCEPTANCE.md)"
+      },
+      {
+        "id": "history_diff",
+        "input_schema": "FeatureRule; same-entity past numeric observations",
+        "fit_scope": "no_fitted_parameters",
+        "uses_y": "historical_mature_target_only",
+        "causal": "PIT compiler enforced; requires reviewed semantics and clocks",
+        "unit_rule": "source",
+        "min_support": 2,
+        "output_schema": "one feature per sample; missing permitted where contract allows",
+        "execution_path": "data_foundation.task_views.compile_task_view",
+        "status": "formal_executable",
+        "test_id": "tests/test_feature_pipeline.py"
+      },
+      {
+        "id": "history_cv",
+        "input_schema": "FeatureRule; same-entity past numeric observations",
+        "fit_scope": "no_fitted_parameters",
+        "uses_y": "historical_mature_target_only",
+        "causal": "PIT compiler enforced; requires reviewed semantics and clocks",
+        "unit_rule": "explicitly dimensionless input; dimensionless output",
+        "min_support": 2,
+        "output_schema": "one feature per sample; missing permitted where contract allows",
+        "execution_path": "data_foundation.task_views.compile_task_view",
+        "status": "formal_executable",
+        "test_id": "tests/test_feature_pipeline.py"
+      },
+      {
+        "id": "category_onehot",
+        "input_schema": "FeatureRule; reviewed sources, fields and relations",
+        "fit_scope": "no_fitted_parameters",
+        "uses_y": false,
+        "causal": "PIT compiler enforced; requires reviewed semantics and clocks",
+        "unit_rule": "1",
+        "min_support": 1,
+        "output_schema": "fixed reviewed one-hot columns",
+        "execution_path": "data_foundation.task_views.compile_task_view",
+        "status": "formal_executable",
+        "test_id": "TaskView family regression (see ACCEPTANCE.md)"
+      },
+      {
+        "id": "direct_zero_indicator",
+        "input_schema": "FeatureRule; reviewed sources, fields and relations",
+        "fit_scope": "no_fitted_parameters",
+        "uses_y": false,
+        "causal": "PIT compiler enforced; requires reviewed semantics and clocks",
+        "unit_rule": "1",
+        "min_support": 1,
+        "output_schema": "one feature per sample; missing permitted where contract allows",
+        "execution_path": "data_foundation.task_views.compile_task_view",
+        "status": "formal_executable",
+        "test_id": "TaskView family regression (see ACCEPTANCE.md)"
+      },
+      {
+        "id": "direct_abs",
+        "input_schema": "FeatureRule; reviewed sources, fields and relations",
+        "fit_scope": "no_fitted_parameters",
+        "uses_y": false,
+        "causal": "PIT compiler enforced; requires reviewed semantics and clocks",
+        "unit_rule": "source unit; business interpretation requires review",
+        "min_support": 1,
+        "output_schema": "one feature per sample; missing permitted where contract allows",
+        "execution_path": "data_foundation.task_views.compile_task_view",
+        "status": "formal_executable",
+        "test_id": "TaskView family regression (see ACCEPTANCE.md)"
+      },
+      {
+        "id": "direct_log1p",
+        "input_schema": "FeatureRule; reviewed sources, fields and relations",
+        "fit_scope": "no_fitted_parameters",
+        "uses_y": false,
+        "causal": "PIT compiler enforced; requires reviewed semantics and clocks",
+        "unit_rule": "explicitly dimensionless input; dimensionless output",
+        "min_support": 1,
+        "output_schema": "one feature per sample; missing permitted where contract allows",
+        "execution_path": "data_foundation.task_views.compile_task_view",
+        "status": "formal_executable",
+        "test_id": "TaskView family regression (see ACCEPTANCE.md)"
+      },
+      {
+        "id": "direct_sqrt",
+        "input_schema": "FeatureRule; reviewed sources, fields and relations",
+        "fit_scope": "no_fitted_parameters",
+        "uses_y": false,
+        "causal": "PIT compiler enforced; requires reviewed semantics and clocks",
+        "unit_rule": "explicitly dimensionless input; dimensionless output",
+        "min_support": 1,
+        "output_schema": "one feature per sample; missing permitted where contract allows",
+        "execution_path": "data_foundation.task_views.compile_task_view",
+        "status": "formal_executable",
+        "test_id": "TaskView family regression (see ACCEPTANCE.md)"
+      }
+    ],
+    "legacy": [
+      {
+        "id": "arithmetic.binary",
+        "input_schema": "FeatureSpecV2; numeric; 2 inputs",
+        "fit_scope": "operator_specific_no_automatic_taskview_fit",
+        "uses_y": "requires approved FeatureLab contract",
+        "causal": "legacy execution only; not certified for signed TaskView",
+        "unit_rule": "FeatureLab compiler; formal equivalent requires separate unit review",
+        "min_support": "operator parameter dependent",
+        "output_schema": "FeatureLab derived column",
+        "execution_path": "FeatureLab registry/compiler",
+        "status": "legacy_executable",
+        "parameters": [
+          "first",
+          "second",
+          "sign"
+        ],
+        "formal_related_method": null,
+        "auto_convert": false,
+        "test_id": "FeatureLab operator regression; see ACCEPTANCE.md"
+      },
+      {
+        "id": "lag.rows",
+        "input_schema": "FeatureSpecV2; numeric; 1 inputs",
+        "fit_scope": "operator_specific_no_automatic_taskview_fit",
+        "uses_y": "requires approved FeatureLab contract",
+        "causal": "legacy execution only; not certified for signed TaskView",
+        "unit_rule": "FeatureLab compiler; formal equivalent requires separate unit review",
+        "min_support": "operator parameter dependent",
+        "output_schema": "FeatureLab derived column",
+        "execution_path": "FeatureLab registry/compiler",
+        "status": "legacy_executable",
+        "parameters": [
+          "first",
+          "window"
+        ],
+        "formal_related_method": "history_last",
+        "auto_convert": false,
+        "test_id": "FeatureLab operator regression; see ACCEPTANCE.md"
+      },
+      {
+        "id": "difference.rows",
+        "input_schema": "FeatureSpecV2; numeric; 1 inputs",
+        "fit_scope": "operator_specific_no_automatic_taskview_fit",
+        "uses_y": "requires approved FeatureLab contract",
+        "causal": "legacy execution only; not certified for signed TaskView",
+        "unit_rule": "FeatureLab compiler; formal equivalent requires separate unit review",
+        "min_support": "operator parameter dependent",
+        "output_schema": "FeatureLab derived column",
+        "execution_path": "FeatureLab registry/compiler",
+        "status": "legacy_executable",
+        "parameters": [
+          "first",
+          "window"
+        ],
+        "formal_related_method": "history_diff",
+        "auto_convert": false,
+        "test_id": "FeatureLab operator regression; see ACCEPTANCE.md"
+      },
+      {
+        "id": "rolling.mean",
+        "input_schema": "FeatureSpecV2; numeric; 1 inputs",
+        "fit_scope": "operator_specific_no_automatic_taskview_fit",
+        "uses_y": "requires approved FeatureLab contract",
+        "causal": "legacy execution only; not certified for signed TaskView",
+        "unit_rule": "FeatureLab compiler; formal equivalent requires separate unit review",
+        "min_support": "operator parameter dependent",
+        "output_schema": "FeatureLab derived column",
+        "execution_path": "FeatureLab registry/compiler",
+        "status": "legacy_executable",
+        "parameters": [
+          "first",
+          "window",
+          "min_periods"
+        ],
+        "formal_related_method": "history_mean",
+        "auto_convert": false,
+        "test_id": "FeatureLab operator regression; see ACCEPTANCE.md"
+      },
+      {
+        "id": "rolling.std",
+        "input_schema": "FeatureSpecV2; numeric; 1 inputs",
+        "fit_scope": "operator_specific_no_automatic_taskview_fit",
+        "uses_y": "requires approved FeatureLab contract",
+        "causal": "legacy execution only; not certified for signed TaskView",
+        "unit_rule": "FeatureLab compiler; formal equivalent requires separate unit review",
+        "min_support": "operator parameter dependent",
+        "output_schema": "FeatureLab derived column",
+        "execution_path": "FeatureLab registry/compiler",
+        "status": "legacy_executable",
+        "parameters": [
+          "first",
+          "window",
+          "min_periods"
+        ],
+        "formal_related_method": "history_std",
+        "auto_convert": false,
+        "test_id": "FeatureLab operator regression; see ACCEPTANCE.md"
+      },
+      {
+        "id": "rolling.min",
+        "input_schema": "FeatureSpecV2; numeric; 1 inputs",
+        "fit_scope": "operator_specific_no_automatic_taskview_fit",
+        "uses_y": "requires approved FeatureLab contract",
+        "causal": "legacy execution only; not certified for signed TaskView",
+        "unit_rule": "FeatureLab compiler; formal equivalent requires separate unit review",
+        "min_support": "operator parameter dependent",
+        "output_schema": "FeatureLab derived column",
+        "execution_path": "FeatureLab registry/compiler",
+        "status": "legacy_executable",
+        "parameters": [
+          "first",
+          "window",
+          "min_periods"
+        ],
+        "formal_related_method": "history_min",
+        "auto_convert": false,
+        "test_id": "FeatureLab operator regression; see ACCEPTANCE.md"
+      },
+      {
+        "id": "rolling.max",
+        "input_schema": "FeatureSpecV2; numeric; 1 inputs",
+        "fit_scope": "operator_specific_no_automatic_taskview_fit",
+        "uses_y": "requires approved FeatureLab contract",
+        "causal": "legacy execution only; not certified for signed TaskView",
+        "unit_rule": "FeatureLab compiler; formal equivalent requires separate unit review",
+        "min_support": "operator parameter dependent",
+        "output_schema": "FeatureLab derived column",
+        "execution_path": "FeatureLab registry/compiler",
+        "status": "legacy_executable",
+        "parameters": [
+          "first",
+          "window",
+          "min_periods"
+        ],
+        "formal_related_method": "history_max",
+        "auto_convert": false,
+        "test_id": "FeatureLab operator regression; see ACCEPTANCE.md"
+      },
+      {
+        "id": "rolling.duration.mean",
+        "input_schema": "FeatureSpecV2; numeric; 1 inputs",
+        "fit_scope": "operator_specific_no_automatic_taskview_fit",
+        "uses_y": "requires approved FeatureLab contract",
+        "causal": "legacy execution only; not certified for signed TaskView",
+        "unit_rule": "FeatureLab compiler; formal equivalent requires separate unit review",
+        "min_support": "operator parameter dependent",
+        "output_schema": "FeatureLab derived column",
+        "execution_path": "FeatureLab registry/compiler",
+        "status": "legacy_executable",
+        "parameters": [
+          "first",
+          "window_seconds",
+          "min_periods"
+        ],
+        "formal_related_method": "history_mean",
+        "auto_convert": false,
+        "test_id": "FeatureLab operator regression; see ACCEPTANCE.md"
+      },
+      {
+        "id": "rolling.duration.min",
+        "input_schema": "FeatureSpecV2; numeric; 1 inputs",
+        "fit_scope": "operator_specific_no_automatic_taskview_fit",
+        "uses_y": "requires approved FeatureLab contract",
+        "causal": "legacy execution only; not certified for signed TaskView",
+        "unit_rule": "FeatureLab compiler; formal equivalent requires separate unit review",
+        "min_support": "operator parameter dependent",
+        "output_schema": "FeatureLab derived column",
+        "execution_path": "FeatureLab registry/compiler",
+        "status": "legacy_executable",
+        "parameters": [
+          "first",
+          "window_seconds",
+          "min_periods"
+        ],
+        "formal_related_method": "history_min",
+        "auto_convert": false,
+        "test_id": "FeatureLab operator regression; see ACCEPTANCE.md"
+      },
+      {
+        "id": "rolling.duration.max",
+        "input_schema": "FeatureSpecV2; numeric; 1 inputs",
+        "fit_scope": "operator_specific_no_automatic_taskview_fit",
+        "uses_y": "requires approved FeatureLab contract",
+        "causal": "legacy execution only; not certified for signed TaskView",
+        "unit_rule": "FeatureLab compiler; formal equivalent requires separate unit review",
+        "min_support": "operator parameter dependent",
+        "output_schema": "FeatureLab derived column",
+        "execution_path": "FeatureLab registry/compiler",
+        "status": "legacy_executable",
+        "parameters": [
+          "first",
+          "window_seconds",
+          "min_periods"
+        ],
+        "formal_related_method": "history_max",
+        "auto_convert": false,
+        "test_id": "FeatureLab operator regression; see ACCEPTANCE.md"
+      },
+      {
+        "id": "ewma",
+        "input_schema": "FeatureSpecV2; numeric; 1 inputs",
+        "fit_scope": "operator_specific_no_automatic_taskview_fit",
+        "uses_y": "requires approved FeatureLab contract",
+        "causal": "legacy execution only; not certified for signed TaskView",
+        "unit_rule": "FeatureLab compiler; formal equivalent requires separate unit review",
+        "min_support": "operator parameter dependent",
+        "output_schema": "FeatureLab derived column",
+        "execution_path": null,
+        "status": "not_open",
+        "parameters": [],
+        "formal_related_method": null,
+        "auto_convert": false,
+        "test_id": "FeatureLab operator regression; see ACCEPTANCE.md"
+      },
+      {
+        "id": "event.since",
+        "input_schema": "FeatureSpecV2; boolean; 1 inputs",
+        "fit_scope": "operator_specific_no_automatic_taskview_fit",
+        "uses_y": "requires approved FeatureLab contract",
+        "causal": "legacy execution only; not certified for signed TaskView",
+        "unit_rule": "FeatureLab compiler; formal equivalent requires separate unit review",
+        "min_support": "operator parameter dependent",
+        "output_schema": "FeatureLab derived column",
+        "execution_path": "FeatureLab registry/compiler",
+        "status": "legacy_executable",
+        "parameters": [
+          "event"
+        ],
+        "formal_related_method": "event_interval_seconds",
+        "auto_convert": false,
+        "test_id": "FeatureLab operator regression; see ACCEPTANCE.md"
+      },
+      {
+        "id": "unit.convert",
+        "input_schema": "FeatureSpecV2; numeric; 1 inputs",
+        "fit_scope": "operator_specific_no_automatic_taskview_fit",
+        "uses_y": "requires approved FeatureLab contract",
+        "causal": "legacy execution only; not certified for signed TaskView",
+        "unit_rule": "FeatureLab compiler; formal equivalent requires separate unit review",
+        "min_support": "operator parameter dependent",
+        "output_schema": "FeatureLab derived column",
+        "execution_path": null,
+        "status": "not_open",
+        "parameters": [],
+        "formal_related_method": null,
+        "auto_convert": false,
+        "test_id": "FeatureLab operator regression; see ACCEPTANCE.md"
+      },
+      {
+        "id": "rolling.sum",
+        "input_schema": "FeatureSpecV2; numeric; 1 inputs",
+        "fit_scope": "operator_specific_no_automatic_taskview_fit",
+        "uses_y": "requires approved FeatureLab contract",
+        "causal": "legacy execution only; not certified for signed TaskView",
+        "unit_rule": "FeatureLab compiler; formal equivalent requires separate unit review",
+        "min_support": "operator parameter dependent",
+        "output_schema": "FeatureLab derived column",
+        "execution_path": "FeatureLab registry/compiler",
+        "status": "legacy_executable",
+        "parameters": [
+          "first",
+          "window",
+          "min_periods"
+        ],
+        "formal_related_method": "history_sum",
+        "auto_convert": false,
+        "test_id": "FeatureLab operator regression; see ACCEPTANCE.md"
+      },
+      {
+        "id": "rolling.median",
+        "input_schema": "FeatureSpecV2; numeric; 1 inputs",
+        "fit_scope": "operator_specific_no_automatic_taskview_fit",
+        "uses_y": "requires approved FeatureLab contract",
+        "causal": "legacy execution only; not certified for signed TaskView",
+        "unit_rule": "FeatureLab compiler; formal equivalent requires separate unit review",
+        "min_support": "operator parameter dependent",
+        "output_schema": "FeatureLab derived column",
+        "execution_path": "FeatureLab registry/compiler",
+        "status": "legacy_executable",
+        "parameters": [
+          "first",
+          "window",
+          "min_periods"
+        ],
+        "formal_related_method": "history_median",
+        "auto_convert": false,
+        "test_id": "FeatureLab operator regression; see ACCEPTANCE.md"
+      },
+      {
+        "id": "rolling.p90",
+        "input_schema": "FeatureSpecV2; numeric; 1 inputs",
+        "fit_scope": "operator_specific_no_automatic_taskview_fit",
+        "uses_y": "requires approved FeatureLab contract",
+        "causal": "legacy execution only; not certified for signed TaskView",
+        "unit_rule": "FeatureLab compiler; formal equivalent requires separate unit review",
+        "min_support": "operator parameter dependent",
+        "output_schema": "FeatureLab derived column",
+        "execution_path": "FeatureLab registry/compiler",
+        "status": "legacy_executable",
+        "parameters": [
+          "first",
+          "window",
+          "min_periods"
+        ],
+        "formal_related_method": "history_p90",
+        "auto_convert": false,
+        "test_id": "FeatureLab operator regression; see ACCEPTANCE.md"
+      },
+      {
+        "id": "rolling.range",
+        "input_schema": "FeatureSpecV2; numeric; 1 inputs",
+        "fit_scope": "operator_specific_no_automatic_taskview_fit",
+        "uses_y": "requires approved FeatureLab contract",
+        "causal": "legacy execution only; not certified for signed TaskView",
+        "unit_rule": "FeatureLab compiler; formal equivalent requires separate unit review",
+        "min_support": "operator parameter dependent",
+        "output_schema": "FeatureLab derived column",
+        "execution_path": "FeatureLab registry/compiler",
+        "status": "legacy_executable",
+        "parameters": [
+          "first",
+          "window",
+          "min_periods"
+        ],
+        "formal_related_method": "history_range",
+        "auto_convert": false,
+        "test_id": "FeatureLab operator regression; see ACCEPTANCE.md"
+      },
+      {
+        "id": "rolling.cv",
+        "input_schema": "FeatureSpecV2; numeric; 1 inputs",
+        "fit_scope": "operator_specific_no_automatic_taskview_fit",
+        "uses_y": "requires approved FeatureLab contract",
+        "causal": "legacy execution only; not certified for signed TaskView",
+        "unit_rule": "FeatureLab compiler; formal equivalent requires separate unit review",
+        "min_support": "operator parameter dependent",
+        "output_schema": "FeatureLab derived column",
+        "execution_path": "FeatureLab registry/compiler",
+        "status": "legacy_executable",
+        "parameters": [
+          "first",
+          "window",
+          "min_periods"
+        ],
+        "formal_related_method": "history_cv",
+        "auto_convert": false,
+        "test_id": "FeatureLab operator regression; see ACCEPTANCE.md"
+      },
+      {
+        "id": "rolling.zscore",
+        "input_schema": "FeatureSpecV2; numeric; 1 inputs",
+        "fit_scope": "operator_specific_no_automatic_taskview_fit",
+        "uses_y": "requires approved FeatureLab contract",
+        "causal": "legacy execution only; not certified for signed TaskView",
+        "unit_rule": "FeatureLab compiler; formal equivalent requires separate unit review",
+        "min_support": "operator parameter dependent",
+        "output_schema": "FeatureLab derived column",
+        "execution_path": "FeatureLab registry/compiler",
+        "status": "legacy_executable",
+        "parameters": [
+          "first",
+          "window",
+          "min_periods"
+        ],
+        "formal_related_method": null,
+        "auto_convert": false,
+        "test_id": "FeatureLab operator regression; see ACCEPTANCE.md"
+      },
+      {
+        "id": "relative.change",
+        "input_schema": "FeatureSpecV2; numeric; 1 inputs",
+        "fit_scope": "operator_specific_no_automatic_taskview_fit",
+        "uses_y": "requires approved FeatureLab contract",
+        "causal": "legacy execution only; not certified for signed TaskView",
+        "unit_rule": "FeatureLab compiler; formal equivalent requires separate unit review",
+        "min_support": "operator parameter dependent",
+        "output_schema": "FeatureLab derived column",
+        "execution_path": "FeatureLab registry/compiler",
+        "status": "legacy_executable",
+        "parameters": [
+          "first",
+          "window"
+        ],
+        "formal_related_method": null,
+        "auto_convert": false,
+        "test_id": "FeatureLab operator regression; see ACCEPTANCE.md"
+      },
+      {
+        "id": "transform.log1p",
+        "input_schema": "FeatureSpecV2; numeric; 1 inputs",
+        "fit_scope": "operator_specific_no_automatic_taskview_fit",
+        "uses_y": "requires approved FeatureLab contract",
+        "causal": "legacy execution only; not certified for signed TaskView",
+        "unit_rule": "FeatureLab compiler; formal equivalent requires separate unit review",
+        "min_support": "operator parameter dependent",
+        "output_schema": "FeatureLab derived column",
+        "execution_path": "FeatureLab registry/compiler",
+        "status": "legacy_executable",
+        "parameters": [
+          "first"
+        ],
+        "formal_related_method": "direct_log1p",
+        "auto_convert": false,
+        "test_id": "FeatureLab operator regression; see ACCEPTANCE.md"
+      },
+      {
+        "id": "transform.abs",
+        "input_schema": "FeatureSpecV2; numeric; 1 inputs",
+        "fit_scope": "operator_specific_no_automatic_taskview_fit",
+        "uses_y": "requires approved FeatureLab contract",
+        "causal": "legacy execution only; not certified for signed TaskView",
+        "unit_rule": "FeatureLab compiler; formal equivalent requires separate unit review",
+        "min_support": "operator parameter dependent",
+        "output_schema": "FeatureLab derived column",
+        "execution_path": "FeatureLab registry/compiler",
+        "status": "legacy_executable",
+        "parameters": [
+          "first"
+        ],
+        "formal_related_method": "direct_abs",
+        "auto_convert": false,
+        "test_id": "FeatureLab operator regression; see ACCEPTANCE.md"
+      },
+      {
+        "id": "transform.sqrt",
+        "input_schema": "FeatureSpecV2; numeric; 1 inputs",
+        "fit_scope": "operator_specific_no_automatic_taskview_fit",
+        "uses_y": "requires approved FeatureLab contract",
+        "causal": "legacy execution only; not certified for signed TaskView",
+        "unit_rule": "FeatureLab compiler; formal equivalent requires separate unit review",
+        "min_support": "operator parameter dependent",
+        "output_schema": "FeatureLab derived column",
+        "execution_path": "FeatureLab registry/compiler",
+        "status": "legacy_executable",
+        "parameters": [
+          "first"
+        ],
+        "formal_related_method": "direct_sqrt",
+        "auto_convert": false,
+        "test_id": "FeatureLab operator regression; see ACCEPTANCE.md"
+      },
+      {
+        "id": "category.is_value",
+        "input_schema": "FeatureSpecV2; category; 1 inputs",
+        "fit_scope": "operator_specific_no_automatic_taskview_fit",
+        "uses_y": "requires approved FeatureLab contract",
+        "causal": "legacy execution only; not certified for signed TaskView",
+        "unit_rule": "FeatureLab compiler; formal equivalent requires separate unit review",
+        "min_support": "operator parameter dependent",
+        "output_schema": "FeatureLab derived column",
+        "execution_path": "FeatureLab registry/compiler",
+        "status": "legacy_executable",
+        "parameters": [
+          "first",
+          "category_value"
+        ],
+        "formal_related_method": "category_onehot",
+        "auto_convert": false,
+        "test_id": "FeatureLab operator regression; see ACCEPTANCE.md"
+      },
+      {
+        "id": "industrial.reset_mean",
+        "input_schema": "FeatureSpecV2; numeric; 1 inputs",
+        "fit_scope": "operator_specific_no_automatic_taskview_fit",
+        "uses_y": "requires approved FeatureLab contract",
+        "causal": "legacy execution only; not certified for signed TaskView",
+        "unit_rule": "FeatureLab compiler; formal equivalent requires separate unit review",
+        "min_support": "operator parameter dependent",
+        "output_schema": "FeatureLab derived column",
+        "execution_path": "FeatureLab registry/compiler",
+        "status": "legacy_executable",
+        "parameters": [
+          "first",
+          "reset_field_id",
+          "regime_field_id",
+          "mechanism_reference"
+        ],
+        "formal_related_method": null,
+        "auto_convert": false,
+        "test_id": "FeatureLab operator regression; see ACCEPTANCE.md"
+      },
+      {
+        "id": "industrial.reset_sum",
+        "input_schema": "FeatureSpecV2; numeric; 1 inputs",
+        "fit_scope": "operator_specific_no_automatic_taskview_fit",
+        "uses_y": "requires approved FeatureLab contract",
+        "causal": "legacy execution only; not certified for signed TaskView",
+        "unit_rule": "FeatureLab compiler; formal equivalent requires separate unit review",
+        "min_support": "operator parameter dependent",
+        "output_schema": "FeatureLab derived column",
+        "execution_path": "FeatureLab registry/compiler",
+        "status": "legacy_executable",
+        "parameters": [
+          "first",
+          "reset_field_id",
+          "regime_field_id",
+          "mechanism_reference",
+          "incremental_confirmed"
+        ],
+        "formal_related_method": null,
+        "auto_convert": false,
+        "test_id": "FeatureLab operator regression; see ACCEPTANCE.md"
+      },
+      {
+        "id": "expression.safe",
+        "input_schema": "FeatureSpecV2; numeric; -1 inputs",
+        "fit_scope": "operator_specific_no_automatic_taskview_fit",
+        "uses_y": "requires approved FeatureLab contract",
+        "causal": "legacy execution only; not certified for signed TaskView",
+        "unit_rule": "FeatureLab compiler; formal equivalent requires separate unit review",
+        "min_support": "operator parameter dependent",
+        "output_schema": "FeatureLab derived column",
+        "execution_path": "FeatureLab registry/compiler",
+        "status": "legacy_executable",
+        "parameters": [
+          "formula"
+        ],
+        "formal_related_method": null,
+        "auto_convert": false,
+        "test_id": "FeatureLab operator regression; see ACCEPTANCE.md"
+      }
+    ],
+    "fold_preprocessing": [
+      {
+        "id": "robust",
+        "title": "稳健缩放",
+        "fit_scope": "training_fold_only",
+        "unit_rule": "numeric X mapped to dimensionless scale",
+        "parameters": {
+          "quantile_range": [
+            25,
+            75
+          ]
+        },
+        "uses_y": false,
+        "input_schema": "finite or missing signed numeric matrix, 16–20000 rows, <=16 columns",
+        "causal": "training-fold fit only; apply frozen transform to evaluation X",
+        "min_support": 16,
+        "output_schema": "numeric transformed matrix; PCA component count fitted on training",
+        "execution_path": "model_adapters.tabular.fit_predict_tabular via isolated fit worker",
+        "status": "feature_study_optional_linear",
+        "test_id": "tests/test_feature_pipeline.py"
+      },
+      {
+        "id": "yeo_johnson",
+        "title": "Yeo–Johnson",
+        "fit_scope": "training_fold_only",
+        "unit_rule": "standardize numerical X before power transform; statistical coordinates only",
+        "parameters": {
+          "method": "yeo-johnson",
+          "standardize": true
+        },
+        "uses_y": false,
+        "input_schema": "finite or missing signed numeric matrix, 16–20000 rows, <=16 columns",
+        "causal": "training-fold fit only; apply frozen transform to evaluation X",
+        "min_support": 16,
+        "output_schema": "numeric transformed matrix; PCA component count fitted on training",
+        "execution_path": "model_adapters.tabular.fit_predict_tabular via isolated fit worker",
+        "status": "feature_study_optional_linear",
+        "test_id": "tests/test_feature_pipeline.py"
+      },
+      {
+        "id": "pca95",
+        "title": "PCA 95%",
+        "fit_scope": "training_fold_only",
+        "unit_rule": "standardized numerical X, dimensionless components",
+        "parameters": {
+          "n_components": 0.95,
+          "svd_solver": "full"
+        },
+        "uses_y": false,
+        "input_schema": "finite or missing signed numeric matrix, 16–20000 rows, <=16 columns",
+        "causal": "training-fold fit only; apply frozen transform to evaluation X",
+        "min_support": 16,
+        "output_schema": "numeric transformed matrix; PCA component count fitted on training",
+        "execution_path": "model_adapters.tabular.fit_predict_tabular via isolated fit worker",
+        "status": "feature_study_optional_linear",
+        "test_id": "tests/test_feature_pipeline.py"
+      }
+    ],
+    "large_partition_regression": {
+      "id": "streamed_centered_ridge_v1",
+      "input_rows": [
+        20001,
+        1000000
+      ],
+      "max_features": 32,
+      "max_candidates": 4,
+      "fit_scope": "pre-boundary mature labels only",
+      "validation": "chronological; maturity embargo; separate final authorization",
+      "missing_policy": "reject_non_numeric_or_missing",
+      "output": "frozen coefficients, final prediction partitions and aggregate metrics; no production inference",
+      "execution_path": "data_foundation.partition_training",
+      "test_id": "tests/test_release_v04223.py"
+    },
+    "large_partition_auto_regression": {
+      "id": "streamed_auto_regression_v1",
+      "input_rows": [
+        20001,
+        1000000
+      ],
+      "max_features": 32,
+      "max_candidates": 11,
+      "fit_scope": "pre-boundary mature labels only",
+      "validation": "same chronological validation for every candidate; maturity embargo; separate final authorization",
+      "diagnostics": "exact missing counts and moments; Pearson after train-mean imputation; sample quantiles/skew/tail descriptive only",
+      "feature_selection": "training absolute Pearson ranking; compare full eligible and top-half subsets at matching ridge penalties",
+      "models": [
+        "mean",
+        "ridge",
+        "sgd",
+        "tree"
+      ],
+      "sgd_epochs": 1,
+      "tree_max_fit_rows": 50000,
+      "diagnostic_sample_max_rows": 50000,
+      "sample_seed": 42,
+      "missing_policy": "blank_X_only_train_mean; exclude all-missing and constant training columns; finite numeric Y required",
+      "output": "frozen numeric model state, training diagnostics, final prediction partitions and aggregate metrics; no production inference",
+      "advisory_planning": "opt-in metadata-only mode choice; deterministic fallback; user confirms training and final independently",
+      "execution_path": "data_foundation.partition_auto_training",
+      "test_id": "tests/test_release_v04224.py"
+    },
+    "large_partition_advanced_validation": {
+      "id": "partition_advanced_validation_v1",
+      "input_rows": [
+        20001,
+        1000000
+      ],
+      "mode": "auto",
+      "feature_strategy": "multi_strategy",
+      "optional_rolling_starts_max": 3,
+      "time_folds_max": 4,
+      "holdout_entities_max": 64,
+      "max_candidates_per_development_run": 22,
+      "max_development_runs": 5,
+      "max_candidate_fold_evaluations": 110,
+      "membership_preview": "one checked metadata scan; no numeric parsing, no claims or fits",
+      "selection": "row-weighted MAE on disjoint expanding chronological validation windows; only policies available on all folds; freeze main training fit",
+      "entity_validation": "separate seen-entity-only training and selection, then held-out entity evaluation; main model unchanged; prepared cross-entity history may remain",
+      "statistics": [
+        "pearson",
+        "spearman",
+        "welch_t",
+        "ks_2sample",
+        "chi_square"
+      ],
+      "p_values": "nominal iid exploratory only, Holm within fold; no p-value selection gate",
+      "diagnostic_sample_max_rows": 50000,
+      "mi_sample_max_rows": 5000,
+      "permutation_fit_max_rows": 35000,
+      "permutation_probe_max_rows": 5000,
+      "feature_selection": [
+        "all_eligible",
+        "pearson_top_half",
+        "mutual_information_top_half",
+        "permutation_mae_top_half"
+      ],
+      "candidate_models": [
+        "mean",
+        "ridge",
+        "sgd",
+        "tree"
+      ],
+      "execution_path": "data_foundation.partition_validation / partition_statistics / partition_auto_training",
+      "test_id": "tests/test_release_v04226.py"
+    },
+    "future_domain_holdout": {
+      "id": "future_domain_holdout_v1",
+      "scope": "signed temporal TaskView; 100–20000 rows; entity OR discrete numeric condition",
+      "membership": "earlier non-held domains for development; later held domains for final; maturity purge; excluded members tracked",
+      "classification": "fixed 0.5 score threshold; AP and trapezoid PR AUC; confusion matrix; FPR/FNR; training prevalence baseline",
+      "limitations": "membership isolation, not cold-start feature provenance; optional development-only calibration and threshold selection; explicit frozen policy inference; no production approval",
+      "execution_path": "data_foundation.feature_studies / domain_evaluation",
+      "test_id": "tests/test_release_v04231.py"
+    },
+    "business_templates": {
+      "id": "reviewed_business_templates_v1",
+      "scenarios": [
+        "vehicle_sales",
+        "material_price",
+        "work_order_demand",
+        "equipment_temperature",
+        "equipment_failure"
+      ],
+      "scope": "reviewed field suggestions only; manual confirmation of clocks, units, identities and training",
+      "execution_path": "data_foundation.business_templates",
+      "test_id": "tests/test_release_v04231.py"
+    },
+    "notice": "Conceptual crosswalk only; do not automatically convert row windows or label-aware recipes into PIT windows."
+  },
+  "statistical_tests": [
+    {
+      "id": "shapiro_wilk",
+      "title": "Shapiro–Wilk 正态性",
+      "design": "iid_rows",
+      "inputs": [
+        "numeric"
+      ],
+      "null_hypothesis": "总体服从正态分布",
+      "assumptions": "独立连续观测；3–5000 个有效样本；测量值不能为常量",
+      "minimum": "3–5000",
+      "status": "implemented",
+      "scope": "exploratory_asset_inference_not_feature_selection"
+    },
+    {
+      "id": "dagostino_k2",
+      "title": "D’Agostino–Pearson 正态性",
+      "design": "iid_rows",
+      "inputs": [
+        "numeric"
+      ],
+      "null_hypothesis": "总体服从正态分布",
+      "assumptions": "独立连续观测；大样本近似；严重离散时不适用",
+      "minimum": "20",
+      "status": "implemented",
+      "scope": "exploratory_asset_inference_not_feature_selection"
+    },
+    {
+      "id": "jarque_bera",
+      "title": "Jarque–Bera 正态性",
+      "design": "iid_rows",
+      "inputs": [
+        "numeric"
+      ],
+      "null_hypothesis": "总体偏度与超额峰度符合正态分布",
+      "assumptions": "独立连续观测；渐近卡方近似，至少2000个有效样本；不能检出全部非正态形态",
+      "minimum": "2000",
+      "status": "implemented",
+      "scope": "exploratory_asset_inference_not_feature_selection"
+    },
+    {
+      "id": "chi_square_gof",
+      "title": "卡方拟合优度",
+      "design": "iid_rows",
+      "inputs": [
+        "category",
+        "expected"
+      ],
+      "null_hypothesis": "类别概率等于预先指定的概率",
+      "assumptions": "独立类别观测；固定互斥类别；概率不得从本次样本估计；每类期望频数≥5",
+      "minimum": "每类期望≥5",
+      "status": "implemented",
+      "scope": "exploratory_asset_inference_not_feature_selection"
+    },
+    {
+      "id": "chi_square_independence",
+      "title": "卡方独立性",
+      "design": "iid_rows",
+      "inputs": [
+        "category",
+        "other_category"
+      ],
+      "null_hypothesis": "两个类别变量相互独立",
+      "assumptions": "独立行；两字段构成列联表；全部期望频数≥5；不做 Yates 修正",
+      "minimum": "每格期望≥5",
+      "status": "implemented",
+      "scope": "exploratory_asset_inference_not_feature_selection"
+    },
+    {
+      "id": "fisher_exact",
+      "title": "Fisher 精确检验",
+      "design": "iid_rows",
+      "inputs": [
+        "category",
+        "other_category"
+      ],
+      "null_hypothesis": "2×2 列联表的总体优势比为1",
+      "assumptions": "独立行；两个字段各恰有两个类别；固定边际条件下双侧检验",
+      "minimum": "2×2",
+      "status": "implemented",
+      "scope": "exploratory_asset_inference_not_feature_selection"
+    },
+    {
+      "id": "one_sample_t",
+      "title": "单样本 t 检验",
+      "design": "iid_rows",
+      "inputs": [
+        "numeric",
+        "reference"
+      ],
+      "null_hypothesis": "总体均值等于预先指定参考值",
+      "assumptions": "独立数值观测；正态总体或足够大样本；参考值与字段同单位且预先指定",
+      "minimum": "3",
+      "status": "implemented",
+      "scope": "exploratory_asset_inference_not_feature_selection"
+    },
+    {
+      "id": "welch_t",
+      "title": "Welch 两独立样本 t 检验",
+      "design": "independent_groups",
+      "inputs": [
+        "numeric",
+        "group",
+        "group_values"
+      ],
+      "null_hypothesis": "两个总体均值相等",
+      "assumptions": "组内和组间独立；正态总体或足够大样本；允许方差不等；同一数值字段",
+      "minimum": "每组3",
+      "status": "implemented",
+      "scope": "exploratory_asset_inference_not_feature_selection"
+    },
+    {
+      "id": "paired_t",
+      "title": "配对 t 检验",
+      "design": "paired_rows",
+      "inputs": [
+        "numeric",
+        "other_numeric"
+      ],
+      "null_hypothesis": "配对差值的总体均值为0",
+      "assumptions": "同一行是真实配对，配对之间独立；差值近似正态或样本足够大；两个字段同单位",
+      "minimum": "3对",
+      "status": "implemented",
+      "scope": "exploratory_asset_inference_not_feature_selection"
+    },
+    {
+      "id": "mann_whitney_u",
+      "title": "Mann–Whitney U 检验",
+      "design": "independent_groups",
+      "inputs": [
+        "numeric",
+        "group",
+        "group_values"
+      ],
+      "null_hypothesis": "两个总体分布相同",
+      "assumptions": "组内与组间独立；有序数值；双侧渐近检验（含并列秩修正）；不能一般地解释为中位数检验",
+      "minimum": "每组10",
+      "status": "implemented",
+      "scope": "exploratory_asset_inference_not_feature_selection"
+    },
+    {
+      "id": "wilcoxon_signed_rank",
+      "title": "Wilcoxon 配对符号秩检验",
+      "design": "paired_rows",
+      "inputs": [
+        "numeric",
+        "other_numeric"
+      ],
+      "null_hypothesis": "配对差值分布关于0对称",
+      "assumptions": "真实配对且配对之间独立；差值近似对称；剔除零差值，近似 p 值；字段同单位",
+      "minimum": "20个非零差值",
+      "status": "implemented",
+      "scope": "exploratory_asset_inference_not_feature_selection"
+    },
+    {
+      "id": "levene",
+      "title": "Brown–Forsythe 方差齐性检验",
+      "design": "independent_groups",
+      "inputs": [
+        "numeric",
+        "group",
+        "group_values"
+      ],
+      "null_hypothesis": "两个总体方差相等",
+      "assumptions": "独立组；以中位数为中心的 Levene 检验；不把结果自动用作选择 t 检验的依据",
+      "minimum": "每组5",
+      "status": "implemented",
+      "scope": "exploratory_asset_inference_not_feature_selection"
+    },
+    {
+      "id": "anova_oneway",
+      "title": "单因素方差分析",
+      "design": "independent_groups",
+      "inputs": [
+        "numeric",
+        "group"
+      ],
+      "null_hypothesis": "所有总体均值相等",
+      "assumptions": "独立组；组内残差正态且方差齐；3–20组；显著不指出哪一组不同",
+      "minimum": "每组5",
+      "status": "implemented",
+      "scope": "exploratory_asset_inference_not_feature_selection"
+    },
+    {
+      "id": "kruskal_wallis",
+      "title": "Kruskal–Wallis 检验",
+      "design": "independent_groups",
+      "inputs": [
+        "numeric",
+        "group"
+      ],
+      "null_hypothesis": "各组总体分布相同",
+      "assumptions": "独立组；有序数值；3–20组，每组≥5；秩检验的渐近 p 值",
+      "minimum": "每组5",
+      "status": "implemented",
+      "scope": "exploratory_asset_inference_not_feature_selection"
+    },
+    {
+      "id": "ks_two_sample",
+      "title": "双样本 Kolmogorov–Smirnov 检验",
+      "design": "independent_groups",
+      "inputs": [
+        "numeric",
+        "group",
+        "group_values"
+      ],
+      "null_hypothesis": "两个连续总体的分布函数相同",
+      "assumptions": "独立连续样本；本实现拒绝合并样本的并列值；渐近或精确双侧检验",
+      "minimum": "每组10",
+      "status": "implemented",
+      "scope": "exploratory_asset_inference_not_feature_selection"
+    },
+    {
+      "id": "pearson_r",
+      "title": "Pearson 相关检验",
+      "design": "paired_rows",
+      "inputs": [
+        "numeric",
+        "other_numeric"
+      ],
+      "null_hypothesis": "总体线性相关系数为0",
+      "assumptions": "真实配对、行间独立；经典 p 值假设二元正态；非因果推断",
+      "minimum": "4对",
+      "status": "implemented",
+      "scope": "exploratory_asset_inference_not_feature_selection"
+    },
+    {
+      "id": "spearman_rho",
+      "title": "Spearman 秩相关检验",
+      "design": "paired_rows",
+      "inputs": [
+        "numeric",
+        "other_numeric"
+      ],
+      "null_hypothesis": "总体秩相关系数为0",
+      "assumptions": "真实配对、行间独立；采用 SciPy 渐近 p 值，至少500对；非因果推断",
+      "minimum": "500对",
+      "status": "implemented",
+      "scope": "exploratory_asset_inference_not_feature_selection"
+    },
+    {
+      "id": "pareto_tail_fit",
+      "title": "固定阈值 Pareto 右尾拟合检验",
+      "design": "iid_rows",
+      "inputs": [
+        "numeric",
+        "threshold"
+      ],
+      "null_hypothesis": "预先指定阈值以上的条件连续分布服从 Pareto I 型",
+      "assumptions": "独立连续观测；阈值大于0并在看本次样本前确定；50–10000个无并列尾部样本；参数自助法重估指数",
+      "minimum": "尾部50–10000",
+      "status": "implemented",
+      "scope": "exploratory_asset_inference_not_feature_selection"
+    }
+  ],
+  "temporal_diagnostics": [
+    {
+      "id": "acf",
+      "title": "自相关 ACF",
+      "minimum": 8,
+      "kind": "descriptive",
+      "assumptions": "等间隔序列；趋势与季节性可能造成高相关，非因果或预测收益。"
+    },
+    {
+      "id": "pacf",
+      "title": "偏自相关 PACF",
+      "minimum": 16,
+      "kind": "descriptive",
+      "assumptions": "等间隔、近似平稳序列；Yule-Walker MLE，候选滞后不代表模型阶数。"
+    },
+    {
+      "id": "ljung_box",
+      "title": "Ljung–Box 序列相关检验",
+      "minimum": 30,
+      "kind": "inference",
+      "null_hypothesis": "指定阶数以内的自相关系数均为零",
+      "assumptions": "等间隔、近似平稳序列；原序列诊断，未扣除拟合模型自由度；渐近卡方。"
+    },
+    {
+      "id": "adf",
+      "title": "ADF 单位根检验",
+      "minimum": 40,
+      "kind": "inference",
+      "null_hypothesis": "序列存在单位根",
+      "assumptions": "指定常数/趋势项；AIC 选择有界差分滞后；结构突变和短样本会影响检验。"
+    },
+    {
+      "id": "kpss",
+      "title": "KPSS 平稳性检验",
+      "minimum": 40,
+      "kind": "inference",
+      "null_hypothesis": "序列围绕指定常数或确定性趋势平稳",
+      "assumptions": "指定常数/趋势；有界 Newey–West 截断滞后；表格 p 值仅提供区间边界。"
+    },
+    {
+      "id": "periodogram",
+      "title": "周期图",
+      "minimum": 16,
+      "kind": "descriptive",
+      "assumptions": "等间隔；线性去趋势；频率单位为每采样步，谱峰仅为候选周期。"
+    },
+    {
+      "id": "welch",
+      "title": "Welch 功率谱与谱熵",
+      "minimum": 16,
+      "kind": "descriptive",
+      "assumptions": "等间隔；Hann 窗、线性去趋势、半重叠；相对正频率能量，以采样步解释。"
+    },
+    {
+      "id": "robust_mad",
+      "title": "MAD 稳健离群候选",
+      "minimum": 8,
+      "kind": "descriptive",
+      "assumptions": "全区间中位数及未缩放 MAD；稳健 Z 阈值3.5；趋势和工况变化可能触发候选，不自动清洗。"
+    },
+    {
+      "id": "block_bootstrap_mean",
+      "title": "循环分块 Bootstrap 均值区间",
+      "minimum": 32,
+      "kind": "inference",
+      "assumptions": "近似平稳、弱依赖序列；预先确定块长；399次固定种子循环块重采样，百分位区间仅供探索。"
+    },
+    {
+      "id": "cusum",
+      "title": "CUSUM 均值变化候选",
+      "minimum": 24,
+      "kind": "descriptive",
+      "assumptions": "全区间中心化累计和绝对值的最大内部位置；两端至少8点；仅为变化候选，不提供显著性或因果判断。"
+    },
+    {
+      "id": "stl",
+      "title": "STL 趋势季节分解",
+      "minimum": 24,
+      "kind": "descriptive",
+      "assumptions": "明确整数周期且至少三个完整周期；稳健双侧平滑，仅供回顾性分析。"
+    }
+  ],
+  "feature_study_variants": [
+    {
+      "id": "baseline",
+      "selection_scope": "fixed",
+      "purpose": "Reviewed raw/base X"
+    },
+    {
+      "id": "all",
+      "selection_scope": "fixed",
+      "purpose": "Base and all reviewed candidates"
+    },
+    {
+      "id": "selected",
+      "selection_scope": "training_fold_only",
+      "purpose": "Quality, association and redundancy selection"
+    },
+    {
+      "id": "ablation",
+      "selection_scope": "fixed",
+      "purpose": "Remove one reviewed candidate group; at most three"
+    },
+    {
+      "id": "preprocessing",
+      "selection_scope": "fixed_all_features_training_fold_fit",
+      "purpose": "Optional robust, Yeo-Johnson and PCA95 comparisons; linear only"
+    }
+  ],
+  "sequence_spectral_features": [
+    {
+      "id": "welch_spectral_entropy",
+      "title": "Welch 归一化谱熵",
+      "unit": "1",
+      "minimum": 16,
+      "formula": "-sum(p*log(p))/log(number of positive-frequency bins)"
+    },
+    {
+      "id": "welch_low_frequency_fraction",
+      "title": "Welch 低频能量占比",
+      "unit": "1",
+      "minimum": 16,
+      "formula": "sum(p[f<=0.125 cycles/step])"
+    }
+  ],
+  "sequence_models": [
+    {
+      "id": "last_value",
+      "title": "Last observation",
+      "training": "none",
+      "future_x": false,
+      "min_context": 3
+    },
+    {
+      "id": "seasonal_naive",
+      "title": "Seasonal naive",
+      "training": "none",
+      "future_x": false,
+      "min_context": 3,
+      "seasonal": true
+    },
+    {
+      "id": "croston_sba",
+      "title": "Croston SBA intermittent demand",
+      "training": "per entity context; fixed smoothing",
+      "future_x": false,
+      "min_context": 3,
+      "configuration": {
+        "alpha": 0.1,
+        "domain": "nonnegative demand",
+        "zero_history": "zero",
+        "initialization": "first positive size and elapsed periods from context start"
+      }
+    },
+    {
+      "id": "damped_holt",
+      "title": "Damped Holt trend (statsmodels)",
+      "training": "per entity context",
+      "future_x": false,
+      "min_context": 8
+    },
+    {
+      "id": "multioutput_ridge",
+      "title": "Shared direct multi-output Ridge",
+      "training": "pooled past windows; one output per horizon",
+      "future_x": true,
+      "min_context": 3,
+      "historical_x": true,
+      "state_format": "ridge-standard-scaler-json-v1"
+    },
+    {
+      "id": "ets_additive",
+      "title": "Additive seasonal ETS (statsmodels)",
+      "training": "per entity context",
+      "future_x": false,
+      "min_context": 12,
+      "seasonal": true,
+      "min_cycles": 3,
+      "configuration": {
+        "error": "add",
+        "trend": "add",
+        "seasonal": "add",
+        "damped_trend": false
+      }
+    },
+    {
+      "id": "sarima",
+      "title": "Seasonal ARIMA (statsmodels)",
+      "training": "per entity context",
+      "future_x": false,
+      "min_context": 12,
+      "seasonal": true,
+      "min_cycles": 3,
+      "configuration": {
+        "order": [
+          1,
+          1,
+          0
+        ],
+        "seasonal_order": [
+          1,
+          0,
+          0,
+          "period"
+        ],
+        "enforce_stationarity": true,
+        "enforce_invertibility": true
+      }
+    }
+  ],
+  "model_adapters": [
+    {
+      "id": "last_value",
+      "title": "Last observation",
+      "training": "none",
+      "future_x": false,
+      "min_context": 3,
+      "input_schema": "reviewed_regular_sequence",
+      "task_kind": "sequence_forecast",
+      "execution_path": "sequence_forecast",
+      "supports_fit": false,
+      "supports_frozen_inference": false,
+      "output_kind": "point",
+      "status": "implemented"
+    },
+    {
+      "id": "seasonal_naive",
+      "title": "Seasonal naive",
+      "training": "none",
+      "future_x": false,
+      "min_context": 3,
+      "seasonal": true,
+      "input_schema": "reviewed_regular_sequence",
+      "task_kind": "sequence_forecast",
+      "execution_path": "sequence_forecast",
+      "supports_fit": false,
+      "supports_frozen_inference": false,
+      "output_kind": "point",
+      "status": "implemented"
+    },
+    {
+      "id": "croston_sba",
+      "title": "Croston SBA intermittent demand",
+      "training": "per entity context; fixed smoothing",
+      "future_x": false,
+      "min_context": 3,
+      "configuration": {
+        "alpha": 0.1,
+        "domain": "nonnegative demand",
+        "zero_history": "zero",
+        "initialization": "first positive size and elapsed periods from context start"
+      },
+      "input_schema": "reviewed_regular_sequence",
+      "task_kind": "sequence_forecast",
+      "execution_path": "sequence_forecast",
+      "supports_fit": true,
+      "supports_frozen_inference": false,
+      "output_kind": "point",
+      "status": "implemented"
+    },
+    {
+      "id": "damped_holt",
+      "title": "Damped Holt trend (statsmodels)",
+      "training": "per entity context",
+      "future_x": false,
+      "min_context": 8,
+      "input_schema": "reviewed_regular_sequence",
+      "task_kind": "sequence_forecast",
+      "execution_path": "sequence_forecast",
+      "supports_fit": true,
+      "supports_frozen_inference": false,
+      "output_kind": "point",
+      "status": "implemented"
+    },
+    {
+      "id": "multioutput_ridge",
+      "title": "Shared direct multi-output Ridge",
+      "training": "pooled past windows; one output per horizon",
+      "future_x": true,
+      "min_context": 3,
+      "historical_x": true,
+      "state_format": "ridge-standard-scaler-json-v1",
+      "input_schema": "reviewed_pooled_sequence_windows",
+      "task_kind": "sequence_forecast",
+      "execution_path": "sequence_forecast",
+      "supports_fit": true,
+      "supports_frozen_inference": true,
+      "output_kind": "point",
+      "status": "implemented"
+    },
+    {
+      "id": "ets_additive",
+      "title": "Additive seasonal ETS (statsmodels)",
+      "training": "per entity context",
+      "future_x": false,
+      "min_context": 12,
+      "seasonal": true,
+      "min_cycles": 3,
+      "configuration": {
+        "error": "add",
+        "trend": "add",
+        "seasonal": "add",
+        "damped_trend": false
+      },
+      "input_schema": "reviewed_regular_sequence",
+      "task_kind": "sequence_forecast",
+      "execution_path": "sequence_forecast",
+      "supports_fit": true,
+      "supports_frozen_inference": false,
+      "output_kind": "point",
+      "status": "implemented"
+    },
+    {
+      "id": "sarima",
+      "title": "Seasonal ARIMA (statsmodels)",
+      "training": "per entity context",
+      "future_x": false,
+      "min_context": 12,
+      "seasonal": true,
+      "min_cycles": 3,
+      "configuration": {
+        "order": [
+          1,
+          1,
+          0
+        ],
+        "seasonal_order": [
+          1,
+          0,
+          0,
+          "period"
+        ],
+        "enforce_stationarity": true,
+        "enforce_invertibility": true
+      },
+      "input_schema": "reviewed_regular_sequence",
+      "task_kind": "sequence_forecast",
+      "execution_path": "sequence_forecast",
+      "supports_fit": true,
+      "supports_frozen_inference": false,
+      "output_kind": "point",
+      "status": "implemented"
+    },
+    {
+      "id": "tabular_ridge",
+      "title": "Ridge",
+      "task_kind": "tabular_regression",
+      "legacy_variant": "linear",
+      "input_schema": "approved_tabular_task",
+      "execution_path": "model_task_worker",
+      "numerical_adapter": "timepilot.model_adapters.tabular.fit_predict_tabular",
+      "status": "legacy_worker_with_shared_adapter",
+      "supports_fit": true,
+      "supports_frozen_inference": false,
+      "output_kind": "numeric_or_binary_probability"
+    },
+    {
+      "id": "tabular_logistic",
+      "title": "Logistic regression",
+      "task_kind": "tabular_classification",
+      "legacy_variant": "linear",
+      "input_schema": "approved_tabular_task",
+      "execution_path": "model_task_worker",
+      "numerical_adapter": "timepilot.model_adapters.tabular.fit_predict_tabular",
+      "status": "legacy_worker_with_shared_adapter",
+      "supports_fit": true,
+      "supports_frozen_inference": false,
+      "output_kind": "numeric_or_binary_probability"
+    },
+    {
+      "id": "tabular_random_forest",
+      "title": "Random forest",
+      "task_kind": "tabular_regression_or_classification",
+      "legacy_variant": "forest",
+      "input_schema": "approved_tabular_task",
+      "execution_path": "model_task_worker",
+      "numerical_adapter": "timepilot.model_adapters.tabular.fit_predict_tabular",
+      "status": "legacy_worker_with_shared_adapter",
+      "supports_fit": true,
+      "supports_frozen_inference": false,
+      "output_kind": "numeric_or_binary_probability"
+    },
+    {
+      "id": "chronos2",
+      "title": "Chronos-2",
+      "repo": "amazon/chronos-2",
+      "package": "chronos-forecasting",
+      "module": "chronos",
+      "output": "quantile_median",
+      "license_reference": "Apache-2.0 (review exact snapshot)",
+      "input_schema": "regular_univariate_context",
+      "task_kind": "sequence_forecast",
+      "execution_path": "local_weight_acceptance_only",
+      "supports_fit": false,
+      "supports_frozen_inference": false,
+      "status": "pending_real_checkpoint_acceptance",
+      "output_kind": "quantile",
+      "historical_x": false,
+      "future_x": false
+    },
+    {
+      "id": "tirex2",
+      "title": "TiRex-2",
+      "repo": "NX-AI/TiRex-2",
+      "package": "tirex-2",
+      "module": "tirex2",
+      "output": "quantile_median",
+      "license_reference": "Apache-2.0 (review exact snapshot)",
+      "input_schema": "regular_univariate_context",
+      "task_kind": "sequence_forecast",
+      "execution_path": "local_weight_acceptance_only",
+      "supports_fit": false,
+      "supports_frozen_inference": false,
+      "status": "pending_real_checkpoint_acceptance",
+      "output_kind": "quantile",
+      "historical_x": false,
+      "future_x": false
+    }
+  ],
+  "model_artifacts": [
+    {
+      "id": "frozen-sequence-ridge-v1",
+      "model": "multioutput_ridge",
+      "format": "numeric_json",
+      "scope": "candidate_or_validated_internal_pilot"
+    },
+    {
+      "id": "frozen-tabular-numeric-v1",
+      "models": [
+        "tabular_ridge",
+        "tabular_logistic",
+        "tabular_random_forest"
+      ],
+      "format": "numeric_json",
+      "scope": "final_study_precomputed_x_or_reviewed_raw_prediction"
+    }
+  ],
+  "pilot_deployment": {
+    "scope": "internal_pilot_only",
+    "model": "multioutput_ridge",
+    "batch_requests": 5,
+    "production_eligible": false,
+    "monitor": [
+      "coverage",
+      "mae",
+      "bias",
+      "wape"
+    ]
+  },
+  "result_analysis": {
+    "format": "prediction-slice-v1",
+    "metrics": {
+      "numeric": [
+        "mae",
+        "rmse",
+        "bias",
+        "wape"
+      ],
+      "binary": [
+        "brier",
+        "average_precision",
+        "roc_auc",
+        "tp",
+        "fp",
+        "tn",
+        "fn"
+      ]
+    },
+    "diagnostics": [
+      "signed_residual_histogram",
+      "probability_calibration"
+    ],
+    "max_source_rows": 5000,
+    "native_status": "requires_real_dependency_acceptance"
+  },
+  "result_readers": [
+    "sequence",
+    "comparison",
+    "study_development",
+    "study_final",
+    "tabular",
+    "tabular_frozen"
+  ],
+  "partition_result_reader": {
+    "directory_kind": "partition_final",
+    "format": "partition-regression-result-v1",
+    "model_format": "partition-frozen-regression-v1",
+    "max_rows": 1000000,
+    "max_page_rows": 200,
+    "max_group_page": 50,
+    "groups": [
+      "entity",
+      "month"
+    ],
+    "index": "verified_sqlite",
+    "production_eligible": false
+  },
+  "prepared_partition_inference": {
+    "format": "prepared-partition-inference-v1",
+    "max_rows": 1000000,
+    "partition_rows": [
+      100,
+      20000
+    ],
+    "scope": "offline_prepared_numeric_features_only",
+    "production_eligible": false
+  },
+  "partition_forecast_workflow": {
+    "format": "pit-partition-forecast-v1",
+    "max_anchor_rows": 1000000,
+    "max_total_source_rows": 4000000,
+    "partition_rows": [
+      100,
+      20000
+    ],
+    "max_asset_bytes": 1073741824,
+    "source": "reviewed_compatible_published_versions",
+    "schedule": "one_shot_fixed_inputs",
+    "actuals": "append_monitoring_max_5000_per_batch_explicit_versioned_corrections",
+    "production_eligible": false
+  },
+  "forecast_cycles": {
+    "scope": "partition_frozen_regression_single_host",
+    "interval_seconds": [
+      60,
+      31622400
+    ],
+    "model": "fixed_sha256",
+    "version_selection": "latest_reviewed_registered_at_or_before_due",
+    "missing_data": "record_blocked_slot_no_fallback",
+    "recovery": "durable_bound_request_replay_and_committed_manifest_verification",
+    "queue_capacity": "defer_bound_slot_preserve_original_cutoff",
+    "runtime_status": "owner_project_counts",
+    "min_rows_per_slot": [
+      1,
+      1000000
+    ],
+    "production_eligible": false
+  },
+  "forecast_monitoring": {
+    "reference": "original_training_membership_before_imputation",
+    "reference_storage": "private_digest_verified_frozen_profile_legacy_scan_fallback",
+    "drift": [
+      "psi",
+      "sampled_ks_d",
+      "missing_rate_change"
+    ],
+    "ks_sample_max_per_feature_cohort": 4096,
+    "ks_p_value": false,
+    "max_slots": 100,
+    "max_rows": 1000000,
+    "max_groups": 2000,
+    "error_scope": "adjacent_equal_target_time_windows_actual_revision_as_of_available_and_registered_by_cutoff",
+    "action": "review_only"
+  },
+  "source_capture": {
+    "modes": [
+      "directory",
+      "http",
+      "sqlite"
+    ],
+    "scope": "administrator_local_cli",
+    "configuration": "browser_local_config_download_and_receipt_hash",
+    "max_rows": 1000000,
+    "max_bytes": 1073741824,
+    "max_files": 1000,
+    "max_pages": 2000,
+    "cursor": "strict_increasing_integer_append_only",
+    "publication": "explicit_review_required",
+    "receipt_binding": "exact_physical_digest_and_row_count_or_verified_published_scdc_single_step"
+  },
+  "forecast_comparison": {
+    "format": "paired-forecast-comparison-v1",
+    "scope": "same_reviewed_sources_and_exact_members_common_actuals",
+    "metrics": [
+      "mae",
+      "rmse",
+      "wape",
+      "bias"
+    ],
+    "minimum_matched_default": 30,
+    "coverage_default": 0.8,
+    "action": "read_only_comparison_with_explicit_evidence_bound_named_model_review",
+    "actual_versions": "as_of_cutoff_preserve_first_available_clock",
+    "switch": "reject_new_actual_evidence_after_comparison_cutoff",
+    "production_eligible": false
+  },
+  "classification_operating_point": {
+    "scope": "selected_candidate_out_of_fold_development_scores",
+    "min_positive": 20,
+    "min_negative": 20,
+    "calibration": "optional_logit_sigmoid_l2",
+    "threshold_grid": [
+      0,
+      1,
+      0.01
+    ],
+    "selection": "minimize_declared_fp_fn_cost",
+    "final": "separate_frozen_diagnostic_raw_predictions_unchanged",
+    "inference": "explicit_verified_policy_sha256_opt_in; raw scores preserved; calibrated score and label"
+  },
+  "actual_revisions": {
+    "scope": "explicit_correction_of_existing_partition_forecast_actual",
+    "max_revisions_per_sample": 100,
+    "history": "checksum_bound_before_after_and_request",
+    "selection": "available_and_registered_by_evaluation_cutoff",
+    "prediction_changes": false
+  },
+  "revision_csv": {
+    "scope": "administrator_local_immutable_snapshot",
+    "max_rows": 1000000,
+    "max_patch_rows": 10000,
+    "max_file_bytes": 1073741824,
+    "max_patch_bytes": 33554432,
+    "mutable_fields": "explicit_allowlist",
+    "clocks": "explicit_initial_and_strictly_later_revision_known_at",
+    "publication": "explicit_review_required",
+    "delete": false
+  },
+  "incremental_csv": {
+    "scope": "local_append_snapshot_preparation",
+    "max_output_rows": 1000000,
+    "max_file_bytes": 1073741824,
+    "identical_replay": "skip",
+    "conflict": "reject",
+    "publication": "explicit_review_required"
+  },
+  "forecast_workbench": {
+    "areas": [
+      "build",
+      "large",
+      "forecast",
+      "overview"
+    ],
+    "task_directory_kinds": [
+      "standardization",
+      "partition_compile",
+      "feature_study",
+      "sequence",
+      "tabular",
+      "partition_training",
+      "partition_forecast"
+    ],
+    "model_use": "owner_project_revisioned_selection_only",
+    "business_actual_keys": [
+      "entity_id",
+      "target_at",
+      "business_key_optional",
+      "decision_at_optional"
+    ],
+    "business_actual_max_rows": 5000,
+    "trend_axes": [
+      "decision",
+      "target"
+    ],
+    "trend_buckets": [
+      "day",
+      "week",
+      "month"
+    ],
+    "trend_aggregations": [
+      "mean",
+      "sum"
+    ],
+    "quantity_sum_scope": "explicit additive target; unique entity/target; paired totals; target axis only",
+    "trend_timezone": "UTC",
+    "trend_max_buckets": 2000,
+    "trend_native": "verified_aggregate_arrow_requires_native_dependencies",
+    "production_eligible": false
+  },
+  "partition_agent_planning": {
+    "tools": [
+      "inspect_asset",
+      "inspect_membership"
+    ],
+    "max_llm_calls": 3,
+    "max_candidate_evaluations": 110,
+    "write_tools": [],
+    "external_payload": "counts_and_policy_ids_only",
+    "submission": "explicit_user_confirmation"
+  },
+  "raw_frozen_prediction": {
+    "format": "raw-frozen-prediction-v1",
+    "max_rows": 5000,
+    "compiler": "current_python_taskview",
+    "classification_export": "explicit_policy_sha256_bound_csv",
+    "source_scope": "reviewed_compatible_nonstandard_or_regular_semantic",
+    "scopes": [
+      "pit_frozen_inference",
+      "reviewed_static_frozen_inference"
+    ]
+  },
+  "external_evaluation": {
+    "format": "external-evaluation-plan-v1",
+    "mode": "enterprise_only",
+    "min_rows": 15,
+    "max_rows": 5000,
+    "metrics": [
+      "mae",
+      "average_precision"
+    ],
+    "roles": [
+      "owner",
+      "custodian",
+      "approver"
+    ],
+    "production_eligible": false
+  },
+  "auto_study": {
+    "format": "budgeted-feature-study-plan-v1",
+    "scopes": [
+      "fixed_model_family_train_fold_recommendation",
+      "bounded_cross_family_train_fold_recommendation"
+    ],
+    "development_fit_budget": [
+      6,
+      27
+    ],
+    "final_fits_separate": 1,
+    "idempotent_receipt": "automatic-study-receipt-v1"
+  },
+  "partitioned_features": {
+    "formats": [
+      "partitioned-task-view-v1",
+      "partitioned-task-view-v2",
+      "partitioned-task-view-v3"
+    ],
+    "max_source_rows": 1000000,
+    "partition_rows": [
+      100,
+      20000
+    ],
+    "operations": [
+      "direct",
+      "history",
+      "fixed_elapsed_horizon",
+      "calendar_horizon",
+      "dimension",
+      "event",
+      "external",
+      "graph"
+    ],
+    "relation_audit_total_rows": 4000000,
+    "max_history_window_candidates": 4096,
+    "max_partition_history_scans": 2000000,
+    "max_partition_history_links": 250000,
+    "max_relation_key_candidates": 4096,
+    "max_partition_relation_pairs": 1000000,
+    "lifecycle": [
+      "active",
+      "archived"
+    ],
+    "generation": "durable_worker_or_sync",
+    "worker_recovery": "signed_completed_chunk_reuse_with_index_rebuild",
+    "bounded_taskview_rows": [
+      80,
+      20000
+    ],
+    "large_numeric_temporal_regression_rows": [
+      20001,
+      1000000
+    ]
+  },
+  "sequence_job_kinds": [
+    "forecast",
+    "comparison",
+    "study"
+  ],
+  "sequence_evaluation_scopes": [
+    "development_backtest",
+    "future_inference",
+    "frozen_inference",
+    "final_rolling_refit",
+    "frozen_internal_validation",
+    "pilot_frozen_inference"
+  ],
+  "business_identity": {
+    "mode": "reviewed_canonical_code_opt_in",
+    "default": "legacy_recipe_identity",
+    "aggregate_rows": "excluded",
+    "series_scope": "source_and_statistical_scope"
+  },
+  "sequence_panel_totals": {
+    "group_by": [
+      "model",
+      "origin_at",
+      "decision_at",
+      "horizon",
+      "target_at"
+    ],
+    "members": "complete_selected_entity_cohort",
+    "scope": "arithmetic sums for additive targets only; no hierarchy reconciliation"
+  },
+  "sequence_metrics": [
+    "mae",
+    "rmse",
+    "bias",
+    "wape",
+    "entity_macro_mae"
+  ],
+  "training_fold_rank_methods": [
+    {
+      "id": "univariate",
+      "title": "Pearson 绝对相关",
+      "scope": "training_fold_only",
+      "score": "absolute correlation",
+      "p_values": false
+    },
+    {
+      "id": "quality_only",
+      "title": "仅质量筛选",
+      "scope": "training_fold_only",
+      "score": "none",
+      "p_values": false
+    },
+    {
+      "id": "spearman",
+      "title": "Spearman 绝对秩相关",
+      "scope": "training_fold_only",
+      "score": "absolute rank correlation",
+      "p_values": false
+    },
+    {
+      "id": "mutual_information",
+      "title": "互信息",
+      "scope": "training_fold_only",
+      "score": "nats; kNN or discrete estimator",
+      "p_values": false
+    },
+    {
+      "id": "f_score",
+      "title": "F 统计量排序",
+      "scope": "training_fold_only",
+      "score": "univariate regression/ANOVA F",
+      "p_values": false
+    },
+    {
+      "id": "chi_square_binary",
+      "title": "二值特征卡方关联分数",
+      "scope": "training_fold_only",
+      "score": "2x2 Pearson chi-square; binary X and Y only",
+      "p_values": false
+    }
+  ],
+  "causal_window_statistics": [
+    {
+      "id": "history_diff",
+      "title": "最近两次可用历史观测差值",
+      "min_points": 2,
+      "unit": "source",
+      "formula": "latest visible value minus previous visible value; distinct event times; not a fixed lag"
+    },
+    {
+      "id": "history_cv",
+      "title": "历史变异系数",
+      "min_points": 2,
+      "unit": "1",
+      "formula": "population_std/mean; nonnegative dimensionless measurements only; zero mean undefined"
+    },
+    {
+      "id": "history_p90",
+      "title": "历史90%分位数",
+      "min_points": 2,
+      "unit": "source",
+      "formula": "linear empirical quantile q=0.90"
+    },
+    {
+      "id": "history_mad",
+      "title": "历史中位绝对偏差",
+      "min_points": 2,
+      "unit": "source",
+      "formula": "median(abs(x-median(x))), unscaled"
+    },
+    {
+      "id": "history_zero_fraction",
+      "title": "历史零值占比",
+      "min_points": 1,
+      "unit": "1",
+      "formula": "count(x==0)/valid_count"
+    },
+    {
+      "id": "history_skew",
+      "title": "历史总体偏度",
+      "min_points": 8,
+      "unit": "1",
+      "formula": "mean(((x-mean)/population_std)^3)"
+    },
+    {
+      "id": "history_excess_kurtosis",
+      "title": "历史超额峰度",
+      "min_points": 20,
+      "unit": "1",
+      "formula": "mean(((x-mean)/population_std)^4)-3"
+    }
+  ],
+  "featurelab_operators": [
+    {
+      "operator_id": "arithmetic.binary",
+      "version": "2.0",
+      "title": "两列计算",
+      "family": "basic",
+      "input_count": 2,
+      "type": "numeric",
+      "time_required": false,
+      "example": "A8 + A10",
+      "implemented": true,
+      "parameters": [
+        "first",
+        "second",
+        "sign"
+      ]
+    },
+    {
+      "operator_id": "lag.rows",
+      "version": "2.0",
+      "title": "历史滞后",
+      "family": "temporal",
+      "input_count": 1,
+      "type": "numeric",
+      "time_required": false,
+      "example": "",
+      "implemented": true,
+      "parameters": [
+        "first",
+        "window"
+      ]
+    },
+    {
+      "operator_id": "difference.rows",
+      "version": "2.0",
+      "title": "历史差值",
+      "family": "temporal",
+      "input_count": 1,
+      "type": "numeric",
+      "time_required": false,
+      "example": "",
+      "implemented": true,
+      "parameters": [
+        "first",
+        "window"
+      ]
+    },
+    {
+      "operator_id": "rolling.mean",
+      "version": "2.0",
+      "title": "移动平均",
+      "family": "temporal",
+      "input_count": 1,
+      "type": "numeric",
+      "time_required": false,
+      "example": "",
+      "implemented": true,
+      "parameters": [
+        "first",
+        "window",
+        "min_periods"
+      ]
+    },
+    {
+      "operator_id": "rolling.std",
+      "version": "2.0",
+      "title": "滚动标准差",
+      "family": "temporal",
+      "input_count": 1,
+      "type": "numeric",
+      "time_required": false,
+      "example": "",
+      "implemented": true,
+      "parameters": [
+        "first",
+        "window",
+        "min_periods"
+      ]
+    },
+    {
+      "operator_id": "rolling.min",
+      "version": "2.0",
+      "title": "窗口最小值",
+      "family": "temporal",
+      "input_count": 1,
+      "type": "numeric",
+      "time_required": false,
+      "example": "",
+      "implemented": true,
+      "parameters": [
+        "first",
+        "window",
+        "min_periods"
+      ]
+    },
+    {
+      "operator_id": "rolling.max",
+      "version": "2.0",
+      "title": "窗口最大值",
+      "family": "temporal",
+      "input_count": 1,
+      "type": "numeric",
+      "time_required": false,
+      "example": "",
+      "implemented": true,
+      "parameters": [
+        "first",
+        "window",
+        "min_periods"
+      ]
+    },
+    {
+      "operator_id": "rolling.duration.mean",
+      "version": "2.0",
+      "title": "按真实时长移动平均",
+      "family": "temporal",
+      "input_count": 1,
+      "type": "numeric",
+      "time_required": true,
+      "example": "",
+      "implemented": true,
+      "parameters": [
+        "first",
+        "window_seconds",
+        "min_periods"
+      ]
+    },
+    {
+      "operator_id": "rolling.duration.min",
+      "version": "2.0",
+      "title": "按真实时长取最小值",
+      "family": "temporal",
+      "input_count": 1,
+      "type": "numeric",
+      "time_required": true,
+      "example": "",
+      "implemented": true,
+      "parameters": [
+        "first",
+        "window_seconds",
+        "min_periods"
+      ]
+    },
+    {
+      "operator_id": "rolling.duration.max",
+      "version": "2.0",
+      "title": "按真实时长取最大值",
+      "family": "temporal",
+      "input_count": 1,
+      "type": "numeric",
+      "time_required": true,
+      "example": "",
+      "implemented": true,
+      "parameters": [
+        "first",
+        "window_seconds",
+        "min_periods"
+      ]
+    },
+    {
+      "operator_id": "ewma",
+      "version": "2.0",
+      "title": "指数加权平均",
+      "family": "research",
+      "input_count": 1,
+      "type": "numeric",
+      "time_required": false,
+      "example": "",
+      "implemented": false,
+      "parameters": []
+    },
+    {
+      "operator_id": "event.since",
+      "version": "2.0",
+      "title": "距最近维护时间",
+      "family": "temporal",
+      "input_count": 1,
+      "type": "boolean",
+      "time_required": true,
+      "example": "",
+      "implemented": true,
+      "parameters": [
+        "event"
+      ]
+    },
+    {
+      "operator_id": "unit.convert",
+      "version": "2.0",
+      "title": "单位转换",
+      "family": "research",
+      "input_count": 1,
+      "type": "numeric",
+      "time_required": false,
+      "example": "",
+      "implemented": false,
+      "parameters": []
+    },
+    {
+      "operator_id": "rolling.sum",
+      "version": "2.8",
+      "title": "滑动求和",
+      "family": "advanced",
+      "input_count": 1,
+      "type": "numeric",
+      "time_required": false,
+      "example": "",
+      "implemented": true,
+      "parameters": [
+        "first",
+        "window",
+        "min_periods"
+      ]
+    },
+    {
+      "operator_id": "rolling.median",
+      "version": "2.8",
+      "title": "滚动中位数",
+      "family": "advanced",
+      "input_count": 1,
+      "type": "numeric",
+      "time_required": false,
+      "example": "",
+      "implemented": true,
+      "parameters": [
+        "first",
+        "window",
+        "min_periods"
+      ]
+    },
+    {
+      "operator_id": "rolling.p90",
+      "version": "2.8",
+      "title": "滚动90%分位数",
+      "family": "advanced",
+      "input_count": 1,
+      "type": "numeric",
+      "time_required": false,
+      "example": "",
+      "implemented": true,
+      "parameters": [
+        "first",
+        "window",
+        "min_periods"
+      ]
+    },
+    {
+      "operator_id": "rolling.range",
+      "version": "2.8",
+      "title": "滚动极差",
+      "family": "advanced",
+      "input_count": 1,
+      "type": "numeric",
+      "time_required": false,
+      "example": "",
+      "implemented": true,
+      "parameters": [
+        "first",
+        "window",
+        "min_periods"
+      ]
+    },
+    {
+      "operator_id": "rolling.cv",
+      "version": "2.8",
+      "title": "滚动变异系数",
+      "family": "advanced",
+      "input_count": 1,
+      "type": "numeric",
+      "time_required": false,
+      "example": "",
+      "implemented": true,
+      "parameters": [
+        "first",
+        "window",
+        "min_periods"
+      ]
+    },
+    {
+      "operator_id": "rolling.zscore",
+      "version": "2.8",
+      "title": "滚动标准化偏离",
+      "family": "advanced",
+      "input_count": 1,
+      "type": "numeric",
+      "time_required": false,
+      "example": "",
+      "implemented": true,
+      "parameters": [
+        "first",
+        "window",
+        "min_periods"
+      ]
+    },
+    {
+      "operator_id": "relative.change",
+      "version": "2.8",
+      "title": "历史相对变化率",
+      "family": "advanced",
+      "input_count": 1,
+      "type": "numeric",
+      "time_required": false,
+      "example": "",
+      "implemented": true,
+      "parameters": [
+        "first",
+        "window"
+      ]
+    },
+    {
+      "operator_id": "transform.log1p",
+      "version": "2.8",
+      "title": "对数变换 log(1+x)",
+      "family": "advanced",
+      "input_count": 1,
+      "type": "numeric",
+      "time_required": false,
+      "example": "",
+      "implemented": true,
+      "parameters": [
+        "first"
+      ]
+    },
+    {
+      "operator_id": "transform.abs",
+      "version": "2.8",
+      "title": "绝对值变换",
+      "family": "advanced",
+      "input_count": 1,
+      "type": "numeric",
+      "time_required": false,
+      "example": "",
+      "implemented": true,
+      "parameters": [
+        "first"
+      ]
+    },
+    {
+      "operator_id": "transform.sqrt",
+      "version": "2.8",
+      "title": "平方根变换",
+      "family": "advanced",
+      "input_count": 1,
+      "type": "numeric",
+      "time_required": false,
+      "example": "",
+      "implemented": true,
+      "parameters": [
+        "first"
+      ]
+    },
+    {
+      "operator_id": "category.is_value",
+      "version": "0.33",
+      "title": "类别指示值",
+      "family": "basic",
+      "input_count": 1,
+      "type": "category",
+      "time_required": false,
+      "example": "",
+      "implemented": true,
+      "parameters": [
+        "first",
+        "category_value"
+      ]
+    },
+    {
+      "operator_id": "industrial.reset_mean",
+      "version": "0.35.2",
+      "title": "维护/工况段观测均值",
+      "family": "industrial",
+      "input_count": 1,
+      "type": "numeric",
+      "time_required": true,
+      "example": "",
+      "implemented": true,
+      "parameters": [
+        "first",
+        "reset_field_id",
+        "regime_field_id",
+        "mechanism_reference"
+      ]
+    },
+    {
+      "operator_id": "industrial.reset_sum",
+      "version": "0.35.2",
+      "title": "维护后增量累计和",
+      "family": "industrial",
+      "input_count": 1,
+      "type": "numeric",
+      "time_required": true,
+      "example": "",
+      "implemented": true,
+      "parameters": [
+        "first",
+        "reset_field_id",
+        "regime_field_id",
+        "mechanism_reference",
+        "incremental_confirmed"
+      ]
+    },
+    {
+      "operator_id": "expression.safe",
+      "version": "2.8",
+      "title": "自定义公式",
+      "family": "custom",
+      "input_count": -1,
+      "type": "numeric",
+      "time_required": false,
+      "example": "",
+      "implemented": true,
+      "parameters": [
+        "formula"
+      ]
+    }
+  ],
+  "safe_formula_functions": {
+    "abs": [
+      1,
+      1
+    ],
+    "sqrt": [
+      1,
+      1
+    ],
+    "log1p": [
+      1,
+      1
+    ],
+    "round": [
+      1,
+      2
+    ],
+    "min": [
+      2,
+      4
+    ],
+    "max": [
+      2,
+      4
+    ],
+    "clip": [
+      3,
+      3
+    ],
+    "safe_div": [
+      2,
+      2
+    ],
+    "coalesce": [
+      2,
+      4
+    ]
+  },
+  "optional_advanced": {
+    "tsfresh_presets": [
+      "minimal",
+      "efficient"
+    ],
+    "featuretools_primitives": [
+      "mean",
+      "max",
+      "min",
+      "std",
+      "count",
+      "sum"
+    ]
+  },
+  "scope": "Registration is not a production acceptance claim. FeatureLab operators are not automatically executable in signed TaskView."
+}

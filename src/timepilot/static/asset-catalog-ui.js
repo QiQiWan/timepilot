@@ -13,7 +13,7 @@
       <td>${E(a.row_count??'—')} × ${E(a.column_count??'—')}</td><td>${E(a.version_id||'—').slice(0,12)}</td>
       <td><span class="subtle-tag">${a.state==='trashed'?'回收站':'可用'}</span></td>
       <td class="tp-assets-actions"><a class="button button-small" href="${href(s,a.asset_id)}">打开</a>
-       ${a.state==='active'?`<a class="button button-small" href="/projects/${U(s.pid)}/bi/native/${U(a.native_asset_id)}">进入 BI</a>`:''}
+       ${a.state==='active'?`<a class="button button-small" href="/projects/${U(s.pid)}/bi/native/${U(a.native_asset_id)}">进入 BI</a><a class="button button-small" href="/projects/${U(s.pid)}/data-foundation?asset_id=${U(a.asset_id)}&version_id=${U(a.version_id)}">用于预测</a>`:''}
        <button type="button" class="button button-small" data-asset-action="${action}" data-asset-id="${E(a.asset_id)}" data-revision="${a.lifecycle_revision}">${action==='trash'?'删除':'恢复'}</button></td></tr>`;}
   function display(s){const target=s.root.querySelector('[data-assets-list]');if(!target)return;
     const d=s.result;if(!d)return;

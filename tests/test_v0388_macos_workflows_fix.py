@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-REPAIR = ROOT / 'scripts/repair_macos_workflows_v0388.py'
+REPAIR = ROOT / 'scripts/restore_hidden.py'  # Current signed, version-independent repair entrypoint
 FILES = ('.github/workflows/ci.yml', '.github/workflows/offline-release.yml')
 
 
@@ -20,6 +20,10 @@ def _fixture(tmp_path: Path) -> Path:
         dest = target / path
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(ROOT / path, dest)
+    shutil.copytree(ROOT / 'bootstrap/visible_hidden_config_backup',
+                    target / 'bootstrap/visible_hidden_config_backup')
+    for name in ('.dockerignore', '.env.example', '.gitignore', '.python-version'):
+        shutil.copy2(ROOT / name, target / name)
     (target / '.github/workflows').mkdir(parents=True)
     (target / FILES[0]).write_text('this is an old CI workflow\n', encoding='utf-8')
     assert not (target / FILES[1]).exists()
@@ -28,7 +32,7 @@ def _fixture(tmp_path: Path) -> Path:
 
 def _run(root: Path, *args: str) -> subprocess.CompletedProcess:
     return subprocess.run(
-        [sys.executable, str(REPAIR), '--root', str(root), *map(str, args)],
+        [sys.executable, str(REPAIR), '--root', str(root), '--repair-changed', *map(str, args)],
         cwd=root, text=True, capture_output=True, timeout=20,
     )
 
@@ -55,7 +59,7 @@ def test_mac_incomplete_overlay_is_safely_repaired(tmp_path):
     outcome = json.loads(repaired.stdout.split('\nNEXT:')[0])
     assert outcome['repaired'] == [FILES[0]]
     assert outcome['restored'] == [FILES[1]]
-    assert Path(outcome['backup_dir'], FILES[0]).read_bytes() == original_ci
+    assert Path(outcome['backup'], FILES[0]).read_bytes() == original_ci
     manifest = json.loads((target / 'docs/RELEASE_MANIFEST.json').read_text())['files']
     for name in FILES:
         contents = (target / name).read_bytes()
@@ -76,7 +80,7 @@ def test_manifest_mismatch_fails_closed(tmp_path):
     manifest_path.write_text(json.dumps(manifest), encoding='utf-8')
     result = _run(target)
     assert result.returncode == 2
-    assert 'manifest differs' in result.stderr
+    assert 'Signed recovery copy differs' in result.stderr
     assert (target / FILES[0]).read_text() == 'this is an old CI workflow\n'
     assert not (target / FILES[1]).exists()
 

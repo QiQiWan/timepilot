@@ -218,7 +218,7 @@ class QualitySelectionPolicy(StrictModel):
     max_abs_correlation: float = Field(default=0.985, ge=0.50, le=1.0)
     max_selected: int = Field(default=24, ge=1, le=100)
     min_pair_observations: int = Field(default=16, ge=3, le=1000)
-    rank_method: Literal['univariate','quality_only'] = 'univariate'
+    rank_method: Literal['univariate','quality_only','spearman','mutual_information','f_score','chi_square_binary'] = 'univariate'
 
 
 class AutoSearchPolicy(StrictModel):

@@ -6,13 +6,16 @@
   async function fetchData(){
     if(!current)return;
     const mine=current;
+    const section=mine.host.querySelector('#tp-log-rows');if(!section)return;
+    const generation=++mine.logGeneration;
+    const live=()=>mine===current&&mine.host.isConnected&&mine.host.querySelector('#tp-log-rows')===section&&mine.logGeneration===generation;
     const params=new URLSearchParams({level:mine.level,source:mine.source,q:mine.q,since:mine.since,offset:String(mine.offset),limit:'100'});
     try {
       const result=await mine.ctx.req('/system/logs?'+params);
-      if(mine!==current || !mine.host.isConnected)return;
+      if(!live())return;
       mine.data=result;
       renderTable();
-    } catch(error){if(mine===current)mine.host.querySelector('#tp-log-rows').innerHTML='<p class="helper warning">'+esc(error.message)+'</p>';}
+    } catch(error){if(live())section.innerHTML='<p class="helper warning">'+esc(error.message)+'</p>';}
   }
   function renderTable(){
     const s=current;if(!s)return;
@@ -31,29 +34,36 @@
     const host=mine.host;
     const section=host.querySelector('#tp-worker-rows');
     if(!section)return;
+    const generation=++mine.workerGeneration;
+    const live=()=>current===mine&&host.isConnected&&host.querySelector('#tp-worker-rows')===section&&mine.workerGeneration===generation;
     try {
       const report=await mine.ctx.req('/system/workers');
-      if(current!==mine||!host.isConnected)return;
+      if(!live())return;
       const roles=report.roles||{};
       const queue=report.queues||{};
       const queueInfo=Object.entries(queue).filter(([,x])=>x.available).map(([name,x])=>{
-        const label={'feature_jobs':'特征计算','project_import_jobs':'数据导入','project_publication_jobs':'数据发布'}[name]||name;
+        const label={'feature_jobs':'特征计算','project_import_jobs':'数据导入','project_publication_jobs':'数据发布','df_partition_forecasts':'冻结预测','df_cycle_slots':'周期执行记录','model_task_runs':'表格模型训练','df_partition_training':'分区训练','df_partition_jobs':'分区特征','df_standardization_jobs':'标准化','df_feature_studies':'特征实验','df_sequence_jobs':'序列预测'}[name]||name;
         const states=Object.entries(x.counts||{}).map(([state,num])=>`${esc(state)} ${esc(num)}`).join(' · ')||'暂无任务';
         return `<span>${esc(label)}：${states}</span>`;
       }).join('　');
-      section.innerHTML=`<div class="tp-log-meta">部署：${report.deployment==='external'?'独立进程':'内置线程'} · 在线 ${esc(report.online_count)}/${esc(report.required_count)} · 本机 SQLite 租约</div>
+      const resources=report.resources||{},process=resources.process,mem=resources.host_memory,disk=resources.data_volume;
+      const mib=x=>x==null?'未获取':(Number(x)/1048576).toFixed(1)+' MiB';
+      const gib=x=>x==null?'未获取':(Number(x)/1073741824).toFixed(2)+' GiB';
+      const cpu=process?.cpu_percent==null?'等待有效采样':esc(process.cpu_percent)+'%（'+esc(process.cpu_interval_seconds)+'秒）';
+      const resourceInfo=`<p class="tp-log-meta">API进程：CPU ${cpu}（单逻辑核为100%） · RSS ${esc(mib(process?.rss_bytes))} · 线程 ${esc(process?.threads??'未获取')}；主机可用内存 ${esc(gib(mem?.available_bytes))}；数据卷剩余 ${esc(gib(disk?.free_bytes))}。${resources.as_of?'采样：'+esc(resources.as_of):''} 外部Worker资源未计入API进程。</p>`;
+      section.innerHTML=`<div class="tp-log-meta">部署：${report.deployment==='external'?'独立进程':'内置线程'} · 在线 ${esc(report.online_count)}/${esc(report.required_count)} · 本机 SQLite 租约</div>${resourceInfo}
         <div class="tp-log-table-wrap"><table class="data-table tp-log-table"><thead><tr><th>服务</th><th>状态</th><th>已领任务轮次</th><th>异常轮次</th><th>轮次 p95</th></tr></thead><tbody>
         ${Object.entries(roleNames).map(([key,name])=>{const r=roles[key]||{};
           const label=!r.online?'离线':r.status==='memory_paused'?'内存预算暂停':r.status==='busy'?'执行中':'空闲';
           return `<tr><td>${esc(name)}</td><td>${esc(label)}</td><td>${esc(r.claimed_cycles??0)}</td><td>${esc(r.error_cycles??0)}</td><td>${r.p95_ms==null?'—':esc(r.p95_ms)+' ms'}</td></tr>`;
         }).join('')}</tbody></table></div><p class="muted small">${queueInfo||'无队列状态可读取'}。轮次耗时不代表任务完成时间；Worker 离线后，租约过期的任务按各队列规则接管。</p>`;
     } catch(error){
-      if(current===mine&&host.isConnected)section.innerHTML='<p class="helper warning">Worker 状态获取失败：'+esc(error.message)+'</p>';
+      if(live())section.innerHTML='<p class="helper warning">Worker 状态获取失败：'+esc(error.message)+'</p>';
     }
   }
   async function render(ctx){
     const host=ctx.root;
-    current={ctx,host,level:'',source:'',q:'',since:'',offset:0,data:null};
+    current={ctx,host,level:'',source:'',q:'',since:'',offset:0,data:null,logGeneration:0,workerGeneration:0};
     host.innerHTML=`<div class="tp-log-screen"><div class="section-row"><div><h1>系统日志</h1><p class="muted">查看系统请求、后台任务与异常。可按级别、模块及关键字筛选，也可导出当前筛选结果。</p></div><button type="button" class="button" data-log="refresh">刷新</button></div>
     <section class="panel" aria-label="后台 Worker 状态"><h2>后台任务状态</h2><div id="tp-worker-rows" aria-live="polite">正在读取 Worker 心跳…</div></section>
     <div class="panel tp-log-filter"><label>级别<select id="tp-log-level"><option value="">全部</option><option>INFO</option><option>WARNING</option><option>ERROR</option><option>CRITICAL</option></select></label><label>模块<input id="tp-log-source" placeholder="如 feature 或 http"></label><label>关键字<input id="tp-log-q" placeholder="如 failed、timeout"></label><label>开始时间（ISO 8601）<input id="tp-log-since" placeholder="2026-11-16T08:00:00+00:00"></label><button type="button" class="button button-primary" data-log="apply">筛选</button><button type="button" class="button" data-log="download-jsonl">导出 JSONL</button><button type="button" class="button" data-log="download-txt">导出文本</button><button type="button" class="button" data-log="download-zip">下载诊断证据包</button></div>

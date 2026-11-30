@@ -1,0 +1,53 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "reference_job_id": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Reference Job Id",
+      "type": "string"
+    },
+    "reference_manifest_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Reference Manifest Sha256",
+      "type": "string"
+    },
+    "candidate_job_id": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Candidate Job Id",
+      "type": "string"
+    },
+    "candidate_manifest_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Candidate Manifest Sha256",
+      "type": "string"
+    },
+    "evaluation_as_of": {
+      "maxLength": 80,
+      "title": "Evaluation As Of",
+      "type": "string"
+    },
+    "min_matched": {
+      "default": 30,
+      "maximum": 1000000,
+      "minimum": 20,
+      "title": "Min Matched",
+      "type": "integer"
+    },
+    "min_coverage": {
+      "default": 0.8,
+      "exclusiveMinimum": 0,
+      "maximum": 1,
+      "title": "Min Coverage",
+      "type": "number"
+    }
+  },
+  "required": [
+    "reference_job_id",
+    "reference_manifest_sha256",
+    "candidate_job_id",
+    "candidate_manifest_sha256",
+    "evaluation_as_of"
+  ],
+  "title": "ForecastComparisonRequest",
+  "type": "object"
+}

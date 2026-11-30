@@ -1,0 +1,469 @@
+{
+  "$defs": {
+    "FieldRule": {
+      "additionalProperties": false,
+      "properties": {
+        "source_column": {
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "Source Column",
+          "type": "string"
+        },
+        "semantic_type": {
+          "default": "unknown",
+          "enum": [
+            "identifier",
+            "measurement",
+            "category",
+            "time",
+            "status",
+            "event",
+            "label",
+            "currency",
+            "percentage",
+            "text",
+            "boolean",
+            "geospatial",
+            "vector",
+            "unknown"
+          ],
+          "title": "Semantic Type",
+          "type": "string"
+        },
+        "physical_type": {
+          "default": "unknown",
+          "enum": [
+            "boolean",
+            "number",
+            "datetime",
+            "text",
+            "unknown",
+            "integer",
+            "float",
+            "decimal",
+            "string",
+            "date",
+            "duration",
+            "binary",
+            "list",
+            "struct"
+          ],
+          "title": "Physical Type",
+          "type": "string"
+        },
+        "status": {
+          "default": "proposed",
+          "enum": [
+            "proposed",
+            "confirmed",
+            "rejected"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "maxLength": 60,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unit"
+        },
+        "nullable": {
+          "default": true,
+          "title": "Nullable",
+          "type": "boolean"
+        },
+        "availability_role": {
+          "default": "unspecified",
+          "enum": [
+            "unspecified",
+            "static",
+            "observed",
+            "future_known",
+            "postfact"
+          ],
+          "title": "Availability Role",
+          "type": "string"
+        },
+        "available_at_column": {
+          "anyOf": [
+            {
+              "maxLength": 256,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Available At Column"
+        },
+        "enterprise_field_id": {
+          "anyOf": [
+            {
+              "maxLength": 160,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Enterprise Field Id"
+        },
+        "review_note": {
+          "default": "",
+          "maxLength": 300,
+          "title": "Review Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source_column"
+      ],
+      "title": "FieldRule",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "tp-data-1.0",
+      "default": "tp-data-1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "asset_id": {
+      "maxLength": 150,
+      "minLength": 1,
+      "title": "Asset Id",
+      "type": "string"
+    },
+    "version_id": {
+      "maxLength": 150,
+      "minLength": 1,
+      "title": "Version Id",
+      "type": "string"
+    },
+    "shapes": {
+      "items": {
+        "enum": [
+          "table",
+          "entity",
+          "series",
+          "panel",
+          "event",
+          "edge",
+          "hierarchy",
+          "external",
+          "label",
+          "media_ref"
+        ],
+        "type": "string"
+      },
+      "maxItems": 6,
+      "minItems": 1,
+      "title": "Shapes",
+      "type": "array"
+    },
+    "grain": {
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Grain",
+      "type": "string"
+    },
+    "fields": {
+      "items": {
+        "$ref": "#/$defs/FieldRule"
+      },
+      "maxItems": 512,
+      "minItems": 1,
+      "title": "Fields",
+      "type": "array"
+    },
+    "primary_key": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 4,
+      "title": "Primary Key",
+      "type": "array"
+    },
+    "entity_key": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Entity Key"
+    },
+    "entity_namespace": {
+      "anyOf": [
+        {
+          "maxLength": 80,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Entity Namespace"
+    },
+    "edge_source": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Edge Source"
+    },
+    "edge_target": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Edge Target"
+    },
+    "edge_relation": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Edge Relation"
+    },
+    "hierarchy_parent": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Hierarchy Parent"
+    },
+    "hierarchy_child": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Hierarchy Child"
+    },
+    "media_uri": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Media Uri"
+    },
+    "record_mode": {
+      "default": "unknown",
+      "enum": [
+        "unknown",
+        "observed",
+        "actual",
+        "forecast",
+        "planned",
+        "scenario"
+      ],
+      "title": "Record Mode",
+      "type": "string"
+    },
+    "event_time": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Event Time"
+    },
+    "known_at": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Known At"
+    },
+    "consumer_received_at": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Consumer Received At"
+    },
+    "revision_known_at": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Revision Known At"
+    },
+    "issued_at": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Issued At"
+    },
+    "availability_clock": {
+      "default": "source_published",
+      "enum": [
+        "source_published",
+        "consumer_visible"
+      ],
+      "title": "Availability Clock",
+      "type": "string"
+    },
+    "enterprise_contract_sha256": {
+      "anyOf": [
+        {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Enterprise Contract Sha256"
+    },
+    "valid_from": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Valid From"
+    },
+    "valid_to": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Valid To"
+    },
+    "label_mature_at": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Label Mature At"
+    },
+    "time_zone": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Time Zone"
+    },
+    "availability": {
+      "default": "unknown",
+      "enum": [
+        "unknown",
+        "known_time",
+        "reviewed_static"
+      ],
+      "title": "Availability",
+      "type": "string"
+    },
+    "confirmed": {
+      "default": false,
+      "title": "Confirmed",
+      "type": "boolean"
+    },
+    "review_note": {
+      "default": "",
+      "maxLength": 800,
+      "title": "Review Note",
+      "type": "string"
+    }
+  },
+  "required": [
+    "asset_id",
+    "version_id",
+    "shapes",
+    "grain",
+    "fields"
+  ],
+  "title": "AssetSemantic",
+  "type": "object"
+}

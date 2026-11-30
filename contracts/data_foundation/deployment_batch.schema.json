@@ -1,0 +1,281 @@
+{
+  "$defs": {
+    "FutureBinding": {
+      "additionalProperties": false,
+      "properties": {
+        "asset_id": {
+          "maxLength": 150,
+          "minLength": 1,
+          "title": "Asset Id",
+          "type": "string"
+        },
+        "version_id": {
+          "maxLength": 150,
+          "minLength": 1,
+          "title": "Version Id",
+          "type": "string"
+        },
+        "semantic_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Semantic Sha256",
+          "type": "string"
+        },
+        "columns": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 2,
+          "minItems": 1,
+          "title": "Columns",
+          "type": "array"
+        },
+        "scope": {
+          "enum": [
+            "entity",
+            "global"
+          ],
+          "title": "Scope",
+          "type": "string"
+        }
+      },
+      "required": [
+        "asset_id",
+        "version_id",
+        "semantic_sha256",
+        "columns",
+        "scope"
+      ],
+      "title": "FutureBinding",
+      "type": "object"
+    },
+    "PredictFrozen": {
+      "additionalProperties": false,
+      "properties": {
+        "asset_id": {
+          "maxLength": 150,
+          "minLength": 1,
+          "title": "Asset Id",
+          "type": "string"
+        },
+        "version_id": {
+          "maxLength": 150,
+          "minLength": 1,
+          "title": "Version Id",
+          "type": "string"
+        },
+        "request": {
+          "$ref": "#/$defs/SequenceRequest"
+        }
+      },
+      "required": [
+        "asset_id",
+        "version_id",
+        "request"
+      ],
+      "title": "PredictFrozen",
+      "type": "object"
+    },
+    "SequenceRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "semantic_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Semantic Sha256",
+          "type": "string"
+        },
+        "target": {
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "Target",
+          "type": "string"
+        },
+        "entities": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 8,
+          "title": "Entities",
+          "type": "array"
+        },
+        "historical_columns": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 2,
+          "title": "Historical Columns",
+          "type": "array"
+        },
+        "history_start_at": {
+          "maxLength": 80,
+          "minLength": 10,
+          "title": "History Start At",
+          "type": "string"
+        },
+        "origins": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 5,
+          "minItems": 1,
+          "title": "Origins",
+          "type": "array"
+        },
+        "cadence": {
+          "default": "fixed_seconds",
+          "enum": [
+            "fixed_seconds",
+            "month_start",
+            "month_end"
+          ],
+          "title": "Cadence",
+          "type": "string"
+        },
+        "step_seconds": {
+          "anyOf": [
+            {
+              "maximum": 31536000,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Step Seconds"
+        },
+        "decision_delay_seconds": {
+          "default": 0,
+          "maximum": 2678400,
+          "minimum": 0,
+          "title": "Decision Delay Seconds",
+          "type": "integer"
+        },
+        "context_steps": {
+          "default": 12,
+          "maximum": 48,
+          "minimum": 3,
+          "title": "Context Steps",
+          "type": "integer"
+        },
+        "horizons": {
+          "items": {
+            "type": "integer"
+          },
+          "maxItems": 12,
+          "minItems": 1,
+          "title": "Horizons",
+          "type": "array"
+        },
+        "seasonal_period": {
+          "anyOf": [
+            {
+              "maximum": 48,
+              "minimum": 2,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Seasonal Period"
+        },
+        "models": {
+          "items": {
+            "enum": [
+              "last_value",
+              "seasonal_naive",
+              "damped_holt",
+              "multioutput_ridge",
+              "ets_additive",
+              "sarima",
+              "croston_sba"
+            ],
+            "type": "string"
+          },
+          "maxItems": 6,
+          "minItems": 1,
+          "title": "Models",
+          "type": "array"
+        },
+        "spectral_features": {
+          "default": false,
+          "title": "Spectral Features",
+          "type": "boolean"
+        },
+        "future": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FutureBinding"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "mode": {
+          "default": "development_backtest",
+          "enum": [
+            "development_backtest",
+            "future_inference"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "evaluation_as_of": {
+          "anyOf": [
+            {
+              "maxLength": 80,
+              "minLength": 10,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Evaluation As Of"
+        },
+        "confirm_development_only": {
+          "default": false,
+          "title": "Confirm Development Only",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "semantic_sha256",
+        "target",
+        "history_start_at",
+        "origins"
+      ],
+      "title": "SequenceRequest",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "expected_revision": {
+      "maximum": 100,
+      "minimum": 1,
+      "title": "Expected Revision",
+      "type": "integer"
+    },
+    "requests": {
+      "items": {
+        "$ref": "#/$defs/PredictFrozen"
+      },
+      "maxItems": 5,
+      "minItems": 1,
+      "title": "Requests",
+      "type": "array"
+    }
+  },
+  "required": [
+    "expected_revision",
+    "requests"
+  ],
+  "title": "DeploymentBatch",
+  "type": "object"
+}

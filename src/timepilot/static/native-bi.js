@@ -144,18 +144,26 @@
     return result;
   }
   async function industrialAnalyze(spec=industrialSpec()){
+    const request=++chartRequest,version=spec.version_id;
+    const host=document.getElementById('tp-native-perspective');if(!host)return;
+    const lease=claimPerspective(host,request);
     const area=document.getElementById('tp-industrial-result');
     area.innerHTML='<p class="muted">正在从完整源版本生成工业分析时间桶与事件标记…</p>';
     const prefix='/projects/'+U(ctx.projectId)+'/industrial';
     const result=await ctx.req(prefix+'/preview',post(spec));
+    if(!lease.isCurrent()||version!==selectedVersion||!area.isConnected)return;
     const events=result.events||[];
     area.innerHTML=`<div class="tp-native-query-summary"><span>聚合时间桶 ${nice(result.rows.length)}</span><span>事件 ${nice(events.length)}${result.events_truncated?'（有更多事件）':''}</span><span>混合工况桶 ${nice(result.regime_mixed_buckets)}</span><span>耗时 ${H(result.elapsed_ms)}ms</span></div>
       ${result.regime_mixed_buckets?alert('部分时间桶包含多种工况，工况字段仅显示众数。需要工况内分析时请缩小时间桶。'):''}
       <p class="muted small">下方为维护事件的原始时间和标识。原生图表包含 maintenance_marker 事件定位列；可以拖拽到线图中与指标同步查看。</p>
       <div class="tp-industrial-events">${events.length?`<table class="data-table"><thead><tr><th>时间</th><th>维护事件</th><th>工况</th></tr></thead><tbody>${events.slice(0,60).map(e=>`<tr><td>${H(e.time)}</td><td>${H(e.event)}</td><td>${H(e.regime||'—')}</td></tr>`).join('')}</tbody></table>`:'<p class="muted small">该筛选范围没有维护事件或未设置事件字段。</p>'}</div>`;
-    const bytes=await getArrow('/api/v1'+prefix+'/arrow',post(spec),selectedVersion);
-    await displayArrow(bytes,{kind:'industrial',version_id:selectedVersion,industrial_spec:spec});
+    const bytes=await getArrow('/api/v1'+prefix+'/arrow',post(spec),version);
+    if(request!==chartRequest||version!==selectedVersion)return;
+    if(!lease.isCurrent())return;
+    await displayArrow(bytes,{kind:'industrial',version_id:version,industrial_spec:spec},request,lease);
+    if(request!==chartRequest||!mod)return;
     await mod.setPerspectivePreset('line');
+    if(request!==chartRequest)return;
     ctx.toast('已生成工业分析图表，完整源数据未被修改');
   }
 
@@ -176,8 +184,8 @@
     const suggestions=recommendedAnalyses(asset);
     return `<div class="tp-bi-suggestions"><div><b>根据数据结构建议</b><small>字段类型与用户确认的业务角色决定建议；图表调整不改变训练行集。</small></div><div class="tp-bi-suggestion-actions">${suggestions.map(v=>`<button type="button" class="button button-small" data-native="preset" data-preset="${v.id}" title="${H(v.reason)}" ${canDisplay?'':'disabled'}>${H(v.title)}</button>`).join('')}</div></div>`;
   }
-  async function detail(id){
-    current=await ctx.req('/native-bi/assets/'+U(id));
+  async function detail(id,pageCurrent){
+    const data=await ctx.req('/native-bi/assets/'+U(id));if(!pageCurrent())return;current=data;
     latestVersion=current.head_version||'base';selectedVersion=latestVersion;
     const columns=current.columns, has=!!info?.perspective_bundle_ready, live=!!info?.perspective_virtual_server_ready;
     ctx.root.innerHTML=heading(current.name,`${nice(current.row_count)} 行 × ${columns.length} 列 · Parquet 原始快照 + 版本化编辑`,
@@ -219,9 +227,9 @@
     const visualization=document.getElementById('tp-native-perspective');
     if(visualization && has)setPerspectiveState(visualization,'loading');
     else if(visualization)setPerspectiveState(visualization,'error','Perspective 离线资源缺失');
-    await renderHistory();renderDraft();
-    await listViews();
-    if(ctx.projectId)await loadIndustrialForm();
+    await renderHistory();if(!pageCurrent())return;renderDraft();
+    await listViews();if(!pageCurrent())return;
+    if(ctx.projectId)await loadIndustrialForm();if(!pageCurrent())return;
     const selector=document.getElementById('tp-native-version');
     selector.addEventListener('change',async e=>{
       const oldWorkspace=mod?await mod.savePerspectiveState().catch(()=>null):null;
@@ -238,6 +246,7 @@
       if(ctx.projectId)await window.TimePilotBIConversations?.mount(ctx,current,selectedVersion);
     });
     await runQuery({asset_id:current.asset_id,version_id:selectedVersion,limit:50,include_row_ids:true});
+    if(!pageCurrent())return;
     if(!ctx.route.includes('/view/')){
       if(info?.perspective_virtual_server_ready){
         await loadVirtual(selectedVersion);
@@ -249,10 +258,10 @@
         await showBasicFallback(reason);
       }
     }
-    if(ctx.projectId)await window.TimePilotBIConversations?.mount(ctx,current,selectedVersion);
+    if(pageCurrent()&&ctx.projectId)await window.TimePilotBIConversations?.mount(ctx,current,selectedVersion);
   }
-  async function streamDetail(id){
-    const data=await ctx.req('/native-bi/streams/'+U(id));
+  async function streamDetail(id,pageCurrent){
+    const data=await ctx.req('/native-bi/streams/'+U(id));if(!pageCurrent())return;
     current=null;
     ctx.root.innerHTML=heading(data.name,'实时工业时序 · Perspective Python Server · 不覆盖历史 Parquet',
       '<a href="/bi/native" class="button">← 数据工作台</a>')+
@@ -261,16 +270,19 @@
       <div class="tp-native-perspective" id="tp-native-perspective"><p class="muted">正在连接实时引擎…</p></div></div>
       <div class="panel"><h2>发送一条测试事件</h2><p>仅供手动验收实时推送。此操作不会修改原始 Parquet 或训练数据。</p>
       <form id="tp-native-stream-append" class="form"><div class="grid grid-3"><div class="field"><label>设备/序列</label><input name="series_id" value="equipment-A" required></div><div class="field"><label>监测数值</label><input name="value" type="number" step="any" value="1.5" required></div><div class="field"><label>状态</label><input name="status" value="ok"></div></div><button class="button button-primary" type="submit">发送实时事件</button></form><p id="tp-stream-status" class="muted"></p></div>`;
-    await releaseWidget();
+    await releaseWidget();if(!pageCurrent())return;
+    const request=chartRequest;
     const panel=document.getElementById('tp-native-perspective');
     setPerspectiveState(panel,'loading');
     try{
-      const module=await ensurePerspectiveModule();
+      const lease=claimPerspective(panel,request);
+      const module=await ensurePerspectiveModule(request,lease);
       const url=(location.protocol==='https:'?'wss:':'ws:')+'//'+location.host+
         '/api/v1/native-bi/streams/'+U(id)+'/ws';
       await module.mountPerspectiveRemote(panel,url,{tableName:data.table_name});
+      if(!lease.isCurrent())return;
       setPerspectiveState(panel,'ready');
-    }catch(err){setPerspectiveState(panel,'error',err.message);panel.innerHTML=alert('实时组件连接失败：'+err.message)}
+    }catch(err){if(request!==chartRequest||!panel.isConnected||err?.name==='StaleWorkspaceError')return;setPerspectiveState(panel,'error',err.message);panel.innerHTML=alert('实时组件连接失败：'+err.message)}
   }
   async function listViews(){
     const root=document.getElementById('tp-native-saved');if(!root||!current)return;
@@ -285,13 +297,16 @@
   }
   async function releaseWidget(){
     chartRequest++;
-    if(mod){try{mod.setPerspectiveChangeListener?.(null);await mod.disposePerspective()}catch{}}
-    mod=null;visualSource=null;agentWorkspace=null;snapshotSaveTask=null;lastSnapshotToken=null;
+    const previous=mod;mod=null;visualSource=null;agentWorkspace=null;snapshotSaveTask=null;lastSnapshotToken=null;
+    if(previous){try{await previous.disposePerspective()}catch{}}
   }
-  async function ensurePerspectiveModule(){
+  function claimPerspective(host,request){return window.TimePilotPerspectiveLoader.claim(host,()=>request===chartRequest);}
+  async function ensurePerspectiveModule(request,lease){
     if(!window.TimePilotPerspectiveLoader?.load)throw new Error('统一 Perspective 加载器未就绪，请刷新页面。');
     // Always check the current digest, even when mod remains cached.
-    mod=await window.TimePilotPerspectiveLoader.load();
+    const loaded=await lease.load();
+    if(request!==chartRequest||!lease.isCurrent()){const error=new Error('原生 BI 请求已更新');error.name='StaleWorkspaceError';throw error;}
+    mod=loaded;
     const missing=PERSPECTIVE_API.filter(name=>typeof mod[name]!=='function');
     if(missing.length)throw new Error('Perspective 浏览器构建接口不完整：'+missing.join(', '));
     return mod;
@@ -370,37 +385,31 @@
     const request=++chartRequest;
     const slot=document.getElementById('tp-native-perspective');if(!slot)return;
     try{
-      const module=await ensurePerspectiveModule();
-      if(request!==chartRequest)return;
-      // Retire old virtual-server views before removing their DOM host.
-      // Removing the viewer first lets its deferred callbacks target a closed view.
-      await module.disposePerspective();
-      if(request!==chartRequest)return;
-      slot.innerHTML='<p class="muted">正在连接 DuckDB 完整数据分析…</p>';
+      const lease=claimPerspective(slot,request);
+      const module=await ensurePerspectiveModule(request,lease);
+      if(!lease.isCurrent())return;
       setPerspectiveState(slot,'loading');
       await module.mountPerspectiveRemote(slot,websocketUrl(version),{
-        onCell: cell => { if(checkLatest() && version===latestVersion) selectNativeCell(cell); }
+        onCell: cell => { if(lease.isCurrent()&&checkLatest() && version===latestVersion) selectNativeCell(cell); }
       });
-      if(request!==chartRequest){await module.disposePerspective();return;}
+      if(!lease.isCurrent())return;
       markVisualSource({kind:'virtual',asset_id:current.asset_id,version_id:version});
       setPerspectiveState(slot,'ready');
-    }catch(err){await showBasicFallback('原生分析连接失败：'+(err?.message||String(err||'未知连接错误')));}
+    }catch(err){if(request!==chartRequest||!slot.isConnected||err?.name==='StaleWorkspaceError')return;await showBasicFallback('原生分析连接失败：'+(err?.message||String(err||'未知连接错误')));}
   }
-  async function displayArrow(bytes,source){
-    const request=++chartRequest;
+  async function displayArrow(bytes,source,request=++chartRequest,lease=null){
+    if(request!==chartRequest)return;
     const slot=document.getElementById('tp-native-perspective');if(!slot)return;
     try{
-      const module=await ensurePerspectiveModule();
-      if(request!==chartRequest)return;
-      await module.disposePerspective();
-      if(request!==chartRequest)return;
-      slot.innerHTML='<p class="muted">正在加载原生分析组件…</p>';
+      lease=lease||claimPerspective(slot,request);
+      const module=await ensurePerspectiveModule(request,lease);
+      if(!lease.isCurrent())return;
       setPerspectiveState(slot,'loading');
       await module.mountPerspective(slot,bytes);
-      if(request!==chartRequest){await module.disposePerspective();return;}
+      if(!lease.isCurrent())return;
       markVisualSource(source);
       setPerspectiveState(slot,'ready');
-    }catch(err){setPerspectiveState(slot,'error',err.message);slot.innerHTML=alert('Perspective 原生可视化加载失败：'+err.message);throw err;}
+    }catch(err){if(request!==chartRequest||!slot.isConnected||err?.name==='StaleWorkspaceError')return;setPerspectiveState(slot,'error',err.message);slot.innerHTML=alert('Perspective 原生可视化加载失败：'+err.message);throw err;}
   }
   async function getArrow(url,opts,expectedVersion){
     const response=await fetch(url,opts);
@@ -411,16 +420,25 @@
     return response.arrayBuffer();
   }
   async function loadSample(version=selectedVersion,requestedLimit=10000){
+    const request=++chartRequest;
+    const host=document.getElementById('tp-native-perspective');if(!host)return;
+    const lease=claimPerspective(host,request);
     const limit=Math.max(1,Math.min(10000,Number(requestedLimit)||10000));
     const url='/api/v1/native-bi/assets/'+U(current.asset_id)+'/sample.arrow?limit='+limit+'&version_id='+U(version);
-    await displayArrow(await getArrow(url,undefined,version),{kind:'sample',version_id:version,limit});
+    let bytes;try{bytes=await getArrow(url,undefined,version);}catch(error){if(request!==chartRequest)return;throw error;}
+    if(request!==chartRequest)return;
+    if(lease.isCurrent())await displayArrow(bytes,{kind:'sample',version_id:version,limit},request,lease);
   }
   async function loadServerQuery(spec=lastQuery){
     if(!spec)throw new Error('请先执行服务端查询');
+    const request=++chartRequest;
+    const host=document.getElementById('tp-native-perspective');if(!host)return;
+    const lease=claimPerspective(host,request);
     const query={...spec,asset_id:current.asset_id,version_id:spec.version_id||selectedVersion,
       limit:Math.min(1000,Math.max(1,spec.limit||1000)),offset:spec.offset||0};
-    await displayArrow(await getArrow('/api/v1/native-bi/query.arrow',post(query),query.version_id),
-      {kind:'query',version_id:query.version_id,query});
+    let bytes;try{bytes=await getArrow('/api/v1/native-bi/query.arrow',post(query),query.version_id);}catch(error){if(request!==chartRequest)return;throw error;}
+    if(request!==chartRequest)return;
+    if(lease.isCurrent())await displayArrow(bytes,{kind:'query',version_id:query.version_id,query},request,lease);
   }
   function specFrom(form){
     const f=Object.fromEntries(new FormData(form));const spec={asset_id:current.asset_id,version_id:selectedVersion,limit:Math.min(1000,Number(f.limit||50)),offset:Number(f.offset||0),include_row_ids:!f.group};
@@ -429,29 +447,30 @@
     return spec;
   }
   async function render(passed){
+    const pageCurrent=window.TimePilotPerspectiveLoader.capturePage();
     window.TimePilotBIConversations?.reset();
     window.TimePilotBIWorkspaceLayout?.mode(!!passed.projectId && passed.route?.includes('/bi/native/'));
     ctx=passed;ctx.activeViewId=null;current=null;editor=[];preview=null;lastResult=null;lastQuery=null;selectedVersion='base';latestVersion='base';
-    await releaseWidget();
+    await releaseWidget();if(!pageCurrent())return;
     ctx.root.innerHTML='<div class="panel"><p class="muted">正在连接数据分析引擎…</p></div>';
     try{
       const parts=ctx.route.split('/').filter(Boolean);
       if(ctx.projectId){
         const scoped=await Promise.all([ctx.req('/native-bi/capabilities'),ctx.req('/projects/'+U(ctx.projectId)+'/native-assets')]);
-        info=scoped[0];assets=scoped[1].map(v=>v.asset||{asset_id:v.native_asset_id,columns:[],row_count:0});legacy=[];streams=[];
+        if(!pageCurrent())return;info=scoped[0];assets=scoped[1].map(v=>v.asset||{asset_id:v.native_asset_id,columns:[],row_count:0});legacy=[];streams=[];
       }else{
-        [info,assets,legacy,streams]=await Promise.all([ctx.req('/native-bi/capabilities'),ctx.req('/native-bi/assets'),ctx.req('/bi/tables'),ctx.req('/native-bi/streams')]);
+        const reply=await Promise.all([ctx.req('/native-bi/capabilities'),ctx.req('/native-bi/assets'),ctx.req('/bi/tables'),ctx.req('/native-bi/streams')]);if(!pageCurrent())return;[info,assets,legacy,streams]=reply;
       }
       if(location.pathname!==ctx.route && !(ctx.projectId && location.pathname==='/projects/'+U(ctx.projectId)+ctx.route))return;
       if(parts[2]==='stream' && parts[3]){
-        await streamDetail(parts[3]);
+        await streamDetail(parts[3],pageCurrent);
       }else if(parts.length>=3){
-        await detail(parts[2]);
+        await detail(parts[2],pageCurrent);if(!pageCurrent())return;
         if(parts.length===5 && parts[3]==='view'){
           try{await openSavedView(parts[4])}catch(e){ctx.toast('恢复保存视图失败：'+e.message)}
         }
       }else await home();
-    }catch(e){ctx.root.innerHTML=heading('原生 BI','加载失败')+alert(e.message)}
+    }catch(e){if(!pageCurrent())return;ctx.root.innerHTML=heading('原生 BI','加载失败')+alert(e.message)}
   }
   async function openSavedView(viewId){
     const saved=await ctx.req('/native-bi/views/'+U(viewId));

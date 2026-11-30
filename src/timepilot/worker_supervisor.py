@@ -270,14 +270,15 @@ class WorkerSupervisor:
 
 def queue_summary(projects) -> dict:
     """Bounded aggregate state only; never read project rows, file paths or payloads."""
-    tables = ('feature_jobs', 'project_import_jobs', 'project_publication_jobs')
+    tables = {name: 'status' for name in ('feature_jobs', 'project_import_jobs', 'project_publication_jobs', 'df_standardization_jobs', 'df_feature_studies', 'df_sequence_jobs', 'df_partition_jobs', 'df_partition_training', 'df_partition_forecasts', 'df_cycle_slots')}
+    tables['model_task_runs'] = 'state'
     result = {}
     with projects._db() as db:
-        for table in tables:
+        for table, state_column in tables.items():
             exists = db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone()
             if not exists:
                 result[table] = {'available': False, 'counts': {}}
                 continue
-            rows = db.execute(f'SELECT status,COUNT(*) AS n FROM {table} GROUP BY status').fetchall()
+            rows = db.execute(f'SELECT {state_column} AS status,COUNT(*) AS n FROM {table} GROUP BY {state_column}').fetchall()
             result[table] = {'available': True, 'counts': {str(r['status']): int(r['n']) for r in rows}}
     return result

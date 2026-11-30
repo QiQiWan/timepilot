@@ -49,6 +49,11 @@ def restore(root: Path = ROOT, *, repair_changed: bool = False,
         dest = root / name
         if not isinstance(entry, dict) or not source.is_file() or source.is_symlink():
             raise ValueError('Missing recovery entry/source: ' + name)
+        # Never follow a symlinked parent into another checkout or user folder.
+        for parent_name in (Path(name).parts[:i] for i in range(1, len(Path(name).parts))):
+            ancestor = root.joinpath(*parent_name)
+            if ancestor.is_symlink() or (ancestor.exists() and not ancestor.is_dir()):
+                raise ValueError('Unsafe parent directory: ' + str(ancestor))
         contents = source.read_bytes()
         if _sha(contents) != entry.get('sha256') or len(contents) != entry.get('bytes'):
             raise ValueError('Signed recovery copy differs from release manifest: ' + name)

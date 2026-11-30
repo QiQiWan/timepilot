@@ -1,0 +1,117 @@
+{
+  "$defs": {
+    "StandardizationPlan": {
+      "additionalProperties": false,
+      "properties": {
+        "asset_id": {
+          "maxLength": 150,
+          "minLength": 1,
+          "title": "Asset Id",
+          "type": "string"
+        },
+        "version_id": {
+          "maxLength": 150,
+          "minLength": 1,
+          "title": "Version Id",
+          "type": "string"
+        },
+        "contract": {
+          "additionalProperties": true,
+          "title": "Contract",
+          "type": "object"
+        },
+        "column_map": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "maxProperties": 256,
+          "title": "Column Map",
+          "type": "object"
+        },
+        "source_units": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "maxProperties": 256,
+          "title": "Source Units",
+          "type": "object"
+        },
+        "source_tax_basis": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "maxProperties": 256,
+          "title": "Source Tax Basis",
+          "type": "object"
+        },
+        "entity_key_hint": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Entity Key Hint"
+        },
+        "inference_target": {
+          "anyOf": [
+            {
+              "maxLength": 256,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Inference Target"
+        },
+        "review_note": {
+          "maxLength": 800,
+          "minLength": 4,
+          "title": "Review Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "asset_id",
+        "version_id",
+        "contract",
+        "review_note"
+      ],
+      "title": "StandardizationPlan",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "plan": {
+      "$ref": "#/$defs/StandardizationPlan"
+    },
+    "preview_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Preview Sha256",
+      "type": "string"
+    },
+    "confirm": {
+      "default": false,
+      "title": "Confirm",
+      "type": "boolean"
+    },
+    "accept_warnings": {
+      "default": false,
+      "title": "Accept Warnings",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "plan",
+    "preview_sha256"
+  ],
+  "title": "StandardizationPublish",
+  "type": "object"
+}

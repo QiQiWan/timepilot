@@ -205,6 +205,10 @@ class ModelingWorkbench:
             ''')
 
     def _source(self, pid: str, aid: str, version: str = 'base') -> dict:
+        # A signed multi-source TaskView can enter existing supervised runners
+        # directly, without re-uploading or manufacturing a BI/Parquet identity.
+        if aid.startswith('dfv_') and getattr(self,'data_foundation',None) is not None:
+            return self.data_foundation.view_model_source(pid,aid,version)
         try:
             link = self.catalog.require_generic(pid, aid)
         except KeyError:
@@ -221,6 +225,8 @@ class ModelingWorkbench:
                 or lineage.get('version_id') != link['version_id']
                 or lineage.get('data_sha256') != meta['data_sha256']):
             raise ModelingError('BI 和标准数据资产的来源不一致；已阻止生成模型')
+        if lineage.get('standardization_run_id'):
+            raise ModelingError('标准化资产须通过已签名的预测任务数据视图（TaskView）建模，避免绕过字段级时间约束')
         if not self.native.verify(aid).get('valid'):
             raise ModelingError('BI 数据快照完整性校验失败')
         self.native._version(aid, version)

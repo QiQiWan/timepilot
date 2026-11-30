@@ -48,6 +48,24 @@ def test_tabular_asset_is_model_fold_pinned_and_fails_closed_on_corruption(tmp_p
     assert len(samples['items'])==7
     assert all(x['model']=='forest' and int(x['fold'])==1 for x in samples['items'])
     assert samples['next_offset']==7
+    from types import SimpleNamespace
+    from timepilot.data_foundation.service import DataFoundationService
+    from timepilot.data_foundation.model_assets import ModelAssets
+    catalog.home=catalog.root=tmp_path
+    foundation=DataFoundationService(catalog,model)
+    common=ModelAssets(foundation,SimpleNamespace(tasks=tasks),unified_runs=unified).rows(catalog.a,'tabular',tid,limit=7,variant='forest',fold=1)
+    assert common['evidence_sha256']==asset['manifest_sha256'] and common['next_offset']==7
+    assert common['items'][0]['source_row_sha256']==samples['items'][0]['source_row_sha256']
+    assert common['items'][0]['prediction']==float(samples['items'][0]['prediction'])
+    from timepilot.data_foundation.result_workbench import ResultSelection, directory, options, page, report
+    reg=ModelAssets(foundation,SimpleNamespace(tasks=tasks),unified_runs=unified)
+    assert any(x['reference']==tid for x in directory(reg,catalog.a)['items'])
+    choice=options(reg,catalog.a,'tabular',tid,done['run_id'])['choices'][0]
+    sel=ResultSelection(kind='tabular',reference=tid,variant='forest',fold=1,expected_evidence_sha256=choice['evidence_sha256'])
+    result=page(reg,catalog.a,sel,0,7)
+    assert result['items'][0]['prediction']==float(samples['items'][0]['prediction'])
+    assert report(reg,catalog.a,sel)['groups']==result['groups']
+
     assert all(len(x['source_row_sha256'])==64 for x in samples['items'])
     assert unified.summary(catalog.a,tid)['prediction_asset']['asset_id']==asset['asset_id']
     with pytest.raises(KeyError):unified.prediction_rows(catalog.b,tid,limit=2)

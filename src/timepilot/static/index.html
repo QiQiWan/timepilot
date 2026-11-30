@@ -5,38 +5,39 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="color-scheme" content="light" />
   <link rel="icon" href="data:," />
-  <title>时骁 TimePilot · 工业时序自主建模</title>
-  <link rel="stylesheet" href="/assets/styles.css?v=0.40.6" />
-  <link rel="stylesheet" href="/assets/experience.css?v=0.40.6" />
-  <link rel="stylesheet" href="/assets/bi-settings.css?v=0.40.6" />
-  <link rel="stylesheet" href="/assets/bi-grid.css?v=0.40.6" />
-  <link rel="stylesheet" href="/assets/bi-conversation.css?v=0.40.6" />
-  <link rel="stylesheet" href="/assets/feature-lab-ui.css?v=0.40.6" />
-  <link rel="stylesheet" href="/assets/feature-lab2.css?v=0.40.6" />
-  <link rel="stylesheet" href="/assets/data-analysis-ui.css?v=0.40.6" />
-  <link rel="stylesheet" href="/assets/data-dashboard-v0372.css?v=0.40.6" />
-  <link rel="stylesheet" href="/assets/analysis-workspace.css?v=0.40.6" />
-  <link rel="stylesheet" href="/assets/analysis-delivery-ui.css?v=0.40.6" />
-  <link rel="stylesheet" href="/assets/analysis-insights.css?v=0.40.6" />
-  <link rel="stylesheet" href="/assets/native-bi.css?v=0.40.6" />
-  <link rel="stylesheet" href="/assets/bi-workspace-layout.css?v=0.40.6" />
-  <link rel="stylesheet" href="/assets/bi-help.css?v=0.40.6" />
-  <link rel="stylesheet" href="/assets/bi-dialogs.css?v=0.40.6" />
-  <link rel="stylesheet" href="/assets/bi-assistant-fab.css?v=0.40.6" />
-  <link rel="stylesheet" href="/assets/bi-plan-card.css?v=0.40.6" />
-  <link rel="stylesheet" href="/assets/smart-import-ui.css?v=0.40.6" />
-  <link rel="stylesheet" href="/assets/smart-workbench-ui.css?v=0.40.6" />
-  <link rel="stylesheet" href="/assets/project-ui.css?v=0.40.6" />
-  <link rel="stylesheet" href="/assets/system-logs-ui.css?v=0.40.6" />
-  <link rel="stylesheet" href="/assets/project-bi-ui.css?v=0.40.6" />
-  <link rel="stylesheet" href="/assets/modeling-ui.css?v=0.40.6" />
+  <title>时骁 TimePilot · 通用预测建模</title>
+  <link rel="stylesheet" href="/assets/styles.css?v=0.42.40" />
+  <link rel="stylesheet" href="/assets/experience.css?v=0.42.40" />
+  <link rel="stylesheet" href="/assets/bi-settings.css?v=0.42.40" />
+  <link rel="stylesheet" href="/assets/bi-grid.css?v=0.42.40" />
+  <link rel="stylesheet" href="/assets/bi-conversation.css?v=0.42.40" />
+  <link rel="stylesheet" href="/assets/feature-lab-ui.css?v=0.42.40" />
+  <link rel="stylesheet" href="/assets/feature-lab2.css?v=0.42.40" />
+  <link rel="stylesheet" href="/assets/data-analysis-ui.css?v=0.42.40" />
+  <link rel="stylesheet" href="/assets/data-dashboard-v0372.css?v=0.42.40" />
+  <link rel="stylesheet" href="/assets/analysis-workspace.css?v=0.42.40" />
+  <link rel="stylesheet" href="/assets/analysis-delivery-ui.css?v=0.42.40" />
+  <link rel="stylesheet" href="/assets/analysis-insights.css?v=0.42.40" />
+  <link rel="stylesheet" href="/assets/native-bi.css?v=0.42.40" />
+  <link rel="stylesheet" href="/assets/bi-workspace-layout.css?v=0.42.40" />
+  <link rel="stylesheet" href="/assets/bi-help.css?v=0.42.40" />
+  <link rel="stylesheet" href="/assets/bi-dialogs.css?v=0.42.40" />
+  <link rel="stylesheet" href="/assets/bi-assistant-fab.css?v=0.42.40" />
+  <link rel="stylesheet" href="/assets/bi-plan-card.css?v=0.42.40" />
+  <link rel="stylesheet" href="/assets/smart-import-ui.css?v=0.42.40" />
+  <link rel="stylesheet" href="/assets/smart-workbench-ui.css?v=0.42.40" />
+  <link rel="stylesheet" href="/assets/project-ui.css?v=0.42.40" />
+  <link rel="stylesheet" href="/assets/system-logs-ui.css?v=0.42.40" />
+  <link rel="stylesheet" href="/assets/project-bi-ui.css?v=0.42.40" />
+  <link rel="stylesheet" href="/assets/modeling-ui.css?v=0.42.40" />
+  <link rel="stylesheet" href="/assets/data-foundation-ui.css?v=0.42.40" />
 </head>
 <body>
   <div class="shell">
     <aside class="sidebar" id="sidebar">
       <a class="brand" href="/projects" aria-label="TimePilot 项目">
         <span class="brand-symbol"><svg viewBox="0 0 24 24" fill="none"><path d="M3 15.5l5-7 4.7 5 4.2-8 4.1 6.5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
-        <span><b>时骁 <em>TimePilot</em></b><small>工业时序 AI 自主建模</small></span>
+        <span><b>时骁 <em>TimePilot</em></b><small>通用数据与预测建模</small></span>
       </a>
       <div class="nav-label">工作空间</div>
       <nav aria-label="主导航">
@@ -48,7 +49,7 @@
       </nav>
       <div class="sidebar-bottom">
         <div class="sidebar-status"><span class="pulse"></span><span>研发模式</span></div>
-        <small>TimePilot v0.40.6</small>
+        <small>TimePilot v0.42.40</small>
         <p>企业模式下将自动显示账户身份、项目角色和退出入口。</p>
       </div>
     </aside>
@@ -64,41 +65,47 @@
   <noscript><p class="no-script">TimePilot 工作台需要启用 JavaScript。请检查浏览器设置。</p></noscript>
   <div id="floating-task" class="floating-task is-hidden" role="status" aria-live="polite"></div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script src="/assets/security-client.js?v=0.40.6"></script>
-  <script src="/assets/bi-workspace-layout.js?v=0.40.6" defer></script>
-  <script src="/assets/bi-help.js?v=0.40.6" defer></script>
-  <script src="/assets/bi-dialogs.js?v=0.40.6" defer></script>
-  <script src="/assets/bi-assistant-fab.js?v=0.40.6" defer></script>
-  <script src="/assets/bi-plan-card.js?v=0.40.6" defer></script>
-  <script src="/assets/correlation-heatmap.js?v=0.40.6" defer></script>
-  <script src="/assets/bi-conversation.js?v=0.40.6" defer></script>
-  <script src="/assets/perspective-loader.js?v=0.40.6" defer></script>
-  <script src="/assets/native-bi.js?v=0.40.6" defer></script>
-  <script src="/assets/settings-ui.js?v=0.40.6" defer></script>
-  <script src="/assets/agent-ui.js?v=0.40.6" defer></script>
-  <script src="/assets/research-ui.js?v=0.40.6" defer></script>
-  <script src="/assets/project-bi-ui.js?v=0.40.6" defer></script>
-  <script src="/assets/asset-catalog-ui.js?v=0.40.6" defer></script>
-  <script src="/assets/data-dashboard-v0372.js?v=0.40.6" defer></script>
-  <script src="/assets/data-analysis-ui.js?v=0.40.6" defer></script>
-  <script src="/assets/analysis-insights-ui.js?v=0.40.6" defer></script>
-  <script src="/assets/analysis-delivery-ui.js?v=0.40.6" defer></script>
-  <script src="/assets/analysis-workspace.js?v=0.40.6" defer></script>
-  <script src="/assets/project-ui.js?v=0.40.6" defer></script>
-  <script src="/assets/modeling-ui.js?v=0.40.6" defer></script>
-  <script src="/assets/feature-lab-ui.js?v=0.40.6" defer></script>
-  <script src="/assets/feature-profile-ui.js?v=0.40.6" defer></script>
-  <script src="/assets/feature-operator-help.js?v=0.40.6" defer></script>
-  <script src="/assets/feature-builder-ui.js?v=0.40.6" defer></script>
-  <script src="/assets/feature-evaluation-ui.js?v=0.40.6" defer></script>
-  <script src="/assets/feature-advanced-ui.js?v=0.40.6" defer></script>
-  <script src="/assets/feature-catalog-ui.js?v=0.40.6" defer></script>
-  <script src="/assets/feature-perspective-bridge.js?v=0.40.6" defer></script>
-  <script src="/assets/feature-auto-ui.js?v=0.40.6" defer></script>
-  <script src="/assets/feature-workbench-ui.js?v=0.40.6" defer></script>
-  <script src="/assets/feature-integrated-bi-ui.js?v=0.40.6" defer></script>
-  <script src="/assets/feature-shell.js?v=0.40.6" defer></script>
-  <script src="/assets/system-logs-ui.js?v=0.40.6" defer></script>
-  <script src="/assets/app.js?v=0.40.6" defer></script>
+  <script src="/assets/security-client.js?v=0.42.40"></script>
+  <script src="/assets/bi-workspace-layout.js?v=0.42.40" defer></script>
+  <script src="/assets/bi-help.js?v=0.42.40" defer></script>
+  <script src="/assets/bi-dialogs.js?v=0.42.40" defer></script>
+  <script src="/assets/bi-assistant-fab.js?v=0.42.40" defer></script>
+  <script src="/assets/bi-plan-card.js?v=0.42.40" defer></script>
+  <script src="/assets/correlation-heatmap.js?v=0.42.40" defer></script>
+  <script src="/assets/bi-conversation.js?v=0.42.40" defer></script>
+  <script src="/assets/perspective-loader.js?v=0.42.40" defer></script>
+  <script src="/assets/native-bi.js?v=0.42.40" defer></script>
+  <script src="/assets/settings-ui.js?v=0.42.40" defer></script>
+  <script src="/assets/agent-ui.js?v=0.42.40" defer></script>
+  <script src="/assets/research-ui.js?v=0.42.40" defer></script>
+  <script src="/assets/project-bi-ui.js?v=0.42.40" defer></script>
+  <script src="/assets/asset-catalog-ui.js?v=0.42.40" defer></script>
+  <script src="/assets/data-dashboard-v0372.js?v=0.42.40" defer></script>
+  <script src="/assets/data-analysis-ui.js?v=0.42.40" defer></script>
+  <script src="/assets/analysis-insights-ui.js?v=0.42.40" defer></script>
+  <script src="/assets/analysis-delivery-ui.js?v=0.42.40" defer></script>
+  <script src="/assets/analysis-workspace.js?v=0.42.40" defer></script>
+  <script src="/assets/distribution-profile-ui.js?v=0.42.40" defer></script>
+  <script src="/assets/statistical-analysis-ui.js?v=0.42.40" defer></script>
+  <script src="/assets/temporal-analysis-ui.js?v=0.42.40" defer></script>
+  <script src="/assets/sequence-forecast-ui.js?v=0.42.40" defer></script>
+  <script src="/assets/result-workbench-ui.js?v=0.42.40" defer></script>
+  <script src="/assets/project-ui.js?v=0.42.40" defer></script>
+  <script src="/assets/data-foundation-ui.js?v=0.42.40" defer></script>
+  <script src="/assets/modeling-ui.js?v=0.42.40" defer></script>
+  <script src="/assets/feature-lab-ui.js?v=0.42.40" defer></script>
+  <script src="/assets/feature-profile-ui.js?v=0.42.40" defer></script>
+  <script src="/assets/feature-operator-help.js?v=0.42.40" defer></script>
+  <script src="/assets/feature-builder-ui.js?v=0.42.40" defer></script>
+  <script src="/assets/feature-evaluation-ui.js?v=0.42.40" defer></script>
+  <script src="/assets/feature-advanced-ui.js?v=0.42.40" defer></script>
+  <script src="/assets/feature-catalog-ui.js?v=0.42.40" defer></script>
+  <script src="/assets/feature-perspective-bridge.js?v=0.42.40" defer></script>
+  <script src="/assets/feature-auto-ui.js?v=0.42.40" defer></script>
+  <script src="/assets/feature-workbench-ui.js?v=0.42.40" defer></script>
+  <script src="/assets/feature-integrated-bi-ui.js?v=0.42.40" defer></script>
+  <script src="/assets/feature-shell.js?v=0.42.40" defer></script>
+  <script src="/assets/system-logs-ui.js?v=0.42.40" defer></script>
+  <script src="/assets/app.js?v=0.42.40" defer></script>
 </body>
 </html>

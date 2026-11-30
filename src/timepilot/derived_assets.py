@@ -366,6 +366,10 @@ class DerivedAssetService:
         if not row:raise KeyError('该资产不是已审核发布的派生数据')
         doc=self._record(pid,row['derivation_id'])
         self._verify(pid,doc)
+        from timepilot.data_foundation.standard_lineage import standardization_ancestry
+        for source in doc['source']:
+            if standardization_ancestry(self.projects,self.native,pid,source['asset_id']):
+                raise DerivedAssetError('标准化数据的 BI 派生物仅用于分析；其预测时间合同未经重新核验，请从原标准资产生成签名 TaskView')
         path=self.home/str(UUID(pid))/doc['derivation_id']/'data.csv'
         if not path.is_file() or sha256_file(path)!=doc['data_sha256']:
             raise DerivedAssetError('派生训练 CSV 已损坏或被修改')

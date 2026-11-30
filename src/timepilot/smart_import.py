@@ -95,6 +95,14 @@ class TransformRecipe(BaseModel):
     # Explicit, reviewable column-to-role mapping. All selected sheets must
     # contain these columns; the agent verifies this before execution.
     field_mapping: dict[str, str] = Field(default_factory=dict)
+    canonical_entity_identity: bool = False
+
+    def audit_payload(self):
+        # Default false preserves byte-compatible legacy recipe receipts.
+        return self.model_dump(mode="json",exclude={"canonical_entity_identity"} if not self.canonical_entity_identity else None)
+
+    def audit_json(self):
+        return self.model_dump_json(exclude={"canonical_entity_identity"} if not self.canonical_entity_identity else None)
 
     @model_validator(mode='after')
     def check_field_mapping(self):
@@ -104,6 +112,8 @@ class TransformRecipe(BaseModel):
         if (not set(self.field_mapping).issubset(permitted) or
             any(not isinstance(v,str) or not v.strip() or len(v)>120 for v in self.field_mapping.values())):
             raise ValueError('字段映射只能使用已授权业务角色和有效列名')
+        if self.canonical_entity_identity and ('series_id' not in self.field_mapping or self.include_aggregate_rows):
+            raise ValueError('Canonical entity identity requires an explicit reviewed series code and excludes aggregate rows')
         return self
 
 
@@ -864,14 +874,20 @@ class SmartImportService:
         if isinstance(explicit_series,str):explicit_series=explicit_series.strip()
         if 'series_id' in override and (explicit_series is None or explicit_series == ''):
             raise SmartImportError(f"{candidate['logical_file']} 第 {row_num or '?'} 行实体标识为空，不能合并到匿名序列")
-        entity_components=[scope,*[_json_cell(v) for v in dims.values()]]
-        if explicit_series is not None: entity_components.append(_json_cell(explicit_series))
+        if recipe.canonical_entity_identity:
+            entity_components=['canonical-code-v1',scope,_json_cell(explicit_series)]
+        else:
+            entity_components=[scope,*[_json_cell(v) for v in dims.values()]]
+            if explicit_series is not None: entity_components.append(_json_cell(explicit_series))
         # Unknown anonymous entities from unrelated sources must not be linked.
         if explicit_series is None and not any(dims.values()):
             entity_components.append(source_name)
         entity_id=hashlib.sha256(json.dumps(entity_components, ensure_ascii=False).encode()).hexdigest()[:20]
-        identity=[source_name,scope,*[_json_cell(v) for v in dims.values()]]
-        if explicit_series is not None: identity.append(_json_cell(explicit_series))
+        if recipe.canonical_entity_identity:
+            identity=[source_name,*entity_components]
+        else:
+            identity=[source_name,scope,*[_json_cell(v) for v in dims.values()]]
+            if explicit_series is not None: identity.append(_json_cell(explicit_series))
         series_id=hashlib.sha256(json.dumps(identity, ensure_ascii=False).encode()).hexdigest()[:20]
         publication_field=_publication_field(cols,override)
         published,publication_flag=_publication_value(values.get(publication_field) if publication_field else None,
@@ -955,7 +971,7 @@ class SmartImportService:
             if recipe.metric_column and recipe.metric_column not in candidate['columns']:
                 raise SmartImportError('指定的目标数值列在所选工作表中不存在')
             _guard_entity_mapping(candidate,recipe)
-        signature=hashlib.sha256((source['source_sha256']+'|'+recipe.model_dump_json(exclude_none=False)+
+        signature=hashlib.sha256((source['source_sha256']+'|'+recipe.audit_json()+
                                   '|smart-import-0.9.0').encode()).hexdigest()
         version=signature[:24]
         outdir=folder/'versions'/version
@@ -1068,8 +1084,8 @@ class SmartImportService:
                 os.replace(temp,output)
                 meta={'import_id':import_id,'version_id':version,'name':recipe.name,
                       'source_sha256':source['source_sha256'],
-                      'recipe':recipe.model_dump(mode='json'),
-                      'recipe_sha256':hashlib.sha256(recipe.model_dump_json().encode()).hexdigest(),
+                      'recipe':recipe.audit_payload(),
+                      'recipe_sha256':hashlib.sha256(recipe.audit_json().encode()).hexdigest(),
                       'file':'normalized.csv','sha256':_hash_file(output),
                       'bytes':output.stat().st_size,'counts':dict(counts),
                       'series_count':len(series),'statistical_scopes':dict(scopes),

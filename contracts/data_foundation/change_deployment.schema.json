@@ -1,0 +1,41 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "expected_revision": {
+      "maximum": 100,
+      "minimum": 0,
+      "title": "Expected Revision",
+      "type": "integer"
+    },
+    "model_id": {
+      "anyOf": [
+        {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Model Id"
+    },
+    "confirm_internal_pilot": {
+      "default": false,
+      "title": "Confirm Internal Pilot",
+      "type": "boolean"
+    },
+    "note": {
+      "maxLength": 500,
+      "minLength": 5,
+      "title": "Note",
+      "type": "string"
+    }
+  },
+  "required": [
+    "expected_revision",
+    "note"
+  ],
+  "title": "ChangeDeployment",
+  "type": "object"
+}

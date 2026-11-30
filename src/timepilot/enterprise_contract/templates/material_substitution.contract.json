@@ -1,0 +1,194 @@
+{
+  "schema_version": "scdc-1.2",
+  "contract_id": "sc.engineering.material_substitution",
+  "contract_version": "1.0.0",
+  "status": "draft",
+  "name": "material substitution",
+  "description": "供应链engineering领域的替代物料的有效映射关系，作为待业务确认的标准数据模板",
+  "domain": "engineering",
+  "record_kind": "relation",
+  "grain": "替代物料的有效映射关系",
+  "shapes": [
+    "edge"
+  ],
+  "producer": {
+    "source_system": "ERP",
+    "source_object": "material_substitution",
+    "team": "业务数据责任团队（待确定）",
+    "business_owner": "业务部门（待审批）",
+    "data_steward": "数据管理员（待指定）",
+    "technical_owner": "系统负责人（待指定）"
+  },
+  "fields": [
+    {
+      "field_id": "source_record_id",
+      "name": "source_record_id",
+      "type": "string",
+      "semantic_type": "identifier",
+      "description": "不可变来源行标识",
+      "nullable": false,
+      "availability_role": "static"
+    },
+    {
+      "field_id": "source_system",
+      "name": "source_system",
+      "type": "string",
+      "semantic_type": "identifier",
+      "description": "来源业务系统",
+      "nullable": false,
+      "availability_role": "static"
+    },
+    {
+      "field_id": "src_id",
+      "name": "src_id",
+      "type": "string",
+      "semantic_type": "identifier",
+      "description": "src_id 所代表的业务实体唯一标识，按企业命名空间解释",
+      "nullable": true,
+      "availability_role": "static"
+    },
+    {
+      "field_id": "dst_id",
+      "name": "dst_id",
+      "type": "string",
+      "semantic_type": "identifier",
+      "description": "dst_id 所代表的业务实体唯一标识，按企业命名空间解释",
+      "nullable": true,
+      "availability_role": "static"
+    },
+    {
+      "field_id": "valid_from",
+      "name": "valid_from",
+      "type": "timestamp",
+      "semantic_type": "time",
+      "description": "实体或关系的开始生效时间",
+      "nullable": true,
+      "availability_role": "static"
+    },
+    {
+      "field_id": "valid_to",
+      "name": "valid_to",
+      "type": "timestamp",
+      "semantic_type": "time",
+      "description": "实体或关系的失效时间（左闭右开）",
+      "nullable": true,
+      "availability_role": "static"
+    },
+    {
+      "field_id": "published_at",
+      "name": "published_at",
+      "type": "timestamp",
+      "semantic_type": "time",
+      "description": "上游首次可供消费的正式发布时间",
+      "nullable": false,
+      "availability_role": "published"
+    },
+    {
+      "field_id": "ingested_at",
+      "name": "ingested_at",
+      "type": "timestamp",
+      "semantic_type": "time",
+      "description": "数据接入当前消费系统的时间",
+      "nullable": false,
+      "availability_role": "published"
+    }
+  ],
+  "keys": {
+    "primary_key": [
+      "source_system",
+      "source_record_id"
+    ],
+    "entity_namespace": "ERP.material_substitution",
+    "foreign_keys": []
+  },
+  "temporal": {
+    "timezone": "Asia/Shanghai",
+    "known_at_field": "published_at",
+    "ingested_at_field": "ingested_at",
+    "availability_policy": "known_time_required",
+    "availability_clock": "consumer_visible",
+    "valid_from_field": "valid_from",
+    "valid_to_field": "valid_to"
+  },
+  "delivery": {
+    "mode": "append",
+    "format": "csv",
+    "expected_interval_minutes": 1440,
+    "max_latency_minutes": 2880
+  },
+  "quality_rules": [
+    {
+      "rule_id": "source_key_exists",
+      "type": "not_null",
+      "fields": [
+        "source_system",
+        "source_record_id"
+      ],
+      "severity": "block"
+    },
+    {
+      "rule_id": "time_publication_complete",
+      "type": "not_null",
+      "fields": [
+        "published_at",
+        "ingested_at"
+      ],
+      "severity": "block"
+    }
+  ],
+  "security": {
+    "classification": "internal",
+    "permitted_roles": [
+      "approved_business_user",
+      "approved_analytics_service"
+    ],
+    "contains_personal_data": false,
+    "contains_supplier_sensitive": false,
+    "retention_policy_id": "PENDING_RETENTION_POLICY"
+  },
+  "lineage": {
+    "upstream_contracts": []
+  },
+  "compatibility": {
+    "reader_policy": "backward"
+  },
+  "governance": {
+    "change_ticket": "TEMPLATE_REQUIRES_BUSINESS_REVIEW",
+    "approval_policy": "business_and_technical",
+    "approval_status": "unsubmitted",
+    "approvals": []
+  },
+  "business_context": {
+    "subdomain": "material_substitution",
+    "business_process": "engineering",
+    "object_type": "material_substitution",
+    "source_grain": "替代物料的有效映射关系",
+    "change_semantics": "append",
+    "entity_types": [
+      "src_id",
+      "dst_id"
+    ],
+    "system_of_record": "ERP"
+  },
+  "usage_policy": {
+    "allowed_purposes": [
+      "analytics",
+      "reporting",
+      "forecasting",
+      "optimization"
+    ],
+    "prohibited_fields": [],
+    "label_policy": "not_a_label",
+    "predictive_availability": "verified_consumer_clock",
+    "require_human_review": true,
+    "access_scope": "approved_roles",
+    "sensitive_export": "reviewed_only"
+  },
+  "standard_refs": {
+    "semantic_dictionary": "sc-semantic-1.2",
+    "unit_dictionary": "sc-units-1.2",
+    "code_dictionary": "sc-codes-1.2",
+    "metric_dictionary": "sc-metrics-1.2",
+    "odcs_alignment": "ODCS-3.2.0"
+  }
+}

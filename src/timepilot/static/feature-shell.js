@@ -309,16 +309,19 @@
             let proof=null;
             if(autoSid){
               proof=await api('/analysis/sessions/'+u(autoSid)+'/delivery');
+              if(thisGeneration!==renderGeneration)return;
               if(!proof.artifact||proof.artifact.artifact_id!==autoBi||
                  proof.feature_set?.set_id!==setId||proof.source.asset_id!==s.asset||
                  proof.source.version_id!==(s.version||'base'))
                  throw Error('BI 请求与当前分析的正式产物不一致');
             }
+            if(thisGeneration!==renderGeneration)return;
             s.activeSet=found;s.viewerOpen=true;s.runResult={artifact:{artifact_id:autoBi}};
             show();
             if(!window.TimePilotFeaturePerspective?.mount)throw Error('Perspective 组件未加载');
             await window.TimePilotFeaturePerspective.mount({pid:s.pid,aid:s.asset,
               vid:s.version||'base',artifact:autoBi,setId,sha:s.contract.source_sha256,api});
+            if(thisGeneration!==renderGeneration)return;
             if(autoSid&&proof){
               const claim=await window.TimePilotFeaturePerspective.captureReceipt();
               const latest=await api('/analysis/sessions/'+u(autoSid));

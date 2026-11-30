@@ -6,6 +6,7 @@ The old working bundle remains available if npm or Vite fails.
 from __future__ import annotations
 
 import json
+import hashlib
 import os
 import shutil
 import subprocess
@@ -46,41 +47,50 @@ def main() -> int:
         except (OSError, ValueError, subprocess.TimeoutExpired):
             return False
 
-    if not lock.is_file():
-        print('ERROR: Native Perspective build requires committed package-lock.json; no runtime dependency resolution is permitted.',file=sys.stderr)
+    from npm_lock_health import lock_issues
+    problems = lock_issues(FRONTEND)
+    if problems:
+        print('ERROR: Native Perspective build requires a valid package-lock.json: '+ '; '.join(problems[:4]),file=sys.stderr)
+        return 2
+    lock_digest = hashlib.sha256(lock.read_bytes()).hexdigest()
+    # Matching top-level versions is insufficient: stale transitive packages
+    # could produce a bundle that claims the wrong lock digest. Every NEW
+    # build must run a real clean npm ci. Existing verified bundles are reused
+    # by setup_native_bi, not rebuilt.
+    if os.environ.get('TIMEPILOT_SKIP_NPM_INSTALL') == '1':
+        print('ERROR: New build requires clean npm ci; reuse a verified bundle or permit offline cache installation.',file=sys.stderr)
+        return 2
+    offline = os.environ.get('TIMEPILOT_OFFLINE','').strip().lower() in ('1','true','yes')
+    command = npm_argv('ci', '--no-audit', '--no-fund', *(['--offline'] if offline else []))
+    print('Installing/verifying pinned Perspective frontend packages...', flush=True)
+    try:
+        completed = subprocess.run(command, cwd=FRONTEND, check=False, timeout=600,
+                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                   text=True)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        print(f'ERROR: npm dependency install failed: {exc}.', file=sys.stderr)
+        return 2
+    output = completed.stdout or ''
+    if output:
+        print(output[-12000:], flush=True)
+    if completed.returncode:
+        # Separate a broken lock from DNS, permissions and network errors.
+        # setup_native_bi will regenerate only for this *specific* case.
+        if ('EUSAGE' in output and ('from lock file' in output or
+                                    'can only install packages when' in output)):
+            print('[BI LOCK INVALID] npm ci rejected the current lock; '
+                  'use the isolated clean-lock bootstrap.', file=sys.stderr)
+            return 3
+        print('ERROR: npm dependency install failed (exit=' +
+              str(completed.returncode) + ').', file=sys.stderr)
+        return 2
+    if not lock.is_file() or hashlib.sha256(lock.read_bytes()).hexdigest() != lock_digest:
+        print('ERROR: npm lock changed during clean install; build not published.',file=sys.stderr)
         return 2
     if not node_modules_current():
-        if os.environ.get('TIMEPILOT_SKIP_NPM_INSTALL') == '1':
-            print('ERROR: Frontend node_modules missing or mismatched, npm install disabled.',
-                  file=sys.stderr)
-            return 2
-        command = npm_argv('ci', '--no-audit', '--no-fund')
-        print('Installing/verifying pinned Perspective frontend packages...', flush=True)
-        try:
-            completed = subprocess.run(command, cwd=FRONTEND, check=False, timeout=600,
-                                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                       text=True)
-        except (OSError, subprocess.TimeoutExpired) as exc:
-            print(f'ERROR: npm dependency install failed: {exc}.', file=sys.stderr)
-            return 2
-        output = completed.stdout or ''
-        if output:
-            print(output[-12000:], flush=True)
-        if completed.returncode:
-            # Separate a broken lock from DNS, permissions and network errors.
-            # setup_native_bi will regenerate only for this *specific* case.
-            if ('EUSAGE' in output and ('from lock file' in output or
-                                        'can only install packages when' in output)):
-                print('[BI LOCK INVALID] npm ci rejected the current lock; '
-                      'use the isolated clean-lock bootstrap.', file=sys.stderr)
-                return 3
-            print('ERROR: npm dependency install failed (exit=' +
-                  str(completed.returncode) + ').', file=sys.stderr)
-            return 2
-        if not node_modules_current():
-            print('ERROR: npm completed but top-level installed versions still mismatch package.json.',
-                  file=sys.stderr)
-            return 2
+        print('ERROR: npm completed but top-level installed versions still mismatch package.json.',
+              file=sys.stderr)
+        return 2
 
     staging = Path(tempfile.mkdtemp(prefix='.native-bi-staging-', dir=ROOT))
     backup = OUTPUT.parent / '.native-bi-previous'
@@ -90,6 +100,8 @@ def main() -> int:
         env['TIMEPILOT_NATIVE_BI_OUTDIR'] = str(staging)
         subprocess.run(npm_argv('run', 'build'), cwd=FRONTEND, env=env, check=True)
         sys.path.insert(0, str(ROOT / 'src'))
+        if not lock.is_file() or hashlib.sha256(lock.read_bytes()).hexdigest() != lock_digest:
+            raise RuntimeError('npm lock changed during build')
         from timepilot.native_bi_bundle import generate_manifest, bundle_status, frontend_source_hash
         result = generate_manifest(staging, frontend_sha256=frontend_source_hash(FRONTEND))
         status = bundle_status(staging)

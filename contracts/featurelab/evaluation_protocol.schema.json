@@ -154,7 +154,11 @@
           "default": "univariate",
           "enum": [
             "univariate",
-            "quality_only"
+            "quality_only",
+            "spearman",
+            "mutual_information",
+            "f_score",
+            "chi_square_binary"
           ],
           "title": "Rank Method",
           "type": "string"

@@ -13,6 +13,7 @@ import {ROOT_TABLE, rebindWorkspaceBase} from './workspace-state.mjs';
 import {gridConfig, presetConfig, loadNamedClient, analyticalChartConfig} from './viewer-contract.mjs';
 import {openHostedTable} from './hosted-table.mjs';
 import {releasePerspectiveResources} from './session-lifecycle.mjs';
+import {createWorkspaceLifecycle,boundedResource} from './workspace-lifecycle.mjs';
 import {compileAgentViewerState,ensureSameTable,mergeAgentPanelConfig} from './workspace-bridge.mjs';
 import {observeViewer} from './viewer-events.mjs';
 import {createSeriesPreserver} from './series-preservation.mjs';
@@ -20,7 +21,7 @@ import {withTrace, newTrace, explainConnectionFailure} from './connection-diagno
 import {predictionIdFromCell} from './prediction-selection.mjs';
 
 let initialized, worker, viewer, table, socket, localTable = false, resizeObserver;
-let releaseChain = Promise.resolve(); // old WS teardown must finish before the next mount opens
+const lifecycle=createWorkspaceLifecycle(releaseWorkspace);
 let changeListener=null,stopObserving=null,seriesKeeper=null;
 
 // A WebSocket that never answers open_table(), or WASM that never initializes,
@@ -49,7 +50,8 @@ async function initialize() {
   }
 }
 
-async function attachViewer(container, client, tableRef, onCell = null) {
+async function attachViewer(container, client, tableRef, check, onCell = null) {
+  check();
   container.replaceChildren();
   const elem = document.createElement('perspective-viewer');
   elem.setAttribute('theme', 'Pro Light');
@@ -67,15 +69,18 @@ async function attachViewer(container, client, tableRef, onCell = null) {
   // Perspective v5: load the hosting Client, then choose a named Table via restore().
   // A Table-only load may render in compatibility mode but has no stable workspace
   // root, and restore({plugin}) without a table can leave the workspace blank.
-  const bound=await loadNamedClient(elem, client, tableRef, bounded);
+  const step=async(promise,label,ms)=>{const value=await bounded(promise,label,ms);check();return value;};
+  const bound=await loadNamedClient(elem, client, tableRef, step);
+  check();
   seriesKeeper=createSeriesPreserver(elem,bound.schema,{onNotice:message=>{
     const status=document.getElementById('tp-bi-shell-status');if(status)status.textContent=message;
   }});
-  await seriesKeeper.initialize();
+  await step(seriesKeeper.initialize(),'初始化工作区系列',8000);
   if (onCell) elem.addEventListener('perspective-click', async (event) => {
     const detail = event.detail || {};
     try {
       const workspace = await elem.saveWorkspace();
+      if(viewer!==elem)return;
       const panel = workspace.panels?.[detail.panel] || Object.values(workspace.panels || {})[0];
       const rowId=predictionIdFromCell(detail,panel);
       if (rowId === null) return;
@@ -85,66 +90,65 @@ async function attachViewer(container, client, tableRef, onCell = null) {
       onCell({row_id:rowId,column:col || null,value:col ? row[col] : null});
     } catch { /* a chart or derived aggregation is not an editable cell */ }
   });
-  return viewer;
+  return elem;
 }
 
-export async function mountPerspective(container, arrowBuffer) {
-  await disposePerspective();
-  await initialize();
-  if (!worker) worker = await bounded(perspective.worker(), 'Perspective 本地 Worker', 12000);
-  // Stable root name is essential for saveWorkspace()/restoreWorkspace().
-  table = await bounded(worker.table(new Uint8Array(arrowBuffer), {name: ROOT_TABLE}),
-    'Arrow 数据表创建', 12000);
-  localTable = true;
-  return bounded(attachViewer(container, worker, table), 'Perspective 工作区就绪', 15000);
+async function openLocal(container,arrowBuffer,check){
+  await initialize();check();
+  if(!worker)worker=await bounded(perspective.worker(),'Perspective 本地 Worker',12000);
+  check();
+  table=await boundedResource(worker.table(new Uint8Array(arrowBuffer),{name:ROOT_TABLE}),bounded,
+    'Arrow 数据表创建',12000,t=>t.delete());
+  localTable=true;check();
+  return attachViewer(container,worker,table,check);
 }
-
-export async function mountPerspectiveRemote(container, url, options = {}) {
-  await disposePerspective();
-  await initialize();
-  // One trace ID maps Chrome's generic websocket error to the real server
-  // rejection stage without exposing project data through the diagnostics API.
-  const trace=newTrace();
-  const tracedUrl=withTrace(url,trace);
-  try {
-    socket = await bounded(perspective.websocket(tracedUrl), 'Perspective WebSocket 握手', 10000);
-  } catch (error) {
-    throw await explainConnectionFailure(trace,'WebSocket 握手',error);
-  }
-  try {
-    // Perspective's DuckDB Virtual Server advertises catalog-qualified table IDs;
-    // the local streaming Server keeps unqualified names. Discover the real ID
-    // rather than guessing "memory." or changing the immutable snapshot.
-    const opened = await openHostedTable(socket, options.tableName || ROOT_TABLE, bounded);
-    table = opened.table;
-    localTable = false;
-    return await bounded(attachViewer(container, socket, table, options.onCell),
-      '远程 Perspective 工作区就绪', 15000);
-  } catch (error) {
-    await disposePerspective(); // Also release sockets on viewer.restore() failures.
-    throw await explainConnectionFailure(trace,'远程表发现或 Viewer 渲染',error);
-  }
+function ownedCheck(container,options,check){
+  return ()=>{check();options.ownerCheck?.();if(container.isConnected===false){const e=new Error('Perspective 容器已移除');e.name='StaleWorkspaceError';throw e;}};
+}
+export function mountPerspective(container,arrowBuffer,options={}){
+  const before=ownedCheck(container,options,()=>{});before();
+  return lifecycle.replace(async check=>{const guard=ownedCheck(container,options,check);guard();return openLocal(container,arrowBuffer,guard);});
+}
+async function openRemote(container,url,options,check){
+  await initialize();check();
+  const trace=newTrace(),tracedUrl=withTrace(url,trace);
+  try{
+    socket=await boundedResource(perspective.websocket(tracedUrl),bounded,
+      'Perspective WebSocket 握手',10000,s=>s.close());check();
+  }catch(error){if(error.name==='StaleWorkspaceError')throw error;throw await explainConnectionFailure(trace,'WebSocket 握手',error);}
+  try{
+    const opened=await openHostedTable(socket,options.tableName||ROOT_TABLE,bounded);
+    table=opened.table;localTable=false;check();
+    return await attachViewer(container,socket,table,check,options.onCell);
+  }catch(error){if(error.name==='StaleWorkspaceError')throw error;throw await explainConnectionFailure(trace,'远程表发现或 Viewer 渲染',error);}
+}
+export function mountPerspectiveRemote(container,url,options={}){
+  const before=ownedCheck(container,options,()=>{});before();
+  return lifecycle.replace(async check=>{const guard=ownedCheck(container,options,check);guard();return openRemote(container,url,options,guard);});
 }
 
 /** Mount source and an immutable feature result as two panels of ONE Viewer.
  * Both tables are hosted by the same server-side DuckDB Virtual Server.
  */
-export async function mountFeatureComparison(container, url, previousWorkspace = null) {
-  await mountPerspectiveRemote(container,url);
+export async function mountFeatureComparison(container, url, previousWorkspace = null, options={}) {
+  ownedCheck(container,options,()=>{})();
+  const result=await lifecycle.replace(async generationCheck=>{
+  const check=ownedCheck(container,options,generationCheck);check();
+  await openRemote(container,url,{},check);check();
   if (previousWorkspace) {
-    try { await restorePerspectiveState(previousWorkspace); }
+    try { await restorePerspectiveStateImpl(previousWorkspace);check(); }
     catch (error) {
       // An incompatible saved token must not replace the live immutable data.
-      console.warn('旧图表配置无法在当前特征结果中恢复：',error);
+      check();console.warn('旧图表配置无法在当前特征结果中恢复：',error);
     }
   }
   try {
-    const output=await openHostedTable(socket,'timepilot_feature_artifact',bounded);
-    const resultName=await output.table.get_name();
-    const schema=await output.table.schema();
+    check();const output=await openHostedTable(socket,'timepilot_feature_artifact',bounded);check();
+    const resultName=await bounded(output.table.get_name(),'特征表名称',8000);check();
+    const schema=await bounded(output.table.schema(),'特征表字段',10000);check();
     const config=gridConfig(schema,resultName);
     await bounded(viewer.restore(config,{panel:'tp-feature-result'}),'显示特征结果面板',12000);
-    const sourceName=await table.get_name();
+    check();const sourceName=await bounded(table.get_name(),'来源表名称',8000);check();
     const actual=await bounded(viewer.saveWorkspace(),'核对双表绑定',7000);
     const boundTables=Object.values(actual.panels||{}).map(panel=>panel.table).filter(Boolean);
     if(!boundTables.includes(sourceName)||!boundTables.includes(resultName)||
@@ -154,15 +158,16 @@ export async function mountFeatureComparison(container, url, previousWorkspace =
       feature_fields:Object.keys(schema).filter(name=>name!=='__tp_rowid'),
       panel_count:boundTables.length};
   } catch(error) {
-    // Keep the original source Viewer available on any derived-panel failure.
-    throw new Error('原始数据已加载，附加特征面板失败：'+error.message);
-  }
+    // Keep the source viewer only while this generation still owns it.
+    check();return {error:'原始数据已加载，附加特征面板失败：'+error.message};
+  }});
+  if(result.error){const error=new Error(result.error);error.name='PartialWorkspaceError';error.sourceRetained=true;throw error;}return result;
 }
 
 /** Keep the original chart/view while displaying the traced prediction row.
  * Does not modify the signed dataset or any existing user's chart filter.
  */
-export async function focusPredictionRow(rowId) {
+async function focusPredictionRowImpl(rowId) {
   if (!viewer || !table || !Number.isSafeInteger(rowId) || rowId<0 || rowId>=1000000) return false;
   const schema=await bounded(table.schema(),'Prediction schema',8000);
   if (!Object.prototype.hasOwnProperty.call(schema,'prediction_row_id')) return false;
@@ -174,12 +179,12 @@ export async function focusPredictionRow(rowId) {
   return true;
 }
 
-export async function getActiveTableName() {
+async function getActiveTableNameImpl() {
   if (!table) throw new Error('Perspective 数据表尚未加载');
-  return await table.get_name();
+  return bounded(table.get_name(),'读取当前数据表名称',8000);
 }
 
-export async function setPerspectivePreset(preset) {
+async function setPerspectivePresetImpl(preset) {
   if (!viewer || !table) throw new Error('请先加载数据');
   const schema = await bounded(table.schema(), 'Perspective 字段读取', 10000);
   const name = await bounded(table.get_name(), 'Perspective 数据表名称', 8000);
@@ -206,7 +211,7 @@ export async function setPerspectivePreset(preset) {
 }
 
 /** Apply server-validated chart panels to the currently mounted Arrow table. */
-export async function configurePerspectiveDashboard(panels) {
+async function configurePerspectiveDashboardImpl(panels) {
   if (!viewer || !table) throw new Error('Perspective 数据尚未加载');
   if (!Array.isArray(panels) || !panels.length || panels.length > 8) {
     throw new Error('一个工作区需要 1–8 个有效图表');
@@ -224,7 +229,7 @@ export async function configurePerspectiveDashboard(panels) {
 /** Apply an Agent presentation patch to the LIVE, fully bound source table.
  * No Arrow preview request, viewer.delete(), websocket close or table remount.
  */
-export async function applyAgentWorkspaceState(state, options={}) {
+async function applyAgentWorkspaceStateImpl(state, options={}) {
   if (!viewer || !table || localTable) {
     throw new Error('请先加载完整的 Perspective 远端数据版本；有限样本不可替代全量分析');
   }
@@ -258,12 +263,12 @@ export async function applyAgentWorkspaceState(state, options={}) {
 }
 
 /** Genuine runtime plugin discovery, not optimistic hard-coded features. */
-export async function inspectPerspectiveCapabilities() {
+async function inspectPerspectiveCapabilitiesImpl() {
   if(!viewer || !table)throw new Error('Perspective 尚未就绪');
-  const plugins=typeof viewer.getAllPlugins==='function'?await viewer.getAllPlugins():[];
-  const schema=await table.schema();
+  const plugins=typeof viewer.getAllPlugins==='function'?await bounded(viewer.getAllPlugins(),'读取原生图表插件',8000):[];
+  const schema=await bounded(table.schema(),'读取数据字段',8000);
   return {viewer_version:'5.6.1',schema,plugins,
-    remote_full_data:!localTable,active_table:await table.get_name()};
+    remote_full_data:!localTable,active_table:await getActiveTableNameImpl()};
 }
 
 export function setPerspectiveChangeListener(listener){
@@ -273,28 +278,28 @@ export function setPerspectiveChangeListener(listener){
   if(viewer && changeListener)stopObserving=observeViewer(viewer,changeListener);
 }
 
-export async function getPerspectiveSelectedSeries(){
+async function getPerspectiveSelectedSeriesImpl(){
   if(!viewer||!table)return {fields:[],all:[]};
   const token=await bounded(viewer.saveWorkspace(),'读取当前图表字段',6000);
   const panel=token.panels?.[token.active]||Object.values(token.panels||{})[0]||{};
-  const schema=await table.schema();
+  const schema=await bounded(table.schema(),'读取当前表字段',8000);
   const all=Object.keys(schema).filter(x=>x!=='__tp_rowid');
   return {fields:(panel.columns||[]).filter(x=>all.includes(x)),all,plugin:panel.plugin||'Datagrid'};
 }
 
-export async function savePerspectiveState() {
+async function savePerspectiveStateImpl() {
   if (!viewer) throw new Error('尚未打开 Perspective 工作区');
   return bounded(viewer.saveWorkspace(), '保存 Perspective 工作区', 6000);
 }
 
-export async function restorePerspectiveState(workspace, previousRootName = ROOT_TABLE) {
+async function restorePerspectiveStateImpl(workspace, previousRootName = ROOT_TABLE) {
   if (!viewer || !table) throw new Error('尚未打开 Perspective 工作区');
-  const actual = await getActiveTableName();
+  const actual = await getActiveTableNameImpl();
   return bounded(viewer.restoreWorkspace(rebindWorkspaceBase(workspace, previousRootName, actual)),
     '恢复 Perspective 工作区', 12000);
 }
 
-export async function disposePerspective() {
+async function releaseWorkspace() {
   // Retire references immediately: an in-flight UI action must never reuse a
   // session that is about to be closed. Remote WebSocket is closed FIRST, so
   // viewer.delete() cannot send late schema requests to a deleted Rust view.
@@ -306,9 +311,17 @@ export async function disposePerspective() {
   table = null;
   socket = null;
   localTable = false;
-  // Two routes can dispose concurrently while navigation is in flight.
-  // Serialize transport teardown so a new mount awaits the previous socket
-  // close instead of filling TIMEPILOT_BI_WS_MAX with orphaned sessions.
-  releaseChain = releaseChain.catch(() => {}).then(() => releasePerspectiveResources(previous, bounded));
-  await releaseChain;
+  await releasePerspectiveResources(previous,bounded);
 }
+
+// All public workspace actions share the same ownership queue.
+export async function focusPredictionRow(rowId){return lifecycle.use(()=>focusPredictionRowImpl(rowId));}
+export function getActiveTableName(...args){return lifecycle.use(()=>getActiveTableNameImpl(...args));}
+export function setPerspectivePreset(...args){return lifecycle.use(()=>setPerspectivePresetImpl(...args));}
+export function configurePerspectiveDashboard(...args){return lifecycle.use(()=>configurePerspectiveDashboardImpl(...args));}
+export function applyAgentWorkspaceState(...args){return lifecycle.use(()=>applyAgentWorkspaceStateImpl(...args));}
+export function inspectPerspectiveCapabilities(...args){return lifecycle.use(()=>inspectPerspectiveCapabilitiesImpl(...args));}
+export function getPerspectiveSelectedSeries(...args){return lifecycle.ready()?lifecycle.use(()=>getPerspectiveSelectedSeriesImpl(...args)):Promise.resolve({fields:[],all:[]});}
+export function savePerspectiveState(...args){return lifecycle.use(()=>savePerspectiveStateImpl(...args));}
+export function restorePerspectiveState(...args){return lifecycle.use(()=>restorePerspectiveStateImpl(...args));}
+export function disposePerspective(){return lifecycle.clear();}

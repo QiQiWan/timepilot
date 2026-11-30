@@ -32,5 +32,58 @@
     }
     return mod;
   }
-  window.TimePilotPerspectiveLoader=Object.freeze({load,getState:()=>({digest,loaded:!!loading,cssDigest})});
+  // Reserve at user intent time, before network/Arrow awaits. Only the scoped
+  // owner may mount, mutate or retire the shared native workspace.
+  let desired=null,active=null,pageEpoch=0;
+  const route=()=>typeof location==='undefined'?'':location.pathname+location.search;
+  function capturePage(){const epoch=pageEpoch,path=route();return ()=>pageEpoch===epoch&&route()===path;}
+  const stale=()=>{const e=new Error('Perspective 页面或请求已失效');e.name='StaleWorkspaceError';return e;};
+  function claim(host,valid=()=>true){
+    if(!host||host.isConnected===false||!valid())throw stale();
+    const page=capturePage(),token={host,raw:null};desired=token;
+    const current=()=>desired===token&&host.isConnected!==false&&page()&&valid();
+    const check=()=>{if(!current())throw stale();};
+    const releaseOwned=async()=>{
+      if(active!==token)return;
+      active=null;
+      token.raw?.setPerspectiveChangeListener?.(null);
+      await token.raw?.disposePerspective();
+    };
+    const dispose=async()=>{if(desired===token)desired=null;await releaseOwned();};
+    token.dispose=dispose;
+    const canClearHost=()=>!(active&&active!==token&&active.host===host)&&!(desired&&desired!==token&&desired.host===host);
+    const scopedLoad=async()=>{
+      check();let raw;try{raw=await load();}catch(error){check();throw error;}check();token.raw=raw;
+      const scoped={};
+      for(const name of Object.keys(raw)){
+        if(typeof raw[name]!=='function')continue;
+        const invoke=(...args)=>{check();if(active!==token)throw stale();return raw[name](...args);};
+        scoped[name]=name==='setPerspectiveChangeListener'?invoke:async(...args)=>invoke(...args);
+      }
+      async function mount(name,container,args){
+        check();if(container!==host)throw stale();
+        active=token;raw.setPerspectiveChangeListener?.(null);
+        try{const result=await raw[name](host,...args);check();return result;}
+        catch(error){if(active===token&&!(error?.sourceRetained===true&&current())){try{await releaseOwned();}catch{} }check();throw error;}
+      }
+      scoped.mountPerspective=(container,bytes)=>mount('mountPerspective',container,[bytes,{ownerCheck:check}]);
+      scoped.mountPerspectiveRemote=(container,url,options={})=>mount('mountPerspectiveRemote',container,[url,{...options,ownerCheck:check}]);
+      scoped.mountFeatureComparison=(container,url,workspace)=>mount('mountFeatureComparison',container,[url,workspace,{ownerCheck:check}]);
+      scoped.disposePerspective=dispose;
+      scoped.isCurrent=current;scoped.canClearHost=canClearHost;
+      return Object.freeze(scoped);
+    };
+    return Object.freeze({load:scopedLoad,dispose,isCurrent:current,canClearHost});
+  }
+  async function retireAll(){
+    pageEpoch++;desired=null;const old=active;active=null;
+    if(old){old.raw?.setPerspectiveChangeListener?.(null);await old.raw?.disposePerspective();}
+  }
+  // Modal replacement and other DOM-only transitions do not necessarily call
+  // the router. Retire a disconnected owner without touching a newer lease.
+  if(typeof MutationObserver!=='undefined'&&document.documentElement){
+    new MutationObserver(()=>{const owner=active;if(owner&&owner.host.isConnected===false)void owner.dispose().catch(()=>{});})
+      .observe(document.documentElement,{childList:true,subtree:true});
+  }
+  window.TimePilotPerspectiveLoader=Object.freeze({load,claim,retireAll,capturePage,getState:()=>({digest,loaded:!!loading,cssDigest})});
 })();

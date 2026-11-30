@@ -1,0 +1,39 @@
+{
+  "schema_version": "sccode-1.1",
+  "status": "draft",
+  "code_sets": [
+    {
+      "id": "unit_code_v1",
+      "status": "proposed",
+      "values": [
+        "kg",
+        "g",
+        "t",
+        "piece",
+        "box"
+      ]
+    },
+    {
+      "id": "quote_status_v1",
+      "status": "proposed",
+      "values": [
+        "draft",
+        "submitted",
+        "approved",
+        "expired",
+        "cancelled"
+      ]
+    },
+    {
+      "id": "po_status_v1",
+      "status": "proposed",
+      "values": [
+        "created",
+        "released",
+        "changed",
+        "closed",
+        "cancelled"
+      ]
+    }
+  ]
+}

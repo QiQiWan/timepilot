@@ -1,0 +1,216 @@
+{
+  "schema_version": "scdict-1.0",
+  "status": "draft",
+  "fields": [
+    {
+      "element_id": "sc.fields.source_system",
+      "code": "source_system",
+      "business_name_zh": "来源系统",
+      "definition": "生成该业务记录的权威业务应用系统",
+      "recommended_type": "string",
+      "unit_rule": null,
+      "domain": "master_data",
+      "status": "proposed"
+    },
+    {
+      "element_id": "sc.fields.source_record_id",
+      "code": "source_record_id",
+      "business_name_zh": "来源记录 ID",
+      "definition": "在指定来源系统内部唯一的原始业务记录标识",
+      "recommended_type": "string",
+      "unit_rule": null,
+      "domain": "master_data",
+      "status": "proposed"
+    },
+    {
+      "element_id": "sc.fields.source_revision",
+      "code": "source_revision",
+      "business_name_zh": "来源修订号",
+      "definition": "数据在源系统内部的修订或变更序号，结合原始业务记录标识去重",
+      "recommended_type": "string",
+      "unit_rule": null,
+      "domain": "master_data",
+      "status": "proposed"
+    },
+    {
+      "element_id": "sc.fields.material_id",
+      "code": "material_id",
+      "business_name_zh": "物料编码",
+      "definition": "经来源系统命名空间限定的物料业务标识；企业主数据映射单独维护",
+      "recommended_type": "string",
+      "unit_rule": null,
+      "domain": "master_data",
+      "status": "proposed"
+    },
+    {
+      "element_id": "sc.fields.canonical_material_id",
+      "code": "canonical_material_id",
+      "business_name_zh": "企业统一物料 ID",
+      "definition": "已审核的跨系统物料标识，仅由主数据映射服务签发",
+      "recommended_type": "string",
+      "unit_rule": null,
+      "domain": "master_data",
+      "status": "proposed"
+    },
+    {
+      "element_id": "sc.fields.supplier_id",
+      "code": "supplier_id",
+      "business_name_zh": "供应商编码",
+      "definition": "来源系统供应商主数据标识；不应依据名称自动合并",
+      "recommended_type": "string",
+      "unit_rule": null,
+      "domain": "supplier",
+      "status": "proposed"
+    },
+    {
+      "element_id": "sc.fields.site_id",
+      "code": "site_id",
+      "business_name_zh": "工厂/生产地点 ID",
+      "definition": "业务所属工厂或生产地点的系统标识",
+      "recommended_type": "string",
+      "unit_rule": null,
+      "domain": "manufacturing",
+      "status": "proposed"
+    },
+    {
+      "element_id": "sc.fields.po_id",
+      "code": "po_id",
+      "business_name_zh": "采购订单号",
+      "definition": "采购订单业务编号，需与来源和组织域共同组成业务标识",
+      "recommended_type": "string",
+      "unit_rule": null,
+      "domain": "procurement",
+      "status": "proposed"
+    },
+    {
+      "element_id": "sc.fields.line_no",
+      "code": "line_no",
+      "business_name_zh": "订单行号",
+      "definition": "同一订单内行项目序号；必须定义是否保留前导零",
+      "recommended_type": "string",
+      "unit_rule": null,
+      "domain": "procurement",
+      "status": "proposed"
+    },
+    {
+      "element_id": "sc.fields.order_qty",
+      "code": "order_qty",
+      "business_name_zh": "订单数量",
+      "definition": "按采购订单原始计量单位记录的订购数量",
+      "recommended_type": "decimal",
+      "unit_rule": "source_unit",
+      "domain": "procurement",
+      "status": "proposed"
+    },
+    {
+      "element_id": "sc.fields.unit_price",
+      "code": "unit_price",
+      "business_name_zh": "单位价格",
+      "definition": "每标准计价数量单位的价格，需记录价税口径、币种及有效时段",
+      "recommended_type": "decimal",
+      "unit_rule": "currency/quantity_unit",
+      "domain": "pricing",
+      "status": "proposed"
+    },
+    {
+      "element_id": "sc.fields.onhand_qty",
+      "code": "onhand_qty",
+      "business_name_zh": "实物库存量",
+      "definition": "指定快照时刻的库存实物数量，不等同于可用数量",
+      "recommended_type": "decimal",
+      "unit_rule": "quantity_unit",
+      "domain": "inventory",
+      "status": "proposed"
+    },
+    {
+      "element_id": "sc.fields.available_qty",
+      "code": "available_qty",
+      "business_name_zh": "可用库存量",
+      "definition": "按经业务审批的库存状态计算的可供使用数量",
+      "recommended_type": "decimal",
+      "unit_rule": "quantity_unit",
+      "domain": "inventory",
+      "status": "proposed"
+    },
+    {
+      "element_id": "sc.fields.event_time",
+      "code": "event_time",
+      "business_name_zh": "事件发生时刻",
+      "definition": "业务事件在源系统中实际发生的时间",
+      "recommended_type": "timestamp",
+      "unit_rule": "UTC+source_timezone",
+      "domain": "master_data",
+      "status": "proposed"
+    },
+    {
+      "element_id": "sc.fields.known_at",
+      "code": "known_at",
+      "business_name_zh": "可用/发布时间",
+      "definition": "事实被下游业务方实际可靠获知的最早时间",
+      "recommended_type": "timestamp",
+      "unit_rule": "UTC+source_timezone",
+      "domain": "master_data",
+      "status": "proposed"
+    },
+    {
+      "element_id": "sc.fields.ingested_at",
+      "code": "ingested_at",
+      "business_name_zh": "湖侧接入时间",
+      "definition": "数据湖收到该条事实/修订的时间，不代表历史可获知时刻",
+      "recommended_type": "timestamp",
+      "unit_rule": "UTC+source_timezone",
+      "domain": "master_data",
+      "status": "proposed"
+    },
+    {
+      "element_id": "sc.fields.valid_from",
+      "code": "valid_from",
+      "business_name_zh": "生效起始时刻",
+      "definition": "事实、合同、映射关系开始业务有效的时刻",
+      "recommended_type": "timestamp",
+      "unit_rule": "UTC+source_timezone",
+      "domain": "master_data",
+      "status": "proposed"
+    },
+    {
+      "element_id": "sc.fields.valid_to",
+      "code": "valid_to",
+      "business_name_zh": "生效结束时刻",
+      "definition": "事实、合同、映射关系结束业务有效的时刻（左闭右开）",
+      "recommended_type": "timestamp",
+      "unit_rule": "UTC+source_timezone",
+      "domain": "master_data",
+      "status": "proposed"
+    },
+    {
+      "element_id": "sc.fields.label_mature_at",
+      "code": "label_mature_at",
+      "business_name_zh": "目标值成熟时间",
+      "definition": "预测真值可被确认并可用于训练评价的时间",
+      "recommended_type": "timestamp",
+      "unit_rule": "UTC+source_timezone",
+      "domain": "demand",
+      "status": "proposed"
+    },
+    {
+      "element_id": "sc.fields.forecast_issued_at",
+      "code": "forecast_issued_at",
+      "business_name_zh": "预测发布时间",
+      "definition": "指定预测运行/版本对消费者正式发布的时刻",
+      "recommended_type": "timestamp",
+      "unit_rule": "UTC+source_timezone",
+      "domain": "demand",
+      "status": "proposed"
+    },
+    {
+      "element_id": "sc.fields.forecast_target_at",
+      "code": "forecast_target_at",
+      "business_name_zh": "预测目标时刻",
+      "definition": "预测针对的业务时点或周期标识",
+      "recommended_type": "timestamp",
+      "unit_rule": "UTC+source_timezone",
+      "domain": "demand",
+      "status": "proposed"
+    }
+  ]
+}

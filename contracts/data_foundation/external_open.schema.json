@@ -1,0 +1,20 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "plan_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Plan Sha256",
+      "type": "string"
+    },
+    "confirm_once": {
+      "default": false,
+      "title": "Confirm Once",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "plan_sha256"
+  ],
+  "title": "ExternalOpen",
+  "type": "object"
+}

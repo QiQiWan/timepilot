@@ -1,0 +1,78 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "model_job_id": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Model Job Id",
+      "type": "string"
+    },
+    "model_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Model Sha256",
+      "type": "string"
+    },
+    "bundle_id": {
+      "pattern": "^[a-f0-9]{24}$",
+      "title": "Bundle Id",
+      "type": "string"
+    },
+    "decision_from": {
+      "maxLength": 80,
+      "title": "Decision From",
+      "type": "string"
+    },
+    "decision_before": {
+      "maxLength": 80,
+      "title": "Decision Before",
+      "type": "string"
+    },
+    "as_of": {
+      "maxLength": 80,
+      "title": "As Of",
+      "type": "string"
+    },
+    "run_at": {
+      "anyOf": [
+        {
+          "maxLength": 80,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Run At"
+    },
+    "replacement_reviews": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "maxProperties": 12,
+      "title": "Replacement Reviews",
+      "type": "object"
+    },
+    "partition_rows": {
+      "default": 5000,
+      "maximum": 20000,
+      "minimum": 100,
+      "title": "Partition Rows",
+      "type": "integer"
+    },
+    "confirm": {
+      "default": false,
+      "title": "Confirm",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "model_job_id",
+    "model_sha256",
+    "bundle_id",
+    "decision_from",
+    "decision_before",
+    "as_of"
+  ],
+  "title": "ForecastRequest",
+  "type": "object"
+}

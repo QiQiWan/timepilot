@@ -1,4 +1,4 @@
-/* v0.40.3: signed prediction query, sampled row selection and historical input edges. */
+/* TimePilot v0.41.6: signed predictions, current task-first modeling UX and lineage. */
 (() => {
   'use strict';
   const E=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -22,7 +22,10 @@
       <div class="tp-modeling-steps" aria-label="任务配置进度"><span>1 选择任务</span><span>2 确认 Y 与 X</span><span>3 检查并运行</span></div>
       <p id="tp-modeling-status" class="muted small" role="status"></p><div id="tp-modeling-body"></div></section></div>`);
   }
+  let predictionNative=null;
+  function retirePredictionNative(){const previous=predictionNative;predictionNative=null;return previous?.disposePerspective?.();}
   async function open(opts){
+    void retirePredictionNative()?.catch?.(()=>{});
     ctx=opts.ctx;pid=opts.projectId;aid=opts.assetId;
     source={view_id:opts.viewId||null,filters:opts.filters||[],selection_id:opts.selectionId||null,version_id:opts.versionId||'base'};
     active=null;selectedKind='continuous_forecast';businessGoal='';selectedGeneral='';generalTarget='';generalFeatures=[];savedModelTask=null;savedTasks=[];savedValidation='';savedRun=null;temporalEvidence=null;savedExecution=null;savedDiagnostics=null;savedLineage=null;savedWindowLineage=null;savedPredictionQuery=null;nativePredictionAssetId=null;temporalBudgetProfile='15m';const generation=++requestGeneration;shell();status('正在识别字段和时间分布…');
@@ -32,6 +35,7 @@
     catch(err){status('无法读取数据建议：'+err.message,'error');}
   }
   async function openDraft(opts){
+    void retirePredictionNative()?.catch?.(()=>{});
     ctx=opts.ctx;pid=opts.projectId;aid=opts.assetId;source=null;active=null;savedModelTask=null;savedRun=null;temporalEvidence=null;savedExecution=null;savedDiagnostics=null;savedLineage=null;savedWindowLineage=null;savedPredictionQuery=null;nativePredictionAssetId=null;temporalBudgetProfile='15m';businessGoal='';++requestGeneration;shell();
     try{active=await ctx.req(base()+'/drafts/'+U(opts.draftId));aid=active.asset_id;
       selectedKind=active.plan.task_kind;
@@ -379,8 +383,7 @@
     });
     // Preserve the mounted Perspective component and its current native filters.
     if(nativePredictionAssetId===savedExecution?.prediction_asset?.asset_id){
-      try{const native=await window.TimePilotPerspectiveLoader.load();
-        await native.focusPredictionRow?.(id);}catch(_){/* Source trace remains valid */}
+      try{await predictionNative?.focusPredictionRow?.(id);}catch(_){/* Source trace remains valid */}
     }
     status(savedLineage.status==='traced_to_selected_snapshot'?'来源行已核验':'来源无法唯一认证：'+savedLineage.status);
   }
@@ -499,7 +502,7 @@
     if(!savedModelTask)return;
     const url='/projects/'+U(pid)+'/features/analysis?asset='+U(aid)+'&version='+U(source.version_id)
       +'&tp_model_task_id='+U(savedModelTask.task_id);
-    ++requestGeneration;document.getElementById('tp-modeling-dialog')?.remove();
+    ++requestGeneration;void retirePredictionNative()?.catch?.(()=>{});document.getElementById('tp-modeling-dialog')?.remove();
     window.location.assign(url);
   }
   function renderPreflight(){
@@ -703,21 +706,23 @@
         const target=document.getElementById('tp-prediction-perspective');
         if(!target)throw new Error('Prediction Perspective panel is missing');
         target.textContent='Loading signed validation predictions...';
-        const module=await window.TimePilotPerspectiveLoader.load();
+        const generation=requestGeneration,runId=savedExecution.run_id,expectedSha=asset.manifest_sha256,taskId=savedExecution.task_id,projectId=pid;
+        const lease=window.TimePilotPerspectiveLoader.claim(target,()=>generation===requestGeneration&&pid===projectId&&savedExecution?.run_id===runId&&savedExecution?.task_id===taskId&&savedExecution?.prediction_asset?.manifest_sha256===expectedSha);
+        const module=await lease.load();if(!lease.isCurrent())return true;predictionNative=module;
         const scheme=window.location.protocol==='https:'?'wss:':'ws:';
         const ws=scheme+'//'+window.location.host+'/api/v1/native-bi/model-predictions/'+U(pid)+'/'+
           U(savedExecution.task_id)+'/'+U(asset.asset_id)+'/ws?project_id='+U(pid);
-        const runId=savedExecution.run_id,expectedSha=asset.manifest_sha256,taskId=savedExecution.task_id;
         await module.mountPerspectiveRemote(target,ws,{tableName:'timepilot_active',
           onCell:async ({row_id})=>{
-            if(savedExecution?.run_id!==runId || savedExecution?.task_id!==taskId ||
+            if(!lease.isCurrent()||savedExecution?.run_id!==runId || savedExecution?.task_id!==taskId ||
                savedExecution?.prediction_asset?.manifest_sha256!==expectedSha)return;
             try{await tracePredictionRow(row_id);}catch(err){status('预测行追溯失败：'+err.message,'error');}
           }});
+        if(!lease.isCurrent())return true;
         nativePredictionAssetId=asset.asset_id;
         status('验证预测已加载，点击未聚合的数据行可核验源记录');return true;
       }
-      if(action==='close'){++requestGeneration;document.getElementById('tp-modeling-dialog')?.remove();return true;}
+      if(action==='close'){++requestGeneration;await retirePredictionNative();document.getElementById('tp-modeling-dialog')?.remove();return true;}
       if(action==='back'){renderSuggestions();return true;}
       if(action==='analyze-goal'){
         const input=slot()?.querySelector('[name=business_goal]');businessGoal=(input?.value||'').trim().slice(0,180);
@@ -823,8 +828,7 @@
         status('已恢复服务端保存的任务配置，修订 '+savedModelTask.revision);
         return true;
       }
-      if(action==='recommend'){selectedKind=suggestions.proposals[Number(el.dataset.index)].task_kind;renderMapping();return true;}
-      if(action==='edit'){renderMapping();return true;}
+          if(action==='edit'){renderMapping();return true;}
       if(!active)return true;
       const endpoint=base()+'/drafts/'+U(active.draft_id);
       if(action==='preflight'){active.preflight=await ctx.req(endpoint+'/preflight',{method:'POST'});renderPreflight();}

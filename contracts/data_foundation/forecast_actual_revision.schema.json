@@ -1,0 +1,63 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "manifest_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Manifest Sha256",
+      "type": "string"
+    },
+    "sample_id": {
+      "pattern": "^[a-f0-9]{32}$",
+      "title": "Sample Id",
+      "type": "string"
+    },
+    "expected_record_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Expected Record Sha256",
+      "type": "string"
+    },
+    "actual": {
+      "title": "Actual",
+      "type": "number"
+    },
+    "available_at": {
+      "maxLength": 80,
+      "title": "Available At",
+      "type": "string"
+    },
+    "evaluation_as_of": {
+      "maxLength": 80,
+      "title": "Evaluation As Of",
+      "type": "string"
+    },
+    "source_reference": {
+      "maxLength": 500,
+      "minLength": 3,
+      "title": "Source Reference",
+      "type": "string"
+    },
+    "reason": {
+      "maxLength": 800,
+      "minLength": 12,
+      "title": "Reason",
+      "type": "string"
+    },
+    "confirm": {
+      "default": false,
+      "title": "Confirm",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "manifest_sha256",
+    "sample_id",
+    "expected_record_sha256",
+    "actual",
+    "available_at",
+    "evaluation_as_of",
+    "source_reference",
+    "reason"
+  ],
+  "title": "ActualRevision",
+  "type": "object"
+}

@@ -130,7 +130,7 @@ def test_one_click_batch_idempotent_and_reusable_version(tmp_path):
         assert c.post(f'/api/v1/projects/{other}/imports/{iid}/publish-batch',json={'region_ids':ids,'confirm':True}).status_code==404
 
 
-def test_partial_failure_then_retry_only_failed_region(tmp_path):
+def test_partial_failure_after_uncertain_bi_registration_requires_reconciliation(tmp_path):
     app,saved=_app(tmp_path)
     native=app.state.native_bi
     original=native.import_from_path
@@ -152,14 +152,20 @@ def test_partial_failure_then_retry_only_failed_region(tmp_path):
         assert pre['status']=='partial_failed' and pre['succeeded']==2 and pre['failed']==1,pre
         existing_ids={x['native_asset_id'] for x in pre['items'] if x['status']=='succeeded'}
         assert len(saved)==2
+        # Failure was raised at the external BI registration boundary. The
+        # exporter might have produced an asset before raising, so v0.38.5+
+        # reconciliation fencing deliberately forbids immediate replay.
         retry=c.post(f'/api/v1/projects/{pid}/publish-batches/{batch["batch_id"]}/retry')
         assert retry.status_code==200,retry.text
-        app.state.project_publication_jobs.work_once()
+        result=retry.json()
+        assert result['status']=='partial_failed' and result['count']==3
+        assert len(result['retry_errors'])==1
+        assert '人工核对' in result['retry_errors'][0]['reason']
+        assert app.state.project_publication_jobs.work_once() is None
         post=c.get(f'/api/v1/projects/{pid}/publish-batches/{batch["batch_id"]}').json()
-        assert post['status']=='succeeded' and post['count']==3
-        assert existing_ids.issubset({x['native_asset_id'] for x in post['items']})
-        assert len(saved)==3
-        assert attempts['n']==4
+        assert post['status']=='partial_failed' and post['failed']==1
+        assert existing_ids.issubset({x['native_asset_id'] for x in post['items'] if x['native_asset_id']})
+        assert len(saved)==2 and attempts['n']==3  # no duplicate BI write
 
 
 def test_duplicate_blank_csv_header_preserves_raw_names_values(tmp_path):

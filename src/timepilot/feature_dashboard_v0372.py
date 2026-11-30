@@ -21,6 +21,7 @@ from timepilot.feature_compiler import NUMERIC
 from timepilot.native_bi import quote_identifier
 from timepilot.feature_dashboard_sql import category_sql
 from timepilot.dashboard_metrics_contract import normalized_metrics
+from timepilot.distribution_profile import tukey_reason, low_cardinality, TECHNICAL_ROLES
 
 _ALLOWED_OPERATORS = {'eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'between', 'is_null', 'not_null'}
 _ALLOWED_KINDS = {'histogram', 'category', 'box', 'scatter', 'trend', 'quantiles'}
@@ -182,7 +183,7 @@ class DataOverviewDashboard:
                     clauses.extend([f'AVG({v})',f'STDDEV_POP({v})',f'MIN({v})',f'MAX({v})',
                       f'QUANTILE_CONT({v},0.1)',f'QUANTILE_CONT({v},0.25)',
                       f'MEDIAN({v})',f'QUANTILE_CONT({v},0.75)',f'QUANTILE_CONT({v},0.9)',
-                      f'COUNT({v})',f'COUNT(TRY_CAST({col} AS DOUBLE))'])
+                      f'COUNT({v})',f'COUNT(TRY_CAST({col} AS DOUBLE))',f'COUNT(*) FILTER (WHERE {v}=0)'])
             aggregates=db.execute('SELECT '+(','.join(clauses) if clauses else 'COUNT(*)')+base,args).fetchone()
             pos=0
             for fid in ids:
@@ -193,14 +194,16 @@ class DataOverviewDashboard:
                        'non_null':count,'null_count':rows-count,'null_rate':(rows-count)/rows if rows else None,
                        'distinct_count':unique}
                 if _numeric(f):
-                    names=['mean','stddev','min','max','p10','p25','median','p75','p90','finite_count','numeric_cast_count']
-                    entry.update({key:_number(value) for key,value in zip(names,aggregates[pos:pos+11])})
-                    pos+=11
+                    names=['mean','stddev','min','max','p10','p25','median','p75','p90','finite_count','numeric_cast_count','zero_count']
+                    entry.update({key:_number(value) for key,value in zip(names,aggregates[pos:pos+12])})
+                    pos+=12
                     finite=int(entry.get('finite_count') or 0)
                     cast=int(entry.get('numeric_cast_count') or 0)
                     entry['non_finite_count']=max(0,cast-finite)
                     entry['conversion_failed_count']=max(0,count-cast)
                     entry['invalid_numeric_count']=entry['non_finite_count']+entry['conversion_failed_count']
+                    entry['zero_rate']=entry['zero_count']/finite if finite else None
+                    entry['distribution_shape']=('binary_01' if unique==2 and entry['min']==0 and entry['max']==1 and not entry['invalid_numeric_count'] else 'constant' if unique==1 else 'discrete_numeric' if low_cardinality(finite,unique) else 'sparse_numeric' if (entry['zero_rate'] or 0)>=.8 else 'numeric_distribution')
                     entry['effective_missing_count']=rows-int(entry.get('finite_count') or 0)
                     entry['effective_missing_rate']=(entry['effective_missing_count']/rows if rows else None)
                 field_stats.append(entry)
@@ -212,9 +215,14 @@ class DataOverviewDashboard:
                     continue
                 q1,q3=float(entry['p25']),float(entry['p75'])
                 iqr=q3-q1
+                f=fields[entry['field_id']]
+                role=f.role if f.role in TECHNICAL_ROLES else f.semantic_type
+                reason=tukey_reason(role=role,count=entry['finite_count'],distinct=entry['distinct_count'],invalid=entry['invalid_numeric_count'],iqr=iqr)
+                if reason:
+                    entry.update(tukey_status='not_applicable',tukey_reason=reason);continue
                 lower=q1-1.5*iqr;upper=q3+1.5*iqr
                 if not all(math.isfinite(x) for x in (lower,upper,iqr)):
-                    entry['tukey_status']='unsupported_numeric_range';continue
+                    entry.update(tukey_status='not_applicable',tukey_reason='unsupported_numeric_range');continue
                 f=fields[entry['field_id']]
                 col=quote_identifier(f.source_name)
                 val=f'(CASE WHEN isfinite(TRY_CAST({col} AS DOUBLE)) THEN TRY_CAST({col} AS DOUBLE) END)'
@@ -345,21 +353,24 @@ class DataOverviewDashboard:
                 result['non_null_count']=non_null
             elif kind in ('box','quantiles'):
                 x=db.execute('''SELECT MIN(v),MAX(v),QUANTILE_CONT(v,0.1),QUANTILE_CONT(v,0.25),
-                    MEDIAN(v),QUANTILE_CONT(v,0.75),QUANTILE_CONT(v,0.9),COUNT(v) FROM
-                    (SELECT '''+v+' v'+base+') q',args).fetchone()
-                keys=['min','max','p10','p25','p50','p75','p90','count']
+                    MEDIAN(v),QUANTILE_CONT(v,0.75),QUANTILE_CONT(v,0.9),COUNT(v),COUNT(DISTINCT raw_value),COUNT(raw_value),COUNT(*) FILTER (WHERE v=0) FROM
+                    (SELECT '''+v+' v,'+col+' AS raw_value'+base+') q',args).fetchone()
+                keys=['min','max','p10','p25','p50','p75','p90','count','distinct_count','non_null','zero_count']
                 data={key:_number(value) for key,value in zip(keys,x)}
                 if data.get('p25') is not None and data.get('p75') is not None:
                     q1,q3=data['p25'],data['p75']
+                    role=f.role if f.role in TECHNICAL_ROLES else f.semantic_type
+                    reason=tukey_reason(role=role,count=data['count'],distinct=data['distinct_count'],invalid=data['non_null']-data['count'],iqr=q3-q1)
                     low=q1-1.5*(q3-q1);high=q3+1.5*(q3-q1)
-                    if math.isfinite(low) and math.isfinite(high):
+                    if reason: data.update(tukey_status='not_applicable',tukey_reason=reason)
+                    elif math.isfinite(low) and math.isfinite(high):
                         lo_s,hi_s=format(low,'.17g'),format(high,'.17g')
                         bounds=db.execute('SELECT MIN(v) FILTER (WHERE v BETWEEN '+lo_s+' AND '+hi_s+
                             '),MAX(v) FILTER (WHERE v BETWEEN '+lo_s+' AND '+hi_s+
                             '),COUNT(*) FILTER (WHERE v IS NOT NULL AND (v<'+lo_s+' OR v>'+hi_s+')) '+
                             'FROM (SELECT '+v+' AS v'+base+') q',args).fetchone()
                         data.update(whisker_low=_number(bounds[0]),whisker_high=_number(bounds[1]),
-                                    outlier_count=int(bounds[2]),whisker_method='Tukey 1.5 IQR')
+                                    outlier_count=int(bounds[2]),whisker_method='Tukey 1.5 IQR',tukey_status='computed')
                 result.update(stats=data,points=[{'percentile':p,'value':data[k]} for p,k in
                     [(0,'min'),(10,'p10'),(25,'p25'),(50,'p50'),(75,'p75'),(90,'p90'),(100,'max')] if data[k] is not None])
             elif kind=='histogram':

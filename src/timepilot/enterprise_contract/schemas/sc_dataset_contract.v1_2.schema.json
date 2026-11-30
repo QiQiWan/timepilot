@@ -1,0 +1,919 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:sc:protocol:scdc:1.2",
+  "title": "Supply-chain Enterprise Data Contract profile 1.2 (internal draft)",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": "scdc-1.2"
+    },
+    "contract_id": {
+      "type": "string",
+      "pattern": "^sc\\.[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$"
+    },
+    "contract_version": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "reviewed",
+        "active",
+        "deprecated",
+        "retired"
+      ]
+    },
+    "name": {
+      "type": "string",
+      "minLength": 2
+    },
+    "description": {
+      "type": "string",
+      "minLength": 4
+    },
+    "domain": {
+      "enum": [
+        "master_data",
+        "supplier",
+        "procurement",
+        "inventory",
+        "manufacturing",
+        "quality",
+        "logistics",
+        "pricing",
+        "demand",
+        "finance",
+        "maintenance",
+        "sales",
+        "engineering",
+        "energy",
+        "sustainability",
+        "external",
+        "planning",
+        "assets",
+        "customer",
+        "workforce",
+        "scenario"
+      ]
+    },
+    "record_kind": {
+      "enum": [
+        "master",
+        "transaction",
+        "snapshot",
+        "event",
+        "timeseries",
+        "relation",
+        "forecast",
+        "reference",
+        "document",
+        "scenario"
+      ]
+    },
+    "grain": {
+      "type": "string",
+      "minLength": 5
+    },
+    "producer": {
+      "type": "object",
+      "properties": {
+        "source_system": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_object": {
+          "type": "string",
+          "minLength": 1
+        },
+        "team": {
+          "type": "string",
+          "minLength": 1
+        },
+        "business_owner": {
+          "type": "string",
+          "minLength": 1
+        },
+        "data_steward": {
+          "type": "string",
+          "minLength": 1
+        },
+        "technical_owner": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "source_system",
+        "source_object",
+        "team",
+        "business_owner",
+        "data_steward",
+        "technical_owner"
+      ],
+      "additionalProperties": false
+    },
+    "fields": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "field_id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "type": {
+            "enum": [
+              "string",
+              "boolean",
+              "int64",
+              "float64",
+              "decimal",
+              "date",
+              "timestamp",
+              "binary",
+              "list",
+              "struct"
+            ]
+          },
+          "semantic_type": {
+            "enum": [
+              "identifier",
+              "measure",
+              "category",
+              "time",
+              "status",
+              "currency",
+              "label",
+              "text",
+              "boolean",
+              "reference"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "minLength": 2
+          },
+          "nullable": {
+            "type": "boolean"
+          },
+          "unit": {
+            "type": "string",
+            "minLength": 1
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "precision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 38
+          },
+          "scale": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 38
+          },
+          "code_set": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source_field": {
+            "type": "string",
+            "minLength": 1
+          },
+          "availability_role": {
+            "enum": [
+              "static",
+              "observed",
+              "published",
+              "future_known",
+              "postfact"
+            ]
+          },
+          "available_at_field": {
+            "type": "string",
+            "minLength": 1
+          },
+          "data_classification": {
+            "enum": [
+              "public",
+              "internal",
+              "confidential",
+              "restricted"
+            ]
+          },
+          "semantic_ref": {
+            "type": "string",
+            "pattern": "^sc\\.fields\\.[a-z][a-z0-9_]*$"
+          },
+          "business_name": {
+            "type": "string",
+            "minLength": 2
+          },
+          "tax_basis": {
+            "enum": [
+              "tax_inclusive",
+              "tax_exclusive",
+              "not_applicable",
+              "unknown"
+            ]
+          },
+          "source_namespace": {
+            "type": "string",
+            "minLength": 1
+          },
+          "unit_version": {
+            "type": "string",
+            "minLength": 1
+          },
+          "privacy_transform": {
+            "enum": [
+              "none",
+              "mask",
+              "hash",
+              "tokenize",
+              "suppress"
+            ]
+          },
+          "is_label": {
+            "type": "boolean"
+          },
+          "quality_importance": {
+            "enum": [
+              "critical",
+              "important",
+              "reference"
+            ]
+          }
+        },
+        "required": [
+          "field_id",
+          "name",
+          "type",
+          "semantic_type",
+          "description",
+          "nullable",
+          "availability_role"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "keys": {
+      "type": "object",
+      "properties": {
+        "primary_key": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "business_key": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "entity_namespace": {
+          "type": "string",
+          "minLength": 1
+        },
+        "foreign_keys": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "fields": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "minItems": 1
+              },
+              "reference_contract": {
+                "type": "string",
+                "minLength": 1
+              },
+              "reference_fields": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "minItems": 1
+              },
+              "cardinality": {
+                "enum": [
+                  "many_to_one",
+                  "one_to_one",
+                  "one_to_many_aggregate",
+                  "many_to_many_bridge"
+                ]
+              },
+              "join_policy": {
+                "enum": [
+                  "exact",
+                  "asof_valid",
+                  "point_in_time",
+                  "window_aggregate"
+                ]
+              },
+              "namespace": {
+                "type": "string",
+                "minLength": 1
+              },
+              "mapping_contract": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "fields",
+              "reference_contract",
+              "reference_fields",
+              "cardinality",
+              "join_policy",
+              "namespace"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "primary_key",
+        "entity_namespace"
+      ],
+      "additionalProperties": false
+    },
+    "temporal": {
+      "type": "object",
+      "properties": {
+        "timezone": {
+          "type": "string",
+          "minLength": 1
+        },
+        "event_time_field": {
+          "type": "string",
+          "minLength": 1
+        },
+        "observed_at_field": {
+          "type": "string",
+          "minLength": 1
+        },
+        "known_at_field": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ingested_at_field": {
+          "type": "string",
+          "minLength": 1
+        },
+        "valid_from_field": {
+          "type": "string",
+          "minLength": 1
+        },
+        "valid_to_field": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label_mature_at_field": {
+          "type": "string",
+          "minLength": 1
+        },
+        "target_time_field": {
+          "type": "string",
+          "minLength": 1
+        },
+        "issued_at_field": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revision_field": {
+          "type": "string",
+          "minLength": 1
+        },
+        "availability_policy": {
+          "enum": [
+            "known_time_required",
+            "reviewed_static",
+            "not_for_predictive_features"
+          ]
+        },
+        "availability_clock": {
+          "enum": [
+            "source_published",
+            "consumer_visible",
+            "not_for_prediction"
+          ]
+        },
+        "revision_known_at_field": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "timezone",
+        "known_at_field",
+        "ingested_at_field",
+        "availability_policy",
+        "availability_clock"
+      ],
+      "additionalProperties": false
+    },
+    "delivery": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "enum": [
+            "snapshot",
+            "append",
+            "cdc",
+            "event"
+          ]
+        },
+        "format": {
+          "enum": [
+            "csv",
+            "parquet",
+            "jsonl",
+            "avro",
+            "database_view"
+          ]
+        },
+        "expected_interval_minutes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "max_latency_minutes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sequence_field": {
+          "type": "string",
+          "minLength": 1
+        },
+        "freshness_clock": {
+          "enum": [
+            "published_at",
+            "ingested_at"
+          ]
+        }
+      },
+      "required": [
+        "mode",
+        "format",
+        "expected_interval_minutes",
+        "max_latency_minutes"
+      ],
+      "additionalProperties": false
+    },
+    "quality_rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "rule_id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "type": {
+            "enum": [
+              "not_null",
+              "unique",
+              "accepted_values",
+              "range",
+              "reference_integrity",
+              "freshness",
+              "temporal_order",
+              "immutable_source",
+              "regex",
+              "max_length"
+            ]
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1
+          },
+          "severity": {
+            "enum": [
+              "block",
+              "warn"
+            ]
+          },
+          "threshold": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "allowed_values": {
+            "type": "array",
+            "items": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ]
+            }
+          },
+          "min_value": {
+            "type": "number"
+          },
+          "max_value": {
+            "type": "number"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          },
+          "pattern": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "max_length": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000
+          }
+        },
+        "required": [
+          "rule_id",
+          "type",
+          "fields",
+          "severity"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "security": {
+      "type": "object",
+      "properties": {
+        "classification": {
+          "enum": [
+            "public",
+            "internal",
+            "confidential",
+            "restricted"
+          ]
+        },
+        "permitted_roles": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "contains_personal_data": {
+          "type": "boolean"
+        },
+        "contains_supplier_sensitive": {
+          "type": "boolean"
+        },
+        "retention_policy_id": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "classification",
+        "permitted_roles",
+        "contains_personal_data",
+        "contains_supplier_sensitive",
+        "retention_policy_id"
+      ],
+      "additionalProperties": false
+    },
+    "lineage": {
+      "type": "object",
+      "properties": {
+        "upstream_contracts": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "transformation_id": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "upstream_contracts"
+      ],
+      "additionalProperties": false
+    },
+    "compatibility": {
+      "type": "object",
+      "properties": {
+        "reader_policy": {
+          "enum": [
+            "backward",
+            "full",
+            "none"
+          ]
+        },
+        "change_note": {
+          "type": "string",
+          "minLength": 1
+        },
+        "deprecation_date": {
+          "type": "string",
+          "format": "date"
+        }
+      },
+      "required": [
+        "reader_policy"
+      ],
+      "additionalProperties": false
+    },
+    "shapes": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "table",
+          "entity",
+          "series",
+          "panel",
+          "event",
+          "edge",
+          "hierarchy",
+          "external",
+          "label",
+          "media_ref"
+        ]
+      },
+      "uniqueItems": true,
+      "minItems": 1
+    },
+    "governance": {
+      "type": "object",
+      "properties": {
+        "change_ticket": {
+          "type": "string",
+          "minLength": 1
+        },
+        "approval_policy": {
+          "enum": [
+            "business_and_technical",
+            "steward_business_technical"
+          ]
+        },
+        "approvals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "role": {
+                "enum": [
+                  "business_owner",
+                  "technical_owner",
+                  "data_steward",
+                  "security_owner"
+                ]
+              },
+              "reviewer_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "approved_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "evidence_ref": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "role",
+              "reviewer_id",
+              "approved_at",
+              "evidence_ref"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "approval_status": {
+          "enum": [
+            "unsubmitted",
+            "under_review",
+            "approved",
+            "rejected"
+          ]
+        }
+      },
+      "required": [
+        "change_ticket",
+        "approval_policy",
+        "approval_status",
+        "approvals"
+      ],
+      "additionalProperties": false
+    },
+    "business_context": {
+      "type": "object",
+      "properties": {
+        "subdomain": {
+          "type": "string",
+          "minLength": 2
+        },
+        "business_process": {
+          "type": "string",
+          "minLength": 2
+        },
+        "object_type": {
+          "type": "string",
+          "minLength": 2
+        },
+        "source_grain": {
+          "type": "string",
+          "minLength": 4
+        },
+        "change_semantics": {
+          "enum": [
+            "snapshot",
+            "versioned",
+            "append",
+            "cdc",
+            "event"
+          ]
+        },
+        "entity_types": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "system_of_record": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_quality_notes": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "subdomain",
+        "business_process",
+        "object_type",
+        "source_grain",
+        "change_semantics",
+        "entity_types",
+        "system_of_record"
+      ],
+      "additionalProperties": false
+    },
+    "usage_policy": {
+      "type": "object",
+      "properties": {
+        "allowed_purposes": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "analytics",
+              "forecasting",
+              "optimization",
+              "reporting",
+              "research",
+              "scenario"
+            ]
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "prohibited_fields": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "label_policy": {
+          "enum": [
+            "not_a_label",
+            "matured_only",
+            "never_as_feature"
+          ]
+        },
+        "predictive_availability": {
+          "enum": [
+            "verified_source_clock",
+            "verified_consumer_clock",
+            "reviewed_static",
+            "forbidden"
+          ]
+        },
+        "require_human_review": {
+          "type": "boolean"
+        },
+        "access_scope": {
+          "enum": [
+            "project",
+            "department",
+            "approved_roles"
+          ]
+        },
+        "sensitive_export": {
+          "enum": [
+            "prohibited",
+            "reviewed_only",
+            "approved_roles"
+          ]
+        }
+      },
+      "required": [
+        "allowed_purposes",
+        "prohibited_fields",
+        "label_policy",
+        "predictive_availability",
+        "require_human_review",
+        "access_scope",
+        "sensitive_export"
+      ],
+      "additionalProperties": false
+    },
+    "standard_refs": {
+      "type": "object",
+      "properties": {
+        "semantic_dictionary": {
+          "type": "string",
+          "minLength": 1
+        },
+        "unit_dictionary": {
+          "type": "string",
+          "minLength": 1
+        },
+        "code_dictionary": {
+          "type": "string",
+          "minLength": 1
+        },
+        "metric_dictionary": {
+          "type": "string",
+          "minLength": 1
+        },
+        "odcs_alignment": {
+          "type": "string",
+          "minLength": 1
+        },
+        "external_standards": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "semantic_dictionary",
+        "unit_dictionary",
+        "code_dictionary",
+        "metric_dictionary",
+        "odcs_alignment"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "schema_version",
+    "contract_id",
+    "contract_version",
+    "status",
+    "name",
+    "description",
+    "domain",
+    "record_kind",
+    "grain",
+    "producer",
+    "fields",
+    "keys",
+    "temporal",
+    "delivery",
+    "quality_rules",
+    "security",
+    "lineage",
+    "compatibility",
+    "shapes",
+    "governance",
+    "business_context",
+    "usage_policy",
+    "standard_refs"
+  ],
+  "additionalProperties": false
+}

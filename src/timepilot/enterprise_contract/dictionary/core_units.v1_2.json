@@ -1,0 +1,106 @@
+{
+  "version": "sc-units-1.2",
+  "status": "draft",
+  "units": [
+    {
+      "unit": "pc",
+      "dimension": "count",
+      "base_unit": "pc",
+      "factor": "1"
+    },
+    {
+      "unit": "kg",
+      "dimension": "mass",
+      "base_unit": "kg",
+      "factor": "1"
+    },
+    {
+      "unit": "t",
+      "dimension": "mass",
+      "base_unit": "kg",
+      "factor": "1000"
+    },
+    {
+      "unit": "g",
+      "dimension": "mass",
+      "base_unit": "kg",
+      "factor": "0.001"
+    },
+    {
+      "unit": "min",
+      "dimension": "time",
+      "base_unit": "s",
+      "factor": "60"
+    },
+    {
+      "unit": "h",
+      "dimension": "time",
+      "base_unit": "s",
+      "factor": "3600"
+    },
+    {
+      "unit": "s",
+      "dimension": "time",
+      "base_unit": "s",
+      "factor": "1"
+    },
+    {
+      "unit": "d",
+      "dimension": "time",
+      "base_unit": "s",
+      "factor": "86400"
+    },
+    {
+      "unit": "Cel",
+      "dimension": "temperature",
+      "base_unit": "Cel",
+      "factor": null,
+      "note": "temperature conversion requires offset; no automatic conversion"
+    },
+    {
+      "unit": "kWh",
+      "dimension": "energy",
+      "base_unit": "kWh",
+      "factor": "1"
+    },
+    {
+      "unit": "CNY/pc",
+      "dimension": "unit_price",
+      "base_unit": "CNY/pc",
+      "factor": "1",
+      "note": "tax basis must match"
+    },
+    {
+      "unit": "mm/s",
+      "dimension": "velocity",
+      "base_unit": "mm/s",
+      "factor": "1"
+    },
+    {
+      "unit": "person",
+      "dimension": "count_person",
+      "base_unit": "person",
+      "factor": "1"
+    },
+    {
+      "unit": "1",
+      "dimension": "dimensionless",
+      "base_unit": "1",
+      "factor": "1"
+    },
+    {
+      "unit": "row:measurement_uom",
+      "dimension": "row_declared",
+      "base_unit": null,
+      "factor": null,
+      "note": "原始数据行声明单位；仅用于保存和人工核对，禁止自动换算及直接预测。"
+    },
+    {
+      "unit": "row:original_price_uom",
+      "dimension": "row_declared",
+      "base_unit": null,
+      "factor": null,
+      "note": "原始数据行声明单位；仅用于保存和人工核对，禁止自动换算及直接预测。"
+    }
+  ]
+}

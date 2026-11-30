@@ -1,0 +1,266 @@
+{
+  "schema_version": "scdc-1.2",
+  "contract_id": "sc.quality.inprocess_inspection",
+  "contract_version": "2.0.0",
+  "status": "draft",
+  "name": "inprocess inspection",
+  "description": "供应链quality领域的一次工序质检判定，作为待业务确认的标准数据模板",
+  "domain": "quality",
+  "record_kind": "event",
+  "grain": "一次工序质检判定",
+  "shapes": [
+    "event"
+  ],
+  "producer": {
+    "source_system": "QMS",
+    "source_object": "inprocess_inspection",
+    "team": "业务数据责任团队（待确定）",
+    "business_owner": "业务部门（待审批）",
+    "data_steward": "数据管理员（待指定）",
+    "technical_owner": "系统负责人（待指定）"
+  },
+  "fields": [
+    {
+      "field_id": "source_record_id",
+      "name": "source_record_id",
+      "type": "string",
+      "semantic_type": "identifier",
+      "description": "不可变来源行标识",
+      "nullable": false,
+      "availability_role": "static"
+    },
+    {
+      "field_id": "source_system",
+      "name": "source_system",
+      "type": "string",
+      "semantic_type": "identifier",
+      "description": "来源业务系统",
+      "nullable": false,
+      "availability_role": "static"
+    },
+    {
+      "field_id": "inspection_id",
+      "name": "inspection_id",
+      "type": "string",
+      "semantic_type": "identifier",
+      "description": "inspection_id 所代表的业务实体唯一标识，按企业命名空间解释",
+      "nullable": true,
+      "availability_role": "static"
+    },
+    {
+      "field_id": "work_order_id",
+      "name": "work_order_id",
+      "type": "string",
+      "semantic_type": "identifier",
+      "description": "work_order_id 所代表的业务实体唯一标识，按企业命名空间解释",
+      "nullable": true,
+      "availability_role": "static"
+    },
+    {
+      "field_id": "equipment_id",
+      "name": "equipment_id",
+      "type": "string",
+      "semantic_type": "identifier",
+      "description": "equipment_id 所代表的业务实体唯一标识，按企业命名空间解释",
+      "nullable": true,
+      "availability_role": "static"
+    },
+    {
+      "field_id": "event_at",
+      "name": "event_at",
+      "type": "timestamp",
+      "semantic_type": "time",
+      "description": "真实业务发生时刻",
+      "nullable": true,
+      "availability_role": "static"
+    },
+    {
+      "field_id": "quality_label",
+      "name": "quality_label",
+      "type": "string",
+      "semantic_type": "label",
+      "description": "质检判定或故障真值",
+      "nullable": true,
+      "availability_role": "observed",
+      "is_label": true,
+      "data_classification": "confidential"
+    },
+    {
+      "field_id": "label_mature_at",
+      "name": "label_mature_at",
+      "type": "timestamp",
+      "semantic_type": "time",
+      "description": "结果标签成熟并确认的时刻",
+      "nullable": true,
+      "availability_role": "static"
+    },
+    {
+      "field_id": "piece_id",
+      "name": "piece_id",
+      "type": "string",
+      "semantic_type": "identifier",
+      "description": "单件追溯码",
+      "nullable": true,
+      "availability_role": "static",
+      "business_name": "单件追溯码"
+    },
+    {
+      "field_id": "lot_id",
+      "name": "lot_id",
+      "type": "string",
+      "semantic_type": "identifier",
+      "description": "批次号",
+      "nullable": true,
+      "availability_role": "static",
+      "business_name": "批次号"
+    },
+    {
+      "field_id": "operation_id",
+      "name": "operation_id",
+      "type": "string",
+      "semantic_type": "identifier",
+      "description": "工序编号",
+      "nullable": false,
+      "availability_role": "static",
+      "business_name": "工序编号"
+    },
+    {
+      "field_id": "operation_run_id",
+      "name": "operation_run_id",
+      "type": "string",
+      "semantic_type": "identifier",
+      "description": "工序执行实例编号",
+      "nullable": false,
+      "availability_role": "static",
+      "business_name": "工序执行实例编号"
+    },
+    {
+      "field_id": "inspection_stage",
+      "name": "inspection_stage",
+      "type": "string",
+      "semantic_type": "category",
+      "description": "检测节点",
+      "nullable": false,
+      "availability_role": "static",
+      "business_name": "检测节点"
+    },
+    {
+      "field_id": "published_at",
+      "name": "published_at",
+      "type": "timestamp",
+      "semantic_type": "time",
+      "description": "上游首次可供消费的正式发布时间",
+      "nullable": false,
+      "availability_role": "published"
+    },
+    {
+      "field_id": "ingested_at",
+      "name": "ingested_at",
+      "type": "timestamp",
+      "semantic_type": "time",
+      "description": "目标历史业务消费系统首次实际收到该版本的时间；本次文件导入时间另存资产元数据，不可代填",
+      "nullable": false,
+      "availability_role": "published"
+    }
+  ],
+  "keys": {
+    "primary_key": [
+      "source_system",
+      "source_record_id"
+    ],
+    "entity_namespace": "QMS.inprocess_inspection",
+    "foreign_keys": []
+  },
+  "temporal": {
+    "timezone": "Asia/Shanghai",
+    "known_at_field": "published_at",
+    "ingested_at_field": "ingested_at",
+    "availability_policy": "known_time_required",
+    "availability_clock": "consumer_visible",
+    "event_time_field": "event_at",
+    "label_mature_at_field": "label_mature_at"
+  },
+  "delivery": {
+    "mode": "append",
+    "format": "csv",
+    "expected_interval_minutes": 1440,
+    "max_latency_minutes": 2880
+  },
+  "quality_rules": [
+    {
+      "rule_id": "source_key_exists",
+      "type": "not_null",
+      "fields": [
+        "source_system",
+        "source_record_id"
+      ],
+      "severity": "block"
+    },
+    {
+      "rule_id": "time_publication_complete",
+      "type": "not_null",
+      "fields": [
+        "published_at",
+        "ingested_at"
+      ],
+      "severity": "block"
+    }
+  ],
+  "security": {
+    "classification": "confidential",
+    "permitted_roles": [
+      "approved_business_user",
+      "approved_analytics_service"
+    ],
+    "contains_personal_data": false,
+    "contains_supplier_sensitive": false,
+    "retention_policy_id": "PENDING_RETENTION_POLICY"
+  },
+  "lineage": {
+    "upstream_contracts": []
+  },
+  "compatibility": {
+    "reader_policy": "backward"
+  },
+  "governance": {
+    "change_ticket": "TEMPLATE_REQUIRES_BUSINESS_REVIEW",
+    "approval_policy": "business_and_technical",
+    "approval_status": "unsubmitted",
+    "approvals": []
+  },
+  "business_context": {
+    "subdomain": "inprocess_inspection",
+    "business_process": "quality",
+    "object_type": "inprocess_inspection",
+    "source_grain": "一次工序质检判定",
+    "change_semantics": "event",
+    "entity_types": [
+      "inspection_id",
+      "work_order_id",
+      "equipment_id"
+    ],
+    "system_of_record": "QMS"
+  },
+  "usage_policy": {
+    "allowed_purposes": [
+      "analytics",
+      "reporting",
+      "forecasting"
+    ],
+    "prohibited_fields": [
+      "quality_label"
+    ],
+    "label_policy": "matured_only",
+    "predictive_availability": "verified_consumer_clock",
+    "require_human_review": true,
+    "access_scope": "approved_roles",
+    "sensitive_export": "reviewed_only"
+  },
+  "standard_refs": {
+    "semantic_dictionary": "sc-semantic-1.2",
+    "unit_dictionary": "sc-units-1.2",
+    "code_dictionary": "sc-codes-1.2",
+    "metric_dictionary": "sc-metrics-1.2",
+    "odcs_alignment": "ODCS-3.2.0"
+  }
+}

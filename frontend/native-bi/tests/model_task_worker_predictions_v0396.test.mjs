@@ -53,7 +53,7 @@ function harness(){
     throw Error('Unexpected '+path);
   }};
   const window={location:{protocol:'https:',host:'timepilot.example:443',assign(){}},
-    TimePilotPerspectiveLoader:{async load(){return {async mountPerspectiveRemote(target,ws,opts){mounted.push({target,ws,opts});}};}}};
+    TimePilotPerspectiveLoader:{claim(_host,valid){return {isCurrent:valid,async load(){return {async mountPerspectiveRemote(target,ws,opts){mounted.push({target,ws,opts});}};}};}}};
   runInNewContext(source,{window,document:dom,console,confirm:()=>true,URLSearchParams,FormData:class{}});
   return {api:window.TimePilotModeling,ctx,calls,html:()=>html,mounted,status:()=>status,
     stale(){state='stale';}};

@@ -33,6 +33,10 @@ window.TimePilotFeatureViews.evaluate=function(s,h){
   const splitLabel={time:'时间滚动验证',grouped_time:'设备隔离时间验证',
     kfold:'静态随机 K 折',stratified:'静态分层 K 折',group:'静态设备/批次分组 K 折'};
   const selectionStability=report?.selection_stability;
+  const rankLabels={univariate:'Pearson 绝对相关',quality_only:'质量排序',spearman:'Spearman 绝对秩相关',mutual_information:'互信息（nats）',f_score:'F 统计量',chi_square_binary:'二值卡方关联'};
+  const rankEvidence=(report?.folds||[]).flatMap(f=>(f.training_feature_selection?.ranks||[]).map(r=>({fold:f.fold,method:f.training_feature_selection.policy?.rank_method||'univariate',...r})));
+  const rankRejected=(report?.folds||[]).flatMap(f=>(f.training_feature_selection?.rejected||[]).map(r=>({fold:f.fold,...r})));
+  const rejectLabels={insufficient_coverage:'有效覆盖不足',constant_or_invalid:'常量或无效',redundant:'冗余',budget_cap:'预算上限',insufficient_binary_classes:'有效类别样本不足',requires_exact_binary_feature_and_label:'仅适用精确二值 X/Y',sparse_expected_cells:'期望频数不足',rare_binary_support:'二值特征少数值样本不足',heavily_tied_nonbinary_feature:'非二值变量大量并列',heavily_tied_regression_target:'回归目标大量并列',normalization_precision_loss:'归一化精度损失',association_not_estimable:'关联分数不可估计',mutual_information_not_estimable:'互信息不可估计'};
   const industrialHoldout=report?.industrial_transfer_holdout?.status==='measured'?report.industrial_transfer_holdout:null;
   const holdoutMetrics=industrialHoldout?.model_metrics?.[firstModel]||{};
   const holdoutScore=report?.task_type==='regression'?'mae':'average_precision';
@@ -57,6 +61,7 @@ window.TimePilotFeatureViews.evaluate=function(s,h){
       <div class="tp-fl2-eval-grid"><div class="tp-fl2-eval-card"><h4>训练折筛选结果</h4>
          <p class="muted small">每个训练折独立确定保留字段。新配方保存后仍需重新计算、复核和审批。</p>
          ${selectionStability?`<p class="muted small">训练折间筛选一致性：${selectionStability.mean_jaccard==null?'不可评价':fmt(selectionStability.mean_jaccard)}（Jaccard，${selectionStability.compared_pairs} 对折；仅描述稳定性）</p>`:''}
+         <details><summary>训练折统计排序依据（${rankEvidence.length} 项）</summary><p class="muted small">关联分数仅用于训练折排序，不提供独立样本 p 值，不代表最终预测收益；不同方法分数不直接比较。</p><div class="table-wrap"><table class="data-table"><thead><tr><th>折</th><th>字段</th><th>方法</th><th>分数</th><th>有效配对</th></tr></thead><tbody>${rankEvidence.slice(0,300).map(r=>`<tr><td>${esc(r.fold+1)}</td><td>${esc(r.feature)}</td><td>${esc(rankLabels[r.method]||r.method)}</td><td>${r.association_evidence?.score_limit==='positive_infinity'?'正无穷（完美分离/相关）':fmt(r.association_evidence?.score??r.train_target_abs_corr)}</td><td>${r.association_evidence?.n??'—'}</td></tr>`).join('')||'<tr><td colspan="5">没有统计排序证据</td></tr>'}</tbody></table></div>${rankEvidence.length>300?'<p>页面仅展示前300项；完整结果见审计数据。</p>':''}<details><summary>未选用的候选（${rankRejected.length} 项）</summary><div class="table-wrap"><table class="data-table"><thead><tr><th>折</th><th>字段</th><th>原因</th></tr></thead><tbody>${rankRejected.slice(0,300).map(r=>`<tr><td>${esc(r.fold+1)}</td><td>${esc(r.feature)}</td><td>${esc(rejectLabels[r.reason]||r.reason)}</td></tr>`).join('')}</tbody></table></div></details></details>
          <form id="tp-fl2-review-form"><div class="tp-fl2-eval-selection-list">${selectionItems||'<p>没有可保留的派生特征。</p>'}</div>
          ${searchChoice?`<h4>自动搜索候选</h4><div class="tp-fl2-eval-selection-list">${searchChoice}</div>`:''}
          <label class="field"><span>审阅意见（可选）</span><input name="review_note" maxlength="1000" value="${esc(selectedReview?.note||'')}" placeholder="为什么保留这些特征"></label>
@@ -84,7 +89,7 @@ window.TimePilotFeatureViews.evaluate=function(s,h){
       <label class="field"><span>训练折最多保留特征</span><input name="max_selected" type="number" value="24" min="1" max="100" required></label>
       <label class="field"><span>最高允许缺失率</span><input name="max_missing" type="number" value="0.60" min="0" max="0.99" step="0.05" required></label>
       <label class="field"><span>冗余相关阈值</span><input name="max_corr" type="number" value="0.985" min="0.5" max="1" step="0.005" required></label>
-      <label class="field"><span>筛选排序</span><select name="rank_method"><option value="univariate">训练折标签相关性</option><option value="quality_only">仅做质量筛选</option></select></label>
+      <label class="field"><span>筛选排序</span><select name="rank_method"><option value="univariate">训练折标签相关性</option><option value="quality_only">仅做质量筛选</option><option value="spearman">训练折秩相关</option><option value="mutual_information">训练折互信息</option><option value="f_score">训练折 F 统计量（无 p 值）</option><option value="chi_square_binary">二值 X/Y 卡方关联分数</option></select></label>
     </div>
     <details class="tp-fl2-eval-advanced"><summary>高级设置：内层搜索、设备/工况泛化验证</summary>
       <label class="tp-fl2-eval-check"><input name="transfer_enabled" type="checkbox"><span><strong>独立留出设备 / 工况评价（可选）</strong><small>必须提前指定留出组；只使用其余数据筛选与训练，不能依据留出结果再调参</small></span></label>

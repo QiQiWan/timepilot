@@ -6,6 +6,8 @@ no npm, no screenshots and no synthetic images in release files.
 from __future__ import annotations
 
 import io
+import argparse
+import json
 import os
 import socket
 import tempfile
@@ -19,7 +21,8 @@ from openpyxl import Workbook
 from playwright.sync_api import sync_playwright
 
 from timepilot.api import create_app
-from system_chrome import chrome_launch_options
+from system_chrome import chrome_headless
+from target_runtime_preflight import installed_browser
 
 
 def _sample():
@@ -41,7 +44,7 @@ def _sample():
     return data.getvalue()
 
 
-def main():
+def run(binary):
     with tempfile.TemporaryDirectory(prefix='tp_smart_browser_') as folder:
         app = create_app(home=Path(folder), embedded_worker=False)
         with socket.socket() as probe:
@@ -63,7 +66,7 @@ def main():
                 raise RuntimeError('Local API failed to start')
             print('[PASS] API health', flush=True)
             with sync_playwright() as playwright:
-                options=chrome_launch_options()
+                options={'executable_path':binary,'headless':chrome_headless()}
                 browser=playwright.chromium.launch(**options)
                 try:
                     page=browser.new_page(viewport={'width':1480,'height':960})
@@ -98,7 +101,21 @@ def main():
         finally:
             server.should_exit=True
             worker.join(timeout=6)
-    return 0
+    return {'status':'passed','scope':'real application HTTP and installed browser; synthetic Excel ZIP','checks':['upload','group_selection','conversion','provenance','scope_selection','reload']}
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--out',type=Path);args=parser.parse_args()
+    binary=installed_browser()
+    if not binary:result={'status':'blocked','reason':'Installed browser unavailable'}
+    else:
+        try:result=run(binary)
+        except Exception as exc:
+            result={'status':'blocked' if 'ERR_BLOCKED_BY_ADMINISTRATOR' in str(exc) else 'failed','reason':type(exc).__name__+': '+str(exc)[:800]}
+    if args.out:
+        args.out.parent.mkdir(parents=True,exist_ok=True);args.out.write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+    print(json.dumps(result,ensure_ascii=False),flush=True)
+    return {'passed':0,'blocked':2,'failed':1}[result['status']]
 
 
 if __name__=='__main__':

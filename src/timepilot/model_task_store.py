@@ -81,6 +81,8 @@ class ModelTaskStore:
 
     def _bind(self, pid: str, request: ModelTaskInput) -> ModelTaskSpec:
         source = self._source(pid, request.asset_id, request.version_id)
+        issues=self._fixed_horizon_issues(request,source)
+        if issues:raise ModelTaskError('; '.join(issues))
         asset = AssetRef(asset_id=request.asset_id, version_id=request.version_id,
                          source_sha256=source['original_data_sha256'],
                          native_sha256=source['native_sha256'],
@@ -144,8 +146,31 @@ class ModelTaskStore:
         return result
 
     @staticmethod
+    def _fixed_horizon_issues(spec,source):
+        if not source.get('forecast_contract'):
+            return []
+        # The generic ModelTask API must not bypass the reviewed TaskView adapter.
+        errors=[]
+        if spec.task_kind!='tabular_regression' or spec.validation.kind not in ('temporal_holdout','rolling_origin'):
+            errors.append('Fixed-horizon TaskView requires direct regression and forward temporal validation')
+        if spec.target.column!='target' or spec.target.horizon_steps!=1:
+            errors.append('Fixed-horizon TaskView must preserve the already shifted target')
+        time=spec.time
+        if (time.event_time_column!='decision_at' or time.decision_time_column!='decision_at'
+                or time.label_available_at_column!='label_mature_at'
+                or time.feature_available_at_column!='feature_available_at'
+                or time.timezone!='UTC' or time.label_maturity_lag_seconds is not None
+                or time.publication_lag_days is not None
+                or time.entity_columns!=(['entity_id'] if source.get('group_key_confirmed') else [])):
+            errors.append('Fixed-horizon TaskView must preserve its signed time and entity evidence')
+        reserved={'sample_id','source_row','entity_id','decision_at','target_at','feature_available_at','label_mature_at','target'}
+        if any(f.column in reserved or f.role!='static' or f.available_at_column is not None for f in spec.features):
+            errors.append('Fixed-horizon TaskView only accepts compiled predictors and signed clocks')
+        return errors
+
+    @staticmethod
     def _mismatch(spec: ModelTaskSpec, source: dict):
-        errors = []
+        errors = ModelTaskStore._fixed_horizon_issues(spec,source)
         if source['original_data_sha256'] != spec.asset.source_sha256:
             errors.append('source_sha256_changed')
         if source['native_sha256'] != spec.asset.native_sha256:

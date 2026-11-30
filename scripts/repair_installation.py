@@ -134,14 +134,32 @@ def restore(archive: Path, root: Path, *, apply: bool = False) -> dict:
     # explicitly named obsolete debug/patch leftovers from earlier releases.
     obsolete_code = [name for name in old_extra if name.startswith(CODE_PREFIXES)
                      and Path(name).name.startswith(('obsolete_debug_', 'legacy_debug_', 'debug_patch_'))]
+    # Retire only byte-identical Markdown from the prior signed release.
+    # User-edited or untracked documents are always preserved.
+    try:
+        prior = json.loads((root / MANIFEST_NAME).read_text(encoding='utf-8'))
+        prior_files = prior.get('files', {}) if isinstance(prior, dict) else {}
+        if not isinstance(prior_files, dict): prior_files = {}
+    except (OSError, ValueError):
+        prior_files = {}
+    obsolete_docs = []
+    for name in old_extra:
+        meta = prior_files.get(name)
+        if not (name.startswith('docs/') and name.endswith('.md') and isinstance(meta, dict)):
+            continue
+        target = safe_target(root, name)
+        if not target.is_symlink() and target.is_file() and target.stat().st_size == meta.get('bytes') and digest(target.read_bytes()) == meta.get('sha256'):
+            obsolete_docs.append(name)
+    obsolete = obsolete_code + obsolete_docs
     result = {'target': str(root), 'release_version': manifest['version'],
               'changed_count': len(changed), 'changed_files': changed,
               'obsolete_code_quarantine': obsolete_code,
-              'other_untracked_sources_preserved': [x for x in old_extra if x not in obsolete_code],
+              'obsolete_release_docs_quarantine': obsolete_docs,
+              'other_untracked_sources_preserved': [x for x in old_extra if x not in obsolete],
               'applied': False, 'backup': None}
     if not apply:
         return result
-    if not changed and not obsolete_code:
+    if not changed and not obsolete:
         issues, _ = check_tree(root)
         result['verification_issues'] = issues
         result['applied'] = not issues
@@ -151,7 +169,7 @@ def restore(archive: Path, root: Path, *, apply: bool = False) -> dict:
     backup = root / '.timepilot-backup' / f'upgrade_{stamp}_{os.getpid()}'
     backup.mkdir(parents=True, exist_ok=False)
     previous = set()
-    for name in changed + obsolete_code:
+    for name in changed + obsolete:
         source = safe_target(root, name)
         if source.exists():
             destination = backup.joinpath(*PurePosixPath(name).parts)
@@ -161,7 +179,7 @@ def restore(archive: Path, root: Path, *, apply: bool = False) -> dict:
     written: list[str] = []
     moved: list[str] = []
     try:
-        for name in obsolete_code:
+        for name in obsolete:
             safe_target(root, name).unlink()
             moved.append(name)
         # Write manifest last. If interrupted the preflight rejects the mixed tree.

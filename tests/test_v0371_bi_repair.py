@@ -13,9 +13,10 @@ def test_single_entry_point_for_every_bi_surface():
     shell=(STATIC/'index.html').read_text()
     assert f'/assets/perspective-loader.js?v={__import__("timepilot").__version__}' in shell
     assert shell.index('perspective-loader.js')<shell.index('native-bi.js')
-    for name in ('native-bi.js','project-bi-ui.js','data-assets-ui.js','feature-perspective-bridge.js'):
+    for name in ('native-bi.js','project-bi-ui.js','data-assets-ui.js','feature-perspective-bridge.js','modeling-ui.js','result-workbench-ui.js'):
         source=(STATIC/name).read_text()
-        assert 'TimePilotPerspectiveLoader.load()' in source
+        assert 'TimePilotPerspectiveLoader.claim(' in source
+        assert 'TimePilotPerspectiveLoader.load()' not in source
         assert "import('/assets/native-bi/perspective-entry.js" not in source
         assert '/perspective-entry.js?v=' not in source
 
@@ -88,5 +89,8 @@ def test_real_chrome_ci_must_record_all_thirty_roundtrips():
 
 def test_perspective_transport_teardown_is_serialized_across_page_navigation():
     source=(ROOT/'frontend/native-bi/src/main.js').read_text(encoding='utf-8')
-    assert 'let releaseChain = Promise.resolve()' in source
-    assert 'releaseChain.catch(() => {}).then(() => releasePerspectiveResources(previous, bounded))' in source
+    assert 'createWorkspaceLifecycle(releaseWorkspace)' in source
+    assert 'await releasePerspectiveResources(previous,bounded)' in source
+    lifecycle=(ROOT/'frontend/native-bi/src/workspace-lifecycle.mjs').read_text()
+    assert 'check();await release();check();' in lifecycle
+    assert 'const task=tail.then(fn)' in lifecycle

@@ -15,13 +15,18 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from release_integrity import check_tree, check_runtime_tree, project_version
+from release_integrity import check_tree, check_target_source, check_runtime_tree, project_version
 
 
 def inspect(*, require_runtime: bool = False, integration: bool = False,
             require_bundle: bool = False, strict_extra: bool = False,
-            source_only: bool = False, strict_source: bool = False) -> dict:
-    if source_only or strict_source or strict_extra:
+            source_only: bool = False, strict_source: bool = False,
+            allow_local_npm_lock: bool = False) -> dict:
+    local_lock = None
+    if allow_local_npm_lock:
+        issues, manifest, local_lock = check_target_source(ROOT)
+        warnings = []
+    elif source_only or strict_source or strict_extra:
         issues, manifest = check_tree(ROOT, detect_extra=strict_extra)
         warnings = []
     else:
@@ -31,7 +36,7 @@ def inspect(*, require_runtime: bool = False, integration: bool = False,
         'issues': issues, 'warnings': warnings,
         'python_executable': sys.executable,
         'python_version': '.'.join(map(str, sys.version_info[:3])),
-        'dependencies': {}, 'bundle': None,
+        'dependencies': {}, 'bundle': None, 'local_unsigned_npm_lock_sha256': local_lock,
     }
     if require_runtime and sys.version_info[:2] != (3, 12):
         issues.append(f'Existing Python 3.12 is required for this release; active: {report["python_version"]}')
@@ -106,7 +111,8 @@ def inspect(*, require_runtime: bool = False, integration: bool = False,
             issues.append(f'Python package import failed: {type(exc).__name__}: {exc}')
     if integration and not issues:
         for mod, package in (('duckdb', 'duckdb'), ('pyarrow', 'pyarrow'),
-                             ('perspective', 'perspective-python'), ('playwright', 'playwright')):
+                             ('perspective', 'perspective-python'), ('playwright', 'playwright'),
+                             ('statsmodels', 'statsmodels')):
             try:
                 ver = importlib.metadata.version(package)
                 report['dependencies'][mod] = ver
@@ -143,11 +149,16 @@ def main() -> int:
     p.add_argument('--strict-extra', action='store_true')
     p.add_argument('--strict-source', action='store_true')
     p.add_argument('--source-only', action='store_true')
+    p.add_argument('--allow-local-npm-lock', action='store_true',
+                   help='Target-host check: allow only a validated generated npm lock; never a source release exemption')
     p.add_argument('--json', action='store_true')
     args = p.parse_args()
+    if args.allow_local_npm_lock and not (args.source_only and args.strict_extra):
+        p.error('--allow-local-npm-lock requires --source-only --strict-extra')
     report = inspect(require_runtime=args.require_runtime, integration=args.integration,
                      require_bundle=args.require_bundle, strict_extra=args.strict_extra,
-                     source_only=args.source_only, strict_source=args.strict_source)
+                     source_only=args.source_only, strict_source=args.strict_source,
+                     allow_local_npm_lock=args.allow_local_npm_lock)
     if args.json:
         print(json.dumps(report, indent=2, ensure_ascii=False))
     else:

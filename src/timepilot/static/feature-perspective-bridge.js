@@ -11,36 +11,42 @@
   const status=(message)=>{const el=document.getElementById('tp-fl2-viewer-status');if(el)el.textContent=message;};
   async function dispose(){
     generation++;ready=false;activeKey=null;workspaceSet=null;sourceSha=null;lastComparison=null;
-    if(module){try{await module.disposePerspective()}catch{}}
-    module=null;
+    const previous=module;module=null;
+    if(previous){try{await previous.disposePerspective()}catch{}}
   }
   async function mount({pid,aid,vid='base',artifact=null,setId=null,sha=null,api}){
     const slot=document.getElementById('tp-fl2-perspective');
     if(!slot)throw Error('当前页面未建立 Perspective 显示容器');
     const key=[pid,aid,vid,artifact||'source'].join('|');
-    if(ready&&key===activeKey&&slot.querySelector('perspective-viewer'))return;
+    if(ready&&module?.isCurrent()&&key===activeKey&&slot.querySelector('perspective-viewer'))return;
     const prevReady=ready,prevKey=activeKey;
+    const previous=module;
+    const priorTask=prevReady&&previous&&prevKey?.split('|').slice(0,3).join('|')===key.split('|').slice(0,3).join('|')
+      ? (async()=>{try{return await previous.savePerspectiveState()}catch{return null}})():Promise.resolve(null);
     const g=++generation; ready=false;lastError=null;lastComparison=null;
+    const lease=window.TimePilotPerspectiveLoader.claim(slot,()=>g===generation);
     status('正在加载原生 Perspective 工作区…');
     try {
-      if(!module)module=await window.TimePilotPerspectiveLoader.load();
-      if(g!==generation)return;
-      const prior=prevReady && prevKey?.split('|').slice(0,3).join('|')===key.split('|').slice(0,3).join('|')
-        ? await module.savePerspectiveState().catch(()=>null):null;
+      const prior=await priorTask;if(!lease.isCurrent())return;
+      const loaded=await lease.load();if(!lease.isCurrent())return;
+      module=loaded;
       const saved=setId?await api('/sets/'+u(setId)+'/viewer-state'):null;
+      if(!lease.isCurrent())return;
       const wanted=saved?.status==='ready'&&saved.workspace?saved.workspace:prior;
-      if(artifact){lastComparison=await module.mountFeatureComparison(slot,wsUrl(pid,aid,vid,artifact),wanted);
+      if(artifact){const comparison=await loaded.mountFeatureComparison(slot,wsUrl(pid,aid,vid,artifact),wanted);
+        if(!lease.isCurrent())return;lastComparison=comparison;
         if(Number(lastComparison?.panel_count)<2)throw Error('正式特征面板未建立，无法确认源表与结果表同时显示');
       }
       else {
-        await module.mountPerspectiveRemote(slot,wsUrl(pid,aid,vid));
-        if(wanted)await module.restorePerspectiveState(wanted);
+        await loaded.mountPerspectiveRemote(slot,wsUrl(pid,aid,vid));
+        if(!lease.isCurrent())return;
+        if(wanted)await loaded.restorePerspectiveState(wanted);
       }
-      if(g!==generation)return;
+      if(!lease.isCurrent())return;
       activeKey=key;ready=true;viewerRevision=saved?.viewer_revision||0;
       workspaceSet=setId;sourceSha=sha;
       status(artifact?'已加载完整源表与正式特征结果':'已加载固定版本原始数据');
-    } catch(e){ready=false;lastError=e?.message||String(e||'未知错误');status('工作区加载失败：'+lastError);throw e;}
+    } catch(e){if(!lease.isCurrent()||e?.name==='StaleWorkspaceError')return;ready=false;lastError=e?.message||String(e||'未知错误');status('工作区加载失败：'+lastError);throw e;}
   }
   async function save(api){
     if(!ready||!module||!workspaceSet||!sourceSha)throw Error('先加载特征结果和特征集');

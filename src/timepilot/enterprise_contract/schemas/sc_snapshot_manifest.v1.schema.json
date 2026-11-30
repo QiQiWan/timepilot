@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/sc_snapshot_manifest.v1.schema.json",
+  "title": "Immutable Dataset Snapshot Manifest",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": "scsnap-1.0"
+    },
+    "contract_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "contract_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "snapshot_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "source_system": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_snapshot_ref": {
+      "type": "string",
+      "minLength": 1
+    },
+    "row_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "content_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "storage_uri": {
+      "type": "string",
+      "minLength": 1
+    },
+    "quality_run_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "lineage_ref": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "required": [
+    "schema_version",
+    "contract_id",
+    "contract_version",
+    "snapshot_id",
+    "created_at",
+    "source_system",
+    "source_snapshot_ref",
+    "row_count",
+    "content_sha256",
+    "storage_uri",
+    "quality_run_id",
+    "lineage_ref"
+  ],
+  "additionalProperties": false
+}

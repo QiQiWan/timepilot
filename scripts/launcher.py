@@ -573,13 +573,24 @@ def main() -> int:
         run(sys.executable, '-m', 'timepilot', 'worker-status', env=env)
     elif args.command == 'release-gate':
         mode = args.mode if args.mode in ('source','offline','physical','browser') else 'source'
-        params = [sys.executable, 'scripts/release_gate_v0406.py', '--mode', mode]
+        if mode == 'offline':
+            # Offline archive physical verification retains the dedicated gate.
+            params = [sys.executable, 'scripts/release_gate_v0406.py', '--mode', 'offline']
+            if args.wheelhouse:
+                params += ['--wheelhouse', str(Path(args.wheelhouse).expanduser().resolve())]
+            if args.archive:
+                params += ['--archive', str(Path(args.archive).expanduser().resolve())]
+        else:
+            # Source and physical regression use the current, resumable suite.
+            if args.wheelhouse or args.archive:
+                raise SystemExit('--wheelhouse/--archive apply only to offline acceptance')
+            params = [sys.executable, 'scripts/qa_release.py', '--scope', 'all']
+            if mode == 'physical':
+                params += ['--physical', '--browser-smoke']
+            elif mode == 'browser':
+                params += ['--browser-smoke']  # Mock API smoke, never physical E2E.
         if args.output:
             params += ['--out', str(Path(args.output).expanduser().resolve())]
-        if args.wheelhouse:
-            params += ['--wheelhouse', str(Path(args.wheelhouse).expanduser().resolve())]
-        if args.archive:
-            params += ['--archive', str(Path(args.archive).expanduser().resolve())]
         run(*params, env=env)
     elif args.command == 'package':
         run(sys.executable,'scripts/verify_installation.py','--source-only',env=env)

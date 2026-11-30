@@ -1,0 +1,183 @@
+{
+  "$defs": {
+    "StatisticalTest": {
+      "additionalProperties": false,
+      "properties": {
+        "method": {
+          "enum": [
+            "shapiro_wilk",
+            "dagostino_k2",
+            "jarque_bera",
+            "chi_square_gof",
+            "chi_square_independence",
+            "fisher_exact",
+            "one_sample_t",
+            "welch_t",
+            "paired_t",
+            "mann_whitney_u",
+            "wilcoxon_signed_rank",
+            "levene",
+            "anova_oneway",
+            "kruskal_wallis",
+            "ks_two_sample",
+            "pearson_r",
+            "spearman_rho",
+            "pareto_tail_fit"
+          ],
+          "title": "Method",
+          "type": "string"
+        },
+        "column": {
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "Column",
+          "type": "string"
+        },
+        "other_column": {
+          "anyOf": [
+            {
+              "maxLength": 256,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Other Column"
+        },
+        "group_a": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Group A"
+        },
+        "group_b": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Group B"
+        },
+        "reference_mean": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reference Mean"
+        },
+        "expected_probabilities": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "type": "number"
+              },
+              "maxProperties": 50,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expected Probabilities"
+        },
+        "threshold": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Threshold"
+        },
+        "design": {
+          "enum": [
+            "iid_rows",
+            "paired_rows",
+            "independent_groups"
+          ],
+          "title": "Design",
+          "type": "string"
+        },
+        "design_confirmed": {
+          "title": "Design Confirmed",
+          "type": "boolean"
+        },
+        "design_note": {
+          "maxLength": 800,
+          "minLength": 8,
+          "title": "Design Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "method",
+        "column",
+        "design",
+        "design_confirmed",
+        "design_note"
+      ],
+      "title": "StatisticalTest",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "tests": {
+      "items": {
+        "$ref": "#/$defs/StatisticalTest"
+      },
+      "maxItems": 12,
+      "minItems": 1,
+      "title": "Tests",
+      "type": "array"
+    },
+    "semantic_sha256": {
+      "anyOf": [
+        {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Semantic Sha256"
+    },
+    "alpha": {
+      "default": 0.05,
+      "exclusiveMaximum": 1,
+      "exclusiveMinimum": 0,
+      "title": "Alpha",
+      "type": "number"
+    }
+  },
+  "required": [
+    "tests"
+  ],
+  "title": "StatisticalRequest",
+  "type": "object"
+}

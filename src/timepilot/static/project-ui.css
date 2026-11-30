@@ -93,3 +93,7 @@
 .project-tabs{gap:4px;margin-bottom:14px;padding-bottom:7px}
 .project-tabs a{padding:8px 11px;font-size:13px}
 .project-tabs+div.panel,.project-tabs+section{margin-top:4px}
+
+/* v0.41.8: next action after a signed publish batch. */
+.tp-import-next{margin-top:14px;padding:14px;border:1px solid var(--border,#dbe3ed);border-radius:9px;background:var(--surface-2,#f4f7fa)}
+.tp-import-next p{margin:6px 0 12px}

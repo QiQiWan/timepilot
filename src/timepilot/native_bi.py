@@ -525,8 +525,22 @@ class NativeBIService(NativeBIEditMixin):
                                                       'reason':cause+'；保留原文'}
                             else:
                                 type_overrides[field] = kind
+                standard_schema=(lineage or {}).get('standard_schema')
+                if standard_schema is not None:
+                    import re
+                    if set(standard_schema)!=set(fields):
+                        raise NativeBIError('标准化字段与原生 BI 字段不一致')
+                    for kind in standard_schema.values():
+                        match=re.fullmatch(r'DECIMAL\(([1-9][0-9]?),([0-9]{1,2})\)',kind)
+                        if kind not in ('VARCHAR','TIMESTAMPTZ','DATE','BOOLEAN','BIGINT','DOUBLE') and not (
+                                match and 0<=int(match[2])<=int(match[1])<=38):
+                            raise NativeBIError('未支持的标准字段类型')
+                    type_overrides=dict(standard_schema)
+                    suggestions={field:{'physical_type':kind,'semantic_type':'unknown','reason':'标准合同显式类型'}
+                                 for field,kind in standard_schema.items()}
+                cast_op='CAST' if standard_schema is not None else 'TRY_CAST'
                 select_fields = ', '.join(
-                    f"TRY_CAST({quote_identifier(field)} AS {type_overrides[field]}) AS {quote_identifier(field)}"
+                    f"{cast_op}({quote_identifier(field)} AS {type_overrides[field]}) AS {quote_identifier(field)}"
                     if field in type_overrides else quote_identifier(field) for field in fields
                 )
                 path_out = str(temp_target).replace("'", "''")

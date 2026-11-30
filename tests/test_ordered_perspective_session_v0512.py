@@ -95,10 +95,16 @@ def test_frontend_retires_old_view_before_detaching_dom():
     root = Path(__file__).resolve().parents[1]
     source = (root / 'src/timepilot/static/native-bi.js').read_text(encoding='utf-8')
     remote = source.split('async function loadVirtual(', 1)[1].split('async function displayArrow(', 1)[0]
-    assert remote.index('await module.disposePerspective()') < remote.index('slot.innerHTML=')
     local = source.split('async function displayArrow(', 1)[1].split('async function getArrow(', 1)[0]
-    assert local.index('await module.disposePerspective()') < local.index('slot.innerHTML=')
+    # The shared lifecycle, not an unscoped call from each page, retires the old
+    # viewer before a new mount can replace the host DOM.
+    for block in (remote, local):
+        assert 'lease.isCurrent()' in block
+        assert 'await module.disposePerspective()' not in block
     wrapper = (root / 'frontend/native-bi/src/main.js').read_text(encoding='utf-8')
-    for header in ('mountPerspective(container', 'mountPerspectiveRemote(container'):
-        block = wrapper.split('export async function ' + header, 1)[1].split('export async function ', 1)[0]
-        assert block.index('await disposePerspective()') < block.index('await initialize()')
+    lifecycle = (root / 'frontend/native-bi/src/workspace-lifecycle.mjs').read_text(encoding='utf-8')
+    assert 'createWorkspaceLifecycle(releaseWorkspace)' in wrapper
+    assert 'check();await release();check();' in lifecycle
+    assert 'container.replaceChildren()' in wrapper
+    assert 'return lifecycle.replace(async check=>' in wrapper
+    assert 'options.ownerCheck?.()' in wrapper

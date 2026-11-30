@@ -50,7 +50,7 @@
       <h4>确认数据处理规则</h4><p class="muted small">原始文件与单元格坐标保持不变。缺失值不填补，跨来源冲突保留并标记。候选口径来自样本，可能未包含全部标签。</p>
       <div class="grid grid-2"><div class="field"><label for="agent-scope">统计口径</label><select id="agent-scope"><option value="">请选择口径</option><option value="__keep__">保留全部口径并分别标记（不合并）</option>${scopes.map(x=>`<option value="${H(x)}">${H(x)}</option>`).join('')}</select></div>
       <div class="field"><label for="agent-metric">预测目标数值列</label><select id="agent-metric"><option value="">自动识别（需要确认的情况请手动选）</option>${metric.map(x=>`<option value="${H(x)}">${H(x)}</option>`).join('')}</select></div>
-      <div class="field"><label for="agent-series">序列标识列（可选）</label><select id="agent-series"><option value="">按来源和业务维度形成序列</option>${opts.map(x=>`<option value="${H(x)}">${H(x)}</option>`).join('')}</select></div>
+      <div class="field"><label for="agent-series">序列标识列（可选）</label><select id="agent-series"><option value="">按来源和业务维度形成序列</option>${opts.map(x=>`<option value="${H(x)}">${H(x)}</option>`).join('')}</select></div><label class="check-row"><input id="agent-canonical-identity" type="checkbox"> 按已审核唯一编码形成实体（显示名称变更不拆分序列；仍按来源和统计口径隔离）</label>
       <div class="field"><label for="agent-availability">真实发布时间列（如有）</label><select id="agent-availability"><option value="">自动识别 / 原文件没有</option>${opts.map(x=>`<option value="${H(x)}">${H(x)}</option>`).join('')}</select></div><div class="field"><label for="agent-duplicate">重复数据</label><select id="agent-duplicate"><option value="keep_and_flag">全部保留并标记</option><option value="drop_identical">仅剔除完全相同观测（须额外确认）</option></select></div></div>
       <div class="agent-issues">${plan.issues.map(x=>`<label class="agent-issue"><input type="checkbox" name="agent-review" value="${H(x.code)}"><span><strong>${H(x.title)}</strong><small>${H(x.reason)}</small></span></label>`).join('') || '<p class="muted">当前未发现必须确认的字段歧义。仍请核对映射与数据口径。</p>'}</div>
       <label class="agent-consent"><input id="agent-confirm" type="checkbox"> 已核对上述数据定义，确认生成新版本（不会启动训练）</label>
@@ -74,6 +74,8 @@
     const scope=document.getElementById('agent-scope')?.value||'';
     const metric=document.getElementById('agent-metric')?.value||'';
     const series=document.getElementById('agent-series')?.value||'';
+    const canonical=document.getElementById('agent-canonical-identity')?.checked||false;
+    if(canonical&&!series){slot.innerHTML=error('请先选择已审核的唯一业务编码列');return}
     const availability=document.getElementById('agent-availability')?.value||'';
     const duplicate=document.getElementById('agent-duplicate')?.value||'keep_and_flag';
     if(!document.getElementById('agent-confirm')?.checked){slot.innerHTML=error('请先确认数据定义和执行操作');return}
@@ -82,7 +84,7 @@
     const decision={plan_sha256:plan.plan_sha256,confirm:true,acknowledged_issues:reviewed,
       scope_selection_mode:scope==='__keep__'?'keep_separate':'explicit',
       allowed_scopes:scope&&scope!=='__keep__'?[scope]:[],
-      duplicate_policy:duplicate,field_mapping:series?{series_id:series}:{}};
+      duplicate_policy:duplicate,field_mapping:series?{series_id:series}:{},canonical_entity_identity:canonical};
     if(metric)decision.metric_column=metric;
     button.disabled=true;agentPolling=true;slot.innerHTML=busyLabel('已确认，正在创建不可变数据版本…');
     try{

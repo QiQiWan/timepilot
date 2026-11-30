@@ -1,0 +1,32 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "columns": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 12,
+      "minItems": 1,
+      "title": "Columns",
+      "type": "array"
+    },
+    "semantic_sha256": {
+      "anyOf": [
+        {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Semantic Sha256"
+    }
+  },
+  "required": [
+    "columns"
+  ],
+  "title": "DistributionRequest",
+  "type": "object"
+}

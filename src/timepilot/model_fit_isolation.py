@@ -126,7 +126,7 @@ def supervise(command, *, seconds=FIT_SECONDS, max_cpu_seconds=CPU_SECONDS,
 
 
 def fit_fold(train_x,train_y,validation_x,validation_y,*,kind,family,features,
-             importance=False,seed=42,seconds=FIT_SECONDS,stop_check=None):
+             importance=False,seed=42,seconds=FIT_SECONDS,stop_check=None,preprocessing="default",capture_state=False):
     import numpy as np
     if family not in ('linear','forest') or kind not in ('regression','binary_classification'):
         raise ModelTaskError('Estimator family outside fixed training allowlist')
@@ -139,7 +139,7 @@ def fit_fold(train_x,train_y,validation_x,validation_y,*,kind,family,features,
         inputs=root/'input.npz';outputs=root/'output.json'
         np.savez_compressed(inputs,train_x=train_x,train_y=train_y,
                             validation_x=validation_x,validation_y=validation_y)
-        request={'kind':kind,'family':family,'features':features,'importance':bool(importance),'seed':int(seed)}
+        request={'kind':kind,'family':family,'features':features,'importance':bool(importance),'seed':int(seed),'preprocessing':preprocessing,'capture_state':bool(capture_state)}
         (root/'request.json').write_text(json.dumps(request),encoding='utf-8')
         env=os.environ.copy()
         for key in ('OMP_NUM_THREADS','OPENBLAS_NUM_THREADS','MKL_NUM_THREADS','NUMEXPR_NUM_THREADS','VECLIB_MAXIMUM_THREADS'):
@@ -150,13 +150,32 @@ def fit_fold(train_x,train_y,validation_x,validation_y,*,kind,family,features,
         cost=supervise(cmd,seconds=seconds,max_cpu_seconds=seconds,max_rss_bytes=RSS_BYTES,
                        env=env,failure_path=root/'failure.json',stop_check=stop_check)
         if not outputs.is_file():raise ModelTaskError('MODEL_CHILD_NO_RESULT: isolated estimator returned no result')
-        if outputs.stat().st_size>4*1024*1024:
+        if outputs.stat().st_size>(16 if capture_state else 4)*1024*1024:
             raise ModelTaskError('MODEL_CHILD_OVERSIZE: bounded prediction payload exceeded')
         data=json.loads(outputs.read_text(encoding='utf-8'))
         if data.get('rows')!=len(validation_x) or len(data.get('predictions',[]))!=len(validation_x):
             raise ModelTaskError('MODEL_CHILD_LENGTH_MISMATCH: validation output was incomplete')
         predictions=np.asarray(data['predictions'],dtype=float)
         if not np.isfinite(predictions).all():raise ModelTaskError('MODEL_CHILD_NONFINITE: nonfinite predictions')
+        if preprocessing!='default':
+            from .model_adapters.preprocessing import RECIPES
+            import hashlib
+            proof=data.get('preprocessing')
+            a=np.asarray(train_x,dtype='<f8').copy(order='C');a[np.isnan(a)]=np.nan
+            if preprocessing not in RECIPES or not isinstance(proof,dict) or proof.get('recipe')!=preprocessing or proof.get('fit_scope')!='training_fold_only' or not proof.get('fitted_parameters') or not isinstance(proof.get('output_features'),int) or not 1<=proof['output_features']<=len(features) or proof.get('input_features')!=features or proof.get('training_rows')!=len(train_x) or proof.get('train_x_sha256')!=hashlib.sha256(a.tobytes()).hexdigest():
+                raise ModelTaskError('MODEL_CHILD_PREPROCESSING_RECEIPT_MISMATCH')
+            cost['preprocessing']=proof
+        if capture_state:
+            from .model_adapters.frozen_tabular import predict, training_digest
+            state=data.get('model_state')
+            if (not isinstance(state,dict) or state.get('training_matrix_sha256')!=training_digest(train_x,train_y)
+                    or state.get('features')!=features or state.get('training_rows')!=len(train_x)
+                    or state.get('recipe')!=preprocessing or state.get('task')!=kind or state.get('family')!=family):
+                raise ModelTaskError('MODEL_CHILD_STATE_RECEIPT_MISMATCH')
+            reconstructed=predict(state,validation_x,features)
+            if not np.allclose(reconstructed,predictions,rtol=1e-9,atol=1e-9):
+                raise ModelTaskError('MODEL_CHILD_STATE_PREDICTION_MISMATCH')
+            cost['model_state']=state
         return predictions,data.get('importance'),cost
 
 
@@ -169,10 +188,18 @@ def _child(root):
     arrays=np.load(root/'input.npz',allow_pickle=False)
     with threadpool_limits(limits=1):
         pred,model=_fit_predict(arrays['train_x'],arrays['train_y'],arrays['validation_x'],
-             request['kind'],family=request['family'],seed=request['seed'],return_model=True)
+             request['kind'],family=request['family'],seed=request['seed'],return_model=True,preprocessing=request.get('preprocessing','default'))
         importance=(permutation_importance(model,arrays['validation_x'],arrays['validation_y'],
                      request['features'],request['kind']=='binary_classification',seed=request['seed'])
                     if request['importance'] else None)
+    proof=None
+    if request.get('preprocessing','default')!='default':
+        from .model_adapters.preprocessing import receipt
+        proof=receipt(model,request['preprocessing'],arrays['train_x'],request['features'])
+    state=None
+    if request.get('capture_state'):
+        from .model_adapters.frozen_tabular import export_state
+        state=export_state(model,request['kind'],request['family'],request['preprocessing'],request['features'],arrays['train_x'],arrays['train_y'])
     pred=np.asarray(pred,dtype=float)
     if len(pred)!=len(arrays['validation_x']) or not np.isfinite(pred).all():
         raise ValueError('Invalid isolated predictions')
@@ -180,7 +207,7 @@ def _child(root):
     temp=root/'output.tmp'
     with temp.open('w',encoding='utf-8') as stream:
         json.dump({'rows':len(pred),'predictions':[float(x) for x in pred],
-                   'importance':importance},stream,allow_nan=False)
+                   'importance':importance,'preprocessing':proof,'model_state':state},stream,allow_nan=False)
     temp.replace(root/'output.json')
 
 

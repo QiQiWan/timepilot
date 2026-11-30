@@ -12,7 +12,7 @@
   const api=(path,opts={})=>ctx.req('/data-assets'+path,opts);
   const link=(a,v,tail='')=>`/data-assets/${U(a)}/versions/${U(v)}${tail}`;
   function note(t){return `<div class="helper warning">${E(t)}</div>`}
-  async function release(){if(nativeMounted&&nativeModule){try{await nativeModule.disposePerspective()}catch{}}nativeMounted=false;nativeModule=null;}
+  async function release(){generation++;const previous=nativeModule;nativeMounted=false;nativeModule=null;if(previous){try{await previous.disposePerspective()}catch{}}}
   function renderList(list){ctx.root.innerHTML=`<div class="page-heading"><div><h1>统一数据资产</h1><p>一次导入，版本共用。筛选、趋势、原生 BI 和预测草稿引用同一份数据。</p></div><a class="button button-primary" href="/imports">导入数据</a></div><div class="panel"><h2>可用数据资产</h2>${list.length?list.map(x=>`<a class="bi-dataset-item" href="${link(x.asset_id,x.current_version)}"><b>${E(x.name)}</b><span>${fmt(x.version_count)} 个版本 · 引用原始文件 · ${E(x.source_kind)}</span></a>`).join(''):'<p class="muted">尚无已转换的数据版本，请先导入并确认。</p>'}</div>`;}
   function getSelection(){const filters={};for(const n of ['country','brand','vehicle','source_name','statistical_scope']){
     const v=document.getElementById('asset-filter-'+n)?.value;if(v&&v!=='__all__')filters[n]=[v];
@@ -64,7 +64,7 @@
     document.getElementById('asset-views').innerHTML=views.length?views.map(v=>`<button type="button" class="button button-small" data-asset="load-view" data-view-id="${E(v.view_id)}">${E(v.name)} · ${fmt(v.summary_at_save?.rows)} 行</button><a class="button button-small" href="${link(id,vid,'/native')}?view_id=${U(v.view_id)}">原生 BI</a><a class="button button-small" href="/imports/${U(asset.import_id)}/versions/${U(vid)}/workbench?view_id=${U(v.view_id)}">用于预测</a>`).join(''):'暂无保存视图。可在预测工作台中保存当前选择。';
     await updateData();
   }
-  async function nativePage(id,vid){await release();asset=await api('/'+U(id));version=await api('/'+U(id)+'/versions/'+U(vid));
+  async function nativePage(id,vid){const pageCurrent=window.TimePilotPerspectiveLoader.capturePage();await release();if(!pageCurrent())return;const loadGeneration=generation;const live=()=>pageCurrent()&&loadGeneration===generation;const a=await api('/'+U(id));if(!live())return;const v=await api('/'+U(id)+'/versions/'+U(vid));if(!live())return;asset=a;version=v;
     const query=new URLSearchParams(location.search);
     const viewId=query.get('view_id');
     if(!viewId&&query.has('selection')){
@@ -72,25 +72,27 @@
       if(!incoming||typeof incoming!=='object')throw new Error('筛选条件格式不正确');
       selected={filters:incoming.filters||{},date_from:incoming.date_from||null,date_to:incoming.date_to||null};
     }
-    if(viewId){const saved=await api(`/${U(id)}/versions/${U(vid)}/views/${U(viewId)}`);
+    if(viewId){const saved=await api(`/${U(id)}/versions/${U(vid)}/views/${U(viewId)}`);if(!live())return;
       selected={filters:{...saved.selection.filters},date_from:saved.selection.date_from||null,date_to:saved.selection.date_to||null};}
     ctx.root.innerHTML=`<div class="page-heading"><div><h1>原生 BI · ${E(version.name)}</h1><p>直接引用现有不可变数据版本。拖拽透视、图表和字段筛选由 Perspective 执行。</p></div><div class="action-row"><a class="button" href="${ctx.projectId?'/projects/'+U(ctx.projectId)+'/data/'+U(id):link(id,vid)}">返回数据资产</a>${ctx.projectId?'<button class="button button-primary" data-project="make-editable">生成可编辑工作副本</button>':''}</div></div><div class="panel"><div class="smart-actions"><button type="button" class="button" data-asset="pivot">透视</button><button type="button" class="button" data-asset="bar">柱状图</button><button type="button" class="button" data-asset="grid">明细网格</button><button type="button" class="button" data-asset="reconnect">重新连接</button></div><div id="asset-native-root" style="min-height:500px"><p class="muted">正在加载已编译的 Perspective...</p></div></div>`;
-    const el=document.getElementById('asset-native-root');try{
-      await ctx.req('/ready');
-      nativeModule=await window.TimePilotPerspectiveLoader.load();
+    const el=document.getElementById('asset-native-root');const g=++generation;
+    const lease=window.TimePilotPerspectiveLoader.claim(el,()=>g===generation);
+    try{
+      await ctx.req('/ready');if(!lease.isCurrent())return;
+      const loaded=await lease.load();if(!lease.isCurrent())return;nativeModule=loaded;
       const proto=location.protocol==='https:'?'wss:':'ws:';
       const url=`${proto}//${location.host}/api/v1/native-bi/linked/${U(id)}/versions/${U(vid)}/ws?selection=${encodeURIComponent(JSON.stringify(selected))}`;
-      await nativeModule.mountPerspectiveRemote(el,url);nativeMounted=true;
-    }catch(e){el.innerHTML=note(`正式 BI 未就绪：${e.message}。请使用统一启动入口检查编译和运行依赖。`)}
+      await loaded.mountPerspectiveRemote(el,url);if(!lease.isCurrent())return;nativeMounted=true;
+    }catch(e){if(!lease.isCurrent()||e?.name==='StaleWorkspaceError')return;el.innerHTML=note(`正式 BI 未就绪：${e.message}。请使用统一启动入口检查编译和运行依赖。`)}
   }
-  async function render(context){ctx=context;generation++;await release();
+  async function render(context){const pageCurrent=window.TimePilotPerspectiveLoader.capturePage();ctx=context;generation++;await release();if(!pageCurrent())return;
     const parts=(ctx.route||location.pathname).split('/').filter(Boolean);
-    if(parts.length===1){renderList(await api(''));return}
+    if(parts.length===1){const data=await api('');if(pageCurrent())renderList(data);return}
     if(parts[0]!=='data-assets'||parts[2]!=='versions'){ctx.root.innerHTML=note('资产页面路径无效');return}
     const newAssetVersion=parts[1]+':'+parts[3];
     if(current!==newAssetVersion){selected={filters:{},date_from:null,date_to:null};current=newAssetVersion}
     try{if(parts[4]==='native')await nativePage(parts[1],parts[3]);else await detail(parts[1],parts[3]);}
-    catch(e){ctx.root.innerHTML=note(e.message)}
+    catch(e){if(pageCurrent())ctx.root.innerHTML=note(e.message)}
   }
   function changed(event){if(!event.target.matches('[data-asset-change]'))return false;
     selected=getSelection();void updateData();return true;}

@@ -250,6 +250,12 @@ class ModelPredictionAssets:
              'perspective_format':'parquet' if row['parquet_rel'] else 'verified_csv_fallback',
              'data_policy':'read_only_validation_predictions; immutable; source_and_revision_bound'}
 
+    def verified_csv_file(self, pid, tid, run_id):
+        """Return verified immutable CSV for a single, authorized model run."""
+        asset = self.get(pid, tid, run_id)
+        metadata = self._read_metadata(pid, tid, asset['revision'], run_id)
+        return self._inside(metadata['csv_rel']), asset
+
     def source_file(self,pid,tid,run_id,asset_id):
         asset=self.get(pid,tid,run_id)
         if asset['asset_id']!=asset_id:raise KeyError('Prediction asset does not belong to this model run')

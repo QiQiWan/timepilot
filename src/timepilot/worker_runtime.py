@@ -169,20 +169,53 @@ def _build_unlocked(role: str, settings) -> WorkerRuntime:
                     from timepilot.model_task_store import ModelTaskStore
                     from timepilot.model_task_execution import ModelTaskRunService
                     modeling = ModelingWorkbench(projects, native)
+                    from timepilot.generic_assets import GenericAssetStore
+                    from timepilot.data_platform import DataPlatform
+                    from timepilot.data_foundation.service import DataFoundationService
+                    modeling.data_foundation = DataFoundationService(
+                        projects, DataPlatform(projects,native,GenericAssetStore(imports)))
                     model_tasks = ModelTaskStore(projects, modeling)
                     model_runs = ModelTaskRunService(model_tasks, modeling)
-                    services.update(model_tasks=model_tasks, model_task_runs=model_runs)
+                    from timepilot.data_foundation.feature_studies import FeatureStudies
+                    feature_studies = FeatureStudies(modeling.data_foundation)
+                    from timepilot.data_foundation.sequence_jobs import SequenceJobs
+                    sequence_jobs=SequenceJobs(modeling.data_foundation)
+                    from timepilot.data_foundation.partition_jobs import PartitionJobs
+                    partition_jobs=PartitionJobs(modeling.data_foundation)
+                    from timepilot.data_foundation.partition_training import PartitionTraining
+                    partition_training=PartitionTraining(modeling.data_foundation)
+                    from timepilot.data_foundation.partition_forecasts import PartitionForecasts
+                    partition_forecasts=PartitionForecasts(modeling.data_foundation)
+                    from timepilot.data_foundation.forecast_cycles import ForecastCycles
+                    forecast_cycles=ForecastCycles(modeling.data_foundation)
+                    services.update(model_tasks=model_tasks, model_task_runs=model_runs, feature_studies=feature_studies,sequence_jobs=sequence_jobs,partition_jobs=partition_jobs,partition_training=partition_training,partition_forecasts=partition_forecasts,forecast_cycles=forecast_cycles)
                     def _run_feature_and_model():
                         worked = feature_cycle(jobs, coordinator)
                         trained = model_runs.work_once()
-                        return bool(worked or trained)
+                        studied = feature_studies.work_once()
+                        sequenced = sequence_jobs.work_once()
+                        partitioned = partition_jobs.work_once()
+                        large_trained=partition_training.work_once()
+                        cycle_worked=forecast_cycles.work_once()
+                        forecast_worked=partition_forecasts.work_once()
+                        return bool(worked or trained or studied or sequenced or partitioned or large_trained or cycle_worked or forecast_worked)
                     action = _run_feature_and_model
                 else:
                     from timepilot.project_publication import ProjectPublicationJobs
                     publications = ProjectPublicationJobs(projects, native)
                     services['publication_jobs'] = publications
-                    action = lambda: publication_cycle(
-                        publications, projects, native, semantic, jobs, coordinator)
+                    from timepilot.data_foundation.service import DataFoundationService
+                    from timepilot.data_foundation.standardization_jobs import StandardizationJobs
+                    from timepilot.generic_assets import GenericAssetStore
+                    from timepilot.data_platform import DataPlatform
+                    standard_jobs = StandardizationJobs(DataFoundationService(
+                        projects, DataPlatform(projects,native,GenericAssetStore(imports))))
+                    services['standardization_jobs'] = standard_jobs
+                    def _publication_and_standardization():
+                        published = publication_cycle(publications, projects, native, semantic, jobs, coordinator)
+                        standardized = standard_jobs.work_once()
+                        return bool(published or standardized)
+                    action = _publication_and_standardization
             else:
                 # Agent uses its complete *tool* dependency graph, without any
                 # FastAPI routers, feature queues, or worker threads.

@@ -15,6 +15,7 @@ export async function releasePerspectiveResources(resources, bounded) {
     if (viewer && typeof viewer.remove === 'function') viewer.remove();
   } else if (viewer) {
     await attempt(() => viewer.delete(), '释放本地工作区', 2500);
+    if (typeof viewer.remove === 'function') viewer.remove();
   }
   if (table && localTable) {
     await attempt(() => table.delete(), '释放本地 Arrow 表', 2500);

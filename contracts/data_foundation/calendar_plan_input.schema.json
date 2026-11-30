@@ -1,0 +1,376 @@
+{
+  "$defs": {
+    "CalendarHorizon": {
+      "additionalProperties": false,
+      "description": "A natural month forecast in the reviewed source timezone.",
+      "properties": {
+        "months": {
+          "maximum": 12,
+          "minimum": 1,
+          "title": "Months",
+          "type": "integer"
+        },
+        "alignment": {
+          "enum": [
+            "month_start",
+            "month_end"
+          ],
+          "title": "Alignment",
+          "type": "string"
+        }
+      },
+      "required": [
+        "months",
+        "alignment"
+      ],
+      "title": "CalendarHorizon",
+      "type": "object"
+    },
+    "FeatureRule": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_]{0,63}$",
+          "title": "Name",
+          "type": "string"
+        },
+        "source_alias": {
+          "pattern": "^[a-z][a-z0-9_]{0,39}$",
+          "title": "Source Alias",
+          "type": "string"
+        },
+        "operation": {
+          "enum": [
+            "direct",
+            "dimension_lookup",
+            "event_count",
+            "event_active_count",
+            "event_interval_seconds",
+            "graph_out_degree",
+            "graph_in_degree",
+            "external_value",
+            "history_mean",
+            "history_last",
+            "history_count",
+            "history_min",
+            "history_max",
+            "history_sum",
+            "history_std",
+            "history_median",
+            "history_range",
+            "history_p90",
+            "history_mad",
+            "history_zero_fraction",
+            "history_skew",
+            "history_excess_kurtosis",
+            "category_onehot",
+            "direct_zero_indicator",
+            "direct_abs",
+            "direct_log1p",
+            "direct_sqrt"
+          ],
+          "title": "Operation",
+          "type": "string"
+        },
+        "column": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Column"
+        },
+        "relation": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Relation"
+        },
+        "lookback_seconds": {
+          "anyOf": [
+            {
+              "maximum": 31536000,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Lookback Seconds"
+        },
+        "event_type_column": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Event Type Column"
+        },
+        "event_type_value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Event Type Value"
+        },
+        "relation_type_value": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Relation Type Value"
+        },
+        "min_history_points": {
+          "default": 1,
+          "maximum": 4096,
+          "minimum": 1,
+          "title": "Min History Points",
+          "type": "integer"
+        },
+        "categories": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 8,
+          "title": "Categories",
+          "type": "array"
+        },
+        "unknown_policy": {
+          "default": "other",
+          "enum": [
+            "other",
+            "error"
+          ],
+          "title": "Unknown Policy",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "source_alias",
+        "operation"
+      ],
+      "title": "FeatureRule",
+      "type": "object"
+    },
+    "TaskViewInput": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "tp-task-view-1.0",
+          "default": "tp-task-view-1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "compile_backend": {
+          "default": "python",
+          "enum": [
+            "python",
+            "duckdb"
+          ],
+          "title": "Compile Backend",
+          "type": "string"
+        },
+        "bundle_id": {
+          "pattern": "^[a-f0-9]{24}$",
+          "title": "Bundle Id",
+          "type": "string"
+        },
+        "anchor_alias": {
+          "pattern": "^[a-z][a-z0-9_]{0,39}$",
+          "title": "Anchor Alias",
+          "type": "string"
+        },
+        "anchor_kind": {
+          "default": "temporal",
+          "enum": [
+            "temporal",
+            "row_independent"
+          ],
+          "title": "Anchor Kind",
+          "type": "string"
+        },
+        "anchor_id": {
+          "anyOf": [
+            {
+              "maxLength": 256,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Anchor Id"
+        },
+        "decision_at": {
+          "anyOf": [
+            {
+              "maxLength": 256,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Decision At"
+        },
+        "availability_review": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Availability Review"
+        },
+        "target_at": {
+          "anyOf": [
+            {
+              "maxLength": 256,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target At"
+        },
+        "forecast_horizon_seconds": {
+          "anyOf": [
+            {
+              "maximum": 31536000,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Forecast Horizon Seconds"
+        },
+        "calendar_horizon": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CalendarHorizon"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "target_column": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target Column"
+        },
+        "training_cutoff": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Training Cutoff"
+        },
+        "features": {
+          "items": {
+            "$ref": "#/$defs/FeatureRule"
+          },
+          "maxItems": 48,
+          "minItems": 1,
+          "title": "Features",
+          "type": "array"
+        },
+        "max_rows": {
+          "default": 20000,
+          "maximum": 20000,
+          "minimum": 1,
+          "title": "Max Rows",
+          "type": "integer"
+        },
+        "confirm": {
+          "default": false,
+          "title": "Confirm",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "bundle_id",
+        "anchor_alias",
+        "features"
+      ],
+      "title": "TaskViewInput",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "template": {
+      "$ref": "#/$defs/TaskViewInput"
+    },
+    "months": {
+      "items": {
+        "type": "integer"
+      },
+      "maxItems": 12,
+      "minItems": 1,
+      "title": "Months",
+      "type": "array"
+    }
+  },
+  "required": [
+    "template",
+    "months"
+  ],
+  "title": "CalendarPlanInput",
+  "type": "object"
+}

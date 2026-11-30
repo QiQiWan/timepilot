@@ -26,7 +26,7 @@ test('source trace and native selection use the same signed run and leave origin
   assert.match(ui,/onCell:async \(\{row_id\}\)=>/);
   assert.match(ui,/savedExecution\?\.run_id!==runId/);
   assert.match(ui,/savedExecution\?\.prediction_asset\?\.manifest_sha256!==expectedSha/);
-  assert.match(ui,/await native.focusPredictionRow\?\.\(id\)/);
+  assert.match(ui,/await predictionNative\?\.focusPredictionRow\?\.\(id\)/);
   assert.match(ui,/data-prediction-row-id/);
 });
 test('prediction websocket revokes approval on active and idle connections',()=>{

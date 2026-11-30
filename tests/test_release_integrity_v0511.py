@@ -151,3 +151,20 @@ def test_complete_archive_bootstraps_new_folder_with_hidden_files(tmp_path, sign
         assert (fresh / filename).is_file(), filename
     issues, _ = integrity.check_tree(fresh)
     assert issues == []
+
+
+def test_upgrade_retires_only_byte_identical_release_docs(tmp_path, signed_archive):
+    target=tmp_path/'legacy';target.mkdir();(target/'pyproject.toml').write_bytes((ROOT/'pyproject.toml').read_bytes())
+    folder=target/'docs';folder.mkdir()
+    docs={'docs/OLD_REVIEW.md':b'old signed release','docs/USER_EDITED.md':b'old signed original'}
+    for name,body in docs.items():(target/name).write_bytes(body)
+    (folder/'USER_EDITED.md').write_bytes(b'personal notes')
+    (folder/'MY_NOTES.md').write_bytes(b'not release material')
+    (target/integrity.MANIFEST_NAME).write_text(json.dumps({'files':{name:{'bytes':len(body),'sha256':repair.digest(body)} for name,body in docs.items()}}),encoding='utf-8')
+    dry=repair.restore(signed_archive,target)
+    assert dry['obsolete_release_docs_quarantine']==['docs/OLD_REVIEW.md']
+    assert set(dry['other_untracked_sources_preserved'])>= {'docs/USER_EDITED.md','docs/MY_NOTES.md'}
+    result=repair.restore(signed_archive,target,apply=True)
+    assert result['applied'] and not (folder/'OLD_REVIEW.md').exists()
+    assert (Path(result['backup'])/'docs/OLD_REVIEW.md').read_bytes()==docs['docs/OLD_REVIEW.md']
+    assert (folder/'USER_EDITED.md').read_bytes()==b'personal notes' and (folder/'MY_NOTES.md').read_bytes()==b'not release material'

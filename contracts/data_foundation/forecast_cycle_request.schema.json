@@ -1,0 +1,67 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "name": {
+      "maxLength": 100,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "model_job_id": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Model Job Id",
+      "type": "string"
+    },
+    "model_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Model Sha256",
+      "type": "string"
+    },
+    "first_run_at": {
+      "maxLength": 80,
+      "title": "First Run At",
+      "type": "string"
+    },
+    "interval_seconds": {
+      "maximum": 31622400,
+      "minimum": 60,
+      "title": "Interval Seconds",
+      "type": "integer"
+    },
+    "data_lag_seconds": {
+      "default": 0,
+      "maximum": 316224000,
+      "minimum": 0,
+      "title": "Data Lag Seconds",
+      "type": "integer"
+    },
+    "partition_rows": {
+      "default": 5000,
+      "maximum": 20000,
+      "minimum": 100,
+      "title": "Partition Rows",
+      "type": "integer"
+    },
+    "min_rows_per_slot": {
+      "default": 1,
+      "maximum": 1000000,
+      "minimum": 1,
+      "title": "Min Rows Per Slot",
+      "type": "integer"
+    },
+    "confirm": {
+      "default": false,
+      "title": "Confirm",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "name",
+    "model_job_id",
+    "model_sha256",
+    "first_run_at",
+    "interval_seconds"
+  ],
+  "title": "CycleRequest",
+  "type": "object"
+}

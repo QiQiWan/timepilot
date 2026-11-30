@@ -11,7 +11,7 @@
   const projectPath=p=>'/projects/'+u(p);
   const breadcrumb=(label,extra='')=>`<div class="project-breadcrumb"><a href="/projects">全部项目</a><span>/</span><a href="${projectPath(project.id)}">${esc(project.name)}</a><span>/</span><b>${esc(label)}</b>${extra}</div>`;
   // One project navigation bar; detailed steps stay inside the selected task.
-  const frame=(label,body,actions='')=>`${breadcrumb(label)}<nav class="project-tabs" aria-label="项目导航">${[['','概览'],['data','数据管理'],['analysis','分析与特征'],['models','模型管理'],['tasks','任务记录']].map(([suffix,name])=>`<a href="${projectPath(project.id)}${suffix?'/'+suffix:''}" class="${location.pathname===projectPath(project.id)+(suffix?'/'+suffix:'')?'active':''}">${name}</a>`).join('')}</nav>${body}`;
+  const frame=(label,body,actions='')=>`${breadcrumb(label)}<nav class="project-tabs" aria-label="项目导航">${[['','概览'],['data','数据管理'],['data-foundation','创建预测任务'],['analysis','分析与特征'],['models','模型与实验'],['tasks','任务记录']].map(([suffix,name])=>`<a href="${projectPath(project.id)}${suffix?'/'+suffix:''}" class="${location.pathname===projectPath(project.id)+(suffix?'/'+suffix:'')?'active':''}">${name}</a>`).join('')}</nav>${body}`;
 
   const message=(t,type='warning')=>`<div class="helper ${type}">${esc(t)}</div>`;
   const empty=(t,subtitle='')=>`<div class="empty"><b>${esc(t)}</b><p>${esc(subtitle)}</p></div>`;
@@ -23,7 +23,7 @@
   }
   async function overview(){
     const stats=await api('/'+u(project.id));
-    ctx.root.innerHTML=frame('项目概览',`<div class="grid grid-4">${[['数据资产',stats.assets],['导入记录',stats.imports],['模型运行',stats.models],['任务记录',stats.runs]].map(([name,count])=>`<div class="panel stat-card"><div class="stat-label">${name}</div><div class="stat-value">${s(count)}</div></div>`).join('')}</div><div class="grid grid-2 project-next"><div class="panel"><h2>管理数据</h2><p>查看当前项目的数据清单和解析状态，或导入新的 Excel、CSV、ZIP 数据。</p>${makeLink('进入数据管理',projectPath(project.id)+'/data',true)}</div><div class="panel"><h2>开展建模</h2><p>模型运行与实验引用项目数据版本，训练前校验实体、发布时间和统计口径。</p>${makeLink('进入模型管理',projectPath(project.id)+'/models')}</div></div><div class="project-meta"><button class="button button-small" data-project="edit">修改项目</button><button class="button button-small" data-project="archive">${project.status==='archived'?'恢复项目':'归档项目'}</button><button class="button button-small" data-project="trash">移入回收站</button></div>`);
+    ctx.root.innerHTML=frame('项目概览',`<div class="grid grid-4">${[['数据资产',stats.assets],['导入记录',stats.imports],['模型运行',stats.models],['任务记录',stats.runs]].map(([name,count])=>`<div class="panel stat-card"><div class="stat-label">${name}</div><div class="stat-value">${s(count)}</div></div>`).join('')}</div><div class="grid grid-2 project-next"><div class="panel"><h2>管理数据</h2><p>查看当前项目的数据清单和解析状态，或导入新的 Excel、CSV、ZIP 数据。</p>${makeLink('进入数据管理',projectPath(project.id)+'/data',true)}</div><div class="panel"><h2>开展建模</h2><p>模型运行与实验引用项目数据版本，训练前校验实体、发布时间和统计口径。</p>${makeLink('＋ 创建预测任务',projectPath(project.id)+'/data-foundation',true)}<p class="muted small">模型与实验页面保留已有训练记录和历史配置。</p></div></div><div class="project-meta"><button class="button button-small" data-project="edit">修改项目</button><button class="button button-small" data-project="archive">${project.status==='archived'?'恢复项目':'归档项目'}</button><button class="button button-small" data-project="trash">移入回收站</button></div>`);
   }
   async function dataPage(){
     const [catalog,imports,nativeAssets,uploadJobs,publishJobs]=await Promise.all([
@@ -33,7 +33,7 @@
     const pending=imports.filter(x=>x.version_count===0&&!publishedImports.has(x.import_id));
     const activeUploads=uploadJobs.filter(x=>!['succeeded','cancelled'].includes(x.status));
     const activePublications=(publishJobs.jobs||[]).filter(x=>x.status!=='succeeded'||x.reconciliation_reviewed).slice(0,20);
-    ctx.root.innerHTML=frame('数据管理',`<div class="panel"><div class="section-row"><h2>数据文件</h2>${makeLink('＋ 上传新数据',projectPath(project.id)+'/data/import',true)}</div><p class="muted small">搜索已有数据；点击文件可查看字段、历史版本和质量问题，删除可从回收站恢复。</p><div id="tp-asset-catalog"></div></div>${nativeAssets.length?`<div class="panel" style="margin-top:22px"><details><summary>派生编辑版本（高级）</summary>${nativeAssets.map(x=>`<a class="project-pending" href="${projectPath(project.id)+'/bi/native/'+u(x.native_asset_id)}">${esc(x.asset?.name||x.native_asset_id)}<span>编辑与回滚 →</span></a>`).join('')}</details></div>`:''}${activeUploads.length?`<div class="panel" style="margin-top:22px"><h2>上传与结构扫描</h2>${activeUploads.map(x=>`<a class="project-pending" href="${projectPath(project.id)+'/data/import-job/'+u(x.job_id)}">${esc(x.files.map(f=>f.name).join('、'))}<span>${esc(x.status)} · ${s(x.completed_sheets)}/${s(x.total_sheets)} 张表</span></a>`).join('')}</div>`:''}${activePublications.length?`<div class="panel" style="margin-top:22px"><div class="section-row"><h2>数据发布与 BI 注册</h2><button class="button button-small" data-project="refresh-catalog">刷新进度</button></div>${activePublications.map(x=>`<div class="project-pending"><span><b>${esc(x.request?.name||'数据发布')}</b><small> · ${esc(({queued:'排队中',running:'后台处理中',prepared:'数据已保存，待注册 BI',failed:'失败',cancelled:'人工关闭'})[x.status]||x.status)} · ${esc(x.stage)} · 尝试 ${s(x.attempts)} 次</small>${x.error?`<small class="muted">原因：${esc(x.error)}</small>`:''}</span><div><button class="button button-small" data-project="journal-publication" data-job="${esc(x.job_id)}">执行记录</button>${x.reconciliation_required?`<button class="button button-primary button-small" data-project="inspect-publication" data-job="${esc(x.job_id)}">核对发布产物</button>`:['failed','prepared'].includes(x.status)?`<button class="button button-small" data-project="retry-publication" data-job="${esc(x.job_id)}">重新完成发布</button>`:''}${x.reconciliation_reviewed?`<button class="button button-small" data-project="history-publication" data-job="${esc(x.job_id)}">查看核对记录</button>`:''}</div></div>`).join('')}</div>`:''}${pending.length?`<div class="panel" style="margin-top:22px"><h2>待完成解析 ${pending.length}</h2>${pending.map(x=>`<a class="project-pending" href="${projectPath(project.id)+'/data/import/'+u(x.import_id)}">${esc(x.filename)}<span>${s(x.candidate_count)} 个候选区域 · 继续整理</span></a>`).join('')}</div>`:''}`);
+    ctx.root.innerHTML=frame('数据管理',`<div class="panel"><div class="section-row"><h2>数据文件</h2>${makeLink('创建预测任务',projectPath(project.id)+'/data-foundation')}${makeLink('＋ 上传新数据',projectPath(project.id)+'/data/import',true)}</div><p class="muted small">搜索已有数据；点击文件可查看字段、历史版本和质量问题，删除可从回收站恢复。</p><div id="tp-asset-catalog"></div></div>${nativeAssets.length?`<div class="panel" style="margin-top:22px"><details><summary>派生编辑版本（高级）</summary>${nativeAssets.map(x=>`<a class="project-pending" href="${projectPath(project.id)+'/bi/native/'+u(x.native_asset_id)}">${esc(x.asset?.name||x.native_asset_id)}<span>编辑与回滚 →</span></a>`).join('')}</details></div>`:''}${activeUploads.length?`<div class="panel" style="margin-top:22px"><h2>上传与结构扫描</h2>${activeUploads.map(x=>`<a class="project-pending" href="${projectPath(project.id)+'/data/import-job/'+u(x.job_id)}">${esc(x.files.map(f=>f.name).join('、'))}<span>${esc(x.status)} · ${s(x.completed_sheets)}/${s(x.total_sheets)} 张表</span></a>`).join('')}</div>`:''}${activePublications.length?`<div class="panel" style="margin-top:22px"><div class="section-row"><h2>数据发布与 BI 注册</h2><button class="button button-small" data-project="refresh-catalog">刷新进度</button></div>${activePublications.map(x=>`<div class="project-pending"><span><b>${esc(x.request?.name||'数据发布')}</b><small> · ${esc(({queued:'排队中',running:'后台处理中',prepared:'数据已保存，待注册 BI',failed:'失败',cancelled:'人工关闭'})[x.status]||x.status)} · ${esc(x.stage)} · 尝试 ${s(x.attempts)} 次</small>${x.error?`<small class="muted">原因：${esc(x.error)}</small>`:''}</span><div><button class="button button-small" data-project="journal-publication" data-job="${esc(x.job_id)}">执行记录</button>${x.reconciliation_required?`<button class="button button-primary button-small" data-project="inspect-publication" data-job="${esc(x.job_id)}">核对发布产物</button>`:['failed','prepared'].includes(x.status)?`<button class="button button-small" data-project="retry-publication" data-job="${esc(x.job_id)}">重新完成发布</button>`:''}${x.reconciliation_reviewed?`<button class="button button-small" data-project="history-publication" data-job="${esc(x.job_id)}">查看核对记录</button>`:''}</div></div>`).join('')}</div>`:''}${pending.length?`<div class="panel" style="margin-top:22px"><h2>待完成解析 ${pending.length}</h2>${pending.map(x=>`<a class="project-pending" href="${projectPath(project.id)+'/data/import/'+u(x.import_id)}">${esc(x.filename)}<span>${s(x.candidate_count)} 个候选区域 · 继续整理</span></a>`).join('')}</div>`:''}`);
     window.TimePilotAssetCatalog?.mount(ctx,project.id);
   }
   async function dataCatalogAsset(aid){
@@ -49,16 +49,28 @@
     const allCols=schema.fields||[];
     const required=Object.values(schema.roles||{}).filter(Boolean);
     const statusName={passed:'质量检查通过',warning:'存在需核实项',blocked:'存在质量阻断项',unchecked:'尚未执行质量检查'};
+    const standardQuality=quality.standardization_quality;
     const items=(quality.issues||[]).map(x=>`<div class="project-pending"><span><b>${esc(x.rule)}</b><small>　${s(x.affected_count)} 条记录 · ${esc(x.severity)} · ${esc(x.status)}</small><small>　源文件行号：${(x.sample_rows||[]).map(s).join('、')||'见完整检查报告'}</small></span>${x.status==='open'?`<button class="button button-small" data-project="quality-decision" data-issue="${esc(x.issue_id)}">记录处理意见</button>`:''}</div>`).join('');
     const fields=allCols.map(f=>`<tr data-profile-search="${esc(String(f.name).toLowerCase())}"><td><strong>${esc(f.name)}</strong></td><td>${esc(f.physical_type||f.inferred_type||'待确定')}</td><td>${esc(f.source_cell||'—')}</td><td>${f.nonempty_count===undefined?'抽样分析':(Number((1-(f.missing_fraction||0))*100).toFixed(1)+'%')}</td></tr>`).join('');
     ctx.root.innerHTML=frame('数据资产详情',`<div class="panel"><div class="section-row"><div><h2>${esc(schema.name)}</h2><p class="muted">${s(schema.rows)} 行 · ${allCols.length} 列 · 版本 ${esc((schema.version_id||'').slice(0,12))}</p></div><div class="action-row">${makeLink('打开正式 BI',projectPath(project.id)+'/bi/native/'+u(versions.versions[0]?.native_asset_id||''),true)}<button class="button" data-project="rename-catalog" data-asset="${esc(aid)}">修改名称</button><button class="button" data-project="trash-catalog" data-asset="${esc(aid)}" data-revision="${summary.lifecycle.revision}">移入回收站</button></div></div><p class="muted small">数据版本固定；重命名只更改目录名称，不重新生成内容。</p></div>
-      <div class="project-tabs" style="margin-top:12px"><a href="#tp-catalog-preview">数据预览</a><a href="#tp-catalog-fields">字段</a><a href="#tp-catalog-quality">质量</a><a href="#tp-catalog-history">版本与使用</a></div>
+      <div class="project-tabs" style="margin-top:12px"><a href="#tp-catalog-preview">数据预览</a><a href="#tp-catalog-fields">字段</a><a href="#tp-distribution-profile">分布诊断</a><a href="#tp-statistical-analysis">统计检验</a><a href="#tp-temporal-analysis">时序统计</a><a href="#tp-sequence-forecast">序列预测</a><a href="#tp-catalog-quality">质量</a><a href="#tp-catalog-history">版本与使用</a></div>
       <section class="panel" id="tp-catalog-preview"><h2>前 20 行真实记录</h2><p class="muted small">完整数据请进入 Perspective；这里不会以样本冒充全表。</p><div id="tp-asset-preview"><p class="muted">正在读取源版本…</p></div></section>
       <section class="panel" id="tp-catalog-fields"><h2>字段结构</h2><p class="muted small">源列顺序与名称保持不变，未确认的业务含义不会自动改名。</p><input id="tp-field-search" placeholder="搜索字段名称"><div class="table-wrap"><table class="data-table"><thead><tr><th>源字段</th><th>类型</th><th>原始表头单元格</th><th>完整率</th></tr></thead><tbody>${fields}</tbody></table></div></section>
+      <section class="panel" id="tp-distribution-profile" style="margin-top:16px"></section>
+      <section class="panel" id="tp-statistical-analysis" style="margin-top:16px"></section>
+      <section class="panel" id="tp-temporal-analysis" style="margin-top:16px"></section>
+      <section class="panel" id="tp-sequence-forecast" style="margin-top:16px"></section>
+      <section class="panel" id="tp-standardization" style="margin-top:16px"><h2>数据标准化</h2><p class="muted">正在读取标准化记录…</p></section>
       <section class="panel" id="tp-catalog-quality" style="margin-top:16px"><div class="section-row"><h2>数据质量 · ${esc(statusName[quality.status]||quality.status)}</h2><button class="button" data-project="quality-run" data-asset="${esc(aid)}">按已保存规则重新检查</button></div><p class="muted small">按实际发布数据全量检查；源文件不修改。重要问题处理需填写说明并留存审计。</p>
-       ${items||'<p class="muted">没有未处理的质量问题，或尚未执行检查。</p>'}
+       ${standardQuality?`<p class="helper">业务标准全量检查：${esc(standardQuality.status)} · ${s(standardQuality.checked_rows)} 行 · 发布状态 ${esc(standardQuality.publication_status)}。业务合同质量规则不可通过修改通用规则免除。</p>`:''}${items||'<p class="muted">没有未处理的通用质量问题，或尚未执行检查。</p>'}
        <details><summary>配置检查规则（高级）</summary><form id="project-quality-form" data-asset="${esc(aid)}" class="form"><h3>必填字段</h3><div class="grid grid-3">${allCols.map(f=>`<label class="check-row"><input type="checkbox" data-quality-required value="${esc(f.name)}" ${required.includes(f.name)?'checked':''}>${esc(f.name)}</label>`).join('')}</div><label class="field"><span>唯一键（多个列名用英文逗号分隔，可留空）</span><input name="unique_key" placeholder="例如 设备编号,采集时间"></label><label class="field"><span>必填字段允许的最大缺失比例</span><input name="max_missing_fraction" type="number" value="0" step="0.01" min="0" max="1"></label><div class="grid grid-3"><label class="field"><span>时间字段（可选）</span><select name="time_field"><option value="">不启用时间规则</option>${allCols.map(f=>`<option value="${esc(f.name)}" ${schema.roles?.time===f.name?'selected':''}>${esc(f.name)}</option>`).join('')}</select></label><label class="field"><span>设备或批次字段（可选）</span><select name="entity_field"><option value="">单个时间序列</option>${allCols.map(f=>`<option value="${esc(f.name)}" ${schema.roles?.entity===f.name?'selected':''}>${esc(f.name)}</option>`).join('')}</select></label><label class="field"><span>最大采样缺口（秒，可留空）</span><input name="max_gap_seconds" type="number" min="1" step="any" placeholder="例如 120"></label></div><label class="check-row"><input name="require_monotonic" type="checkbox"> 按源文件顺序检查时间单调性，逆序时阻断建模</label><button class="button button-primary" type="submit">保存规则并重新检查</button></form></details></section>
       <section class="panel" id="tp-catalog-history" style="margin-top:16px"><h2>版本、使用与存储</h2><p>已登记 ${s(versions.versions.length)} 个内容版本 · ${integrity.all_valid?'文件完整性校验通过':'发现文件缺失或损坏'}</p><div class="project-pending">下游：${impact.versions.reduce((n,v)=>n+(v.views?.length||0),0)} 个 BI 视图 · ${impact.versions.reduce((n,v)=>n+(v.models?.length||0),0)} 个建模任务</div>${versions.versions.map(v=>`<div class="project-pending"><span>版本 ${esc(v.version_id.slice(0,12))} · ${s(v.row_count)} 行 × ${s(v.column_count)} 列</span><span>${esc(v.created_at||'')}</span></div>`).join('')}</section>`);
+    const profilePath='/'+u(project.id)+'/data-foundation/assets/'+u(aid)+'/versions/'+u(schema.version_id)+'/distribution-profile';
+    window.TimePilotDistributionProfile?.mount(document.getElementById('tp-distribution-profile'),allCols.map(f=>f.name),columns=>api(profilePath,post({columns})));
+    window.TimePilotStatisticalAnalysis?.mount(document.getElementById('tp-statistical-analysis'),allCols.map(f=>f.name),()=>api('/'+u(project.id)+'/data-foundation/statistical-methods'),request=>api(profilePath.replace(/distribution-profile$/,'statistical-analysis'),post(request)),()=>api(profilePath.replace(/distribution-profile$/,'statistical-context')));
+    window.TimePilotTemporalAnalysis?.mount(document.getElementById('tp-temporal-analysis'),allCols.map(f=>f.name),()=>api('/'+u(project.id)+'/data-foundation/temporal-methods'),request=>api(profilePath.replace(/distribution-profile$/,'temporal-analysis'),post(request)),()=>api(profilePath.replace(/distribution-profile$/,'statistical-context')));
+    window.TimePilotSequenceForecast?.mount(document.getElementById('tp-sequence-forecast'),()=>api('/'+u(project.id)+'/data-foundation/sequence-models'),()=>api(profilePath.replace(/distribution-profile$/,'sequence-context')),(request,persist)=>api(profilePath.replace(/distribution-profile$/,'sequence-forecast')+(persist?'?persist=true':''),post(request)),()=>api('/'+u(project.id)+'/data-catalog'),(asset,version)=>api('/'+u(project.id)+'/data-foundation/assets/'+u(asset)+'/versions/'+u(version)+'/sequence-context'),request=>api(profilePath.replace(/distribution-profile$/,'sequence-plan'),post(request)),(request,persist)=>api(profilePath.replace(/distribution-profile$/,'sequence-comparison')+(persist?'?persist=true':''),post(request)),{preflight:request=>api(profilePath.replace(/distribution-profile$/,'sequence-preflight'),post(request)),list:()=>api('/'+u(project.id)+'/data-foundation/model-assets'),model:id=>api('/'+u(project.id)+'/data-foundation/model-assets/'+u(id)),freeze:request=>api(profilePath.replace(/distribution-profile$/,'freeze-ridge'),post(request)),predict:(id,request)=>api('/'+u(project.id)+'/data-foundation/model-assets/'+u(id)+'/predict',post({asset_id:aid,version_id:schema.version_id,request})),rows:(kind,id)=>api('/'+u(project.id)+'/data-foundation/model-result-rows?kind='+u(kind)+'&reference='+u(id)+'&limit=20'),pilot:{status:id=>api('/'+u(project.id)+'/data-foundation/model-assets/'+u(id)+'/lifecycle'),validate:(id,request,max_mae,max_wape)=>api('/'+u(project.id)+'/data-foundation/model-assets/'+u(id)+'/validate',post({prediction:{asset_id:aid,version_id:schema.version_id,request},max_mae,max_wape,confirm_internal_evaluation:true})),approve:(id,validation_sha256,note)=>api('/'+u(project.id)+'/data-foundation/model-assets/'+u(id)+'/approve-pilot',post({validation_sha256,note,confirm_internal_pilot:true})),get:slot=>api('/'+u(project.id)+'/data-foundation/deployments/'+u(slot)),list:()=>api('/'+u(project.id)+'/data-foundation/deployments'),change:(slot,request)=>api('/'+u(project.id)+'/data-foundation/deployments/'+u(slot),post(request)),predict:(slot,expected_revision,requests)=>api('/'+u(project.id)+'/data-foundation/deployments/'+u(slot)+'/predict',post({expected_revision,requests:requests.map(request=>({asset_id:aid,version_id:schema.version_id,request}))})),receipts:slot=>api('/'+u(project.id)+'/data-foundation/deployments/'+u(slot)+'/receipts'),monitor:(slot,result_id,semantic_sha256,as_of)=>api('/'+u(project.id)+'/data-foundation/deployments/'+u(slot)+'/monitor',post({result_id,version_id:schema.version_id,semantic_sha256,as_of}))},jobs:{preview:request=>api(profilePath.replace(/distribution-profile$/,'sequence-jobs/preview'),post(request)),submit:request=>api(profilePath.replace(/distribution-profile$/,'sequence-jobs'),post(request)),list:()=>api(profilePath.replace(/distribution-profile$/,'sequence-jobs')),action:(id,action,request={})=>api('/'+u(project.id)+'/data-foundation/sequence-jobs/'+u(id)+'/'+action,post(request)),result:id=>api('/'+u(project.id)+'/data-foundation/model-results/'+u(id))}});
+    mountStandardization(aid,schema);
     const area=document.getElementById('tp-asset-preview');
     if(area)api(base+'/preview?limit=20').then(data=>{
       if(!area.isConnected)return;
@@ -67,12 +79,102 @@
     }).catch(e=>{if(area.isConnected)area.innerHTML=message('预览暂不可用：'+e.message)});
   }
 
+  async function mountStandardization(aid,schema){
+    const host=document.getElementById('tp-standardization');if(!host)return;
+    const prefix='/'+u(project.id)+'/data-foundation';
+    const endpoint=prefix+'/assets/'+u(aid)+'/versions/'+u(schema.version_id)+'/standardizations';
+    const cols=(schema.fields||[]).map(f=>f.name);
+    let contract=null,plan=null,preview=null,previewJob=null,busy=false,pollTimer=null;
+    function say(text){const node=host.querySelector('[data-standard-message]');if(node)node.textContent=text;}
+    try{
+      const data=await api(endpoint);if(!host.isConnected)return;
+      const items=data.items||[];
+      const own=items.find(x=>x.asset_id===aid&&x.version_id===schema.version_id&&x.status==='published');
+      const href=item=>projectPath(project.id)+'/data/catalog/'+u(item.asset_id);
+      const runs=items.map(item=>`<div class="project-pending"><span>${esc(item.contract_id)} · ${esc(item.status)} · ${s(item.quality?.checked_rows)} 行 · ${esc(item.quality?.status)}</span>${item.asset_id&&item.status==='published'?makeLink('查看标准资产',href(item)):''}</div>`).join('');
+      host.innerHTML=`<h2>数据标准化</h2><p class="muted small">原始数据保持不变。根据已审批的业务标准，核对字段、单位及时间后生成独立数据资产。</p>${runs||'<p class="muted small">暂无标准化记录。</p>'}${own?`<div class="helper"><b>标准资产已发布</b> · ${esc(own.contract_id)} ${esc(own.contract_version)} · ${s(own.row_count)} 行全量检查<br>原始数据 SHA256：${esc(own.source_sha256)}<br>标准数据 SHA256：${esc(own.output_sha256)}</div>${makeLink('使用标准资产创建预测任务',projectPath(project.id)+'/data-foundation?asset_id='+u(aid)+'&version_id='+u(schema.version_id),true)} ${makeLink('查看原始资产',projectPath(project.id)+'/data/catalog/'+u(own.source_asset_id))}`:`<label class="field"><span>选择已审批的 SCDC 1.2 合同文件（JSON）</span><input data-standard-file type="file" accept=".json,application/json"></label><button type="button" class="button" data-standard="recommend">查看候选标准</button><div data-standard-candidates></div><div data-standard-fields></div><div data-standard-quality></div><div data-standard-jobs></div>`}<p class="helper" role="status" data-standard-message>内置候选标准为草案，须由业务及技术责任人审批后才能正式使用。</p>`;
+      if(own){
+        const standardPlace=document.createElement('div');standardPlace.className='helper';standardPlace.innerHTML=`<h3>标准数据预览与导出</h3><p>导出包含原始精度的标准 CSV、数据合同及签名凭证。请按文本导入编号及高精度字段，勿直接执行 CSV 中的公式。</p><a class="button" download href="/api/v1/projects${prefix}/standardizations/${u(own.run_id)}/download">导出标准数据包</a><div data-standard-exact-preview>读取标准数据…</div>`;host.appendChild(standardPlace);
+        try{const page=await api(prefix+'/standardizations/'+u(own.run_id)+'/rows?limit=20');
+          if(standardPlace.isConnected)standardPlace.querySelector('[data-standard-exact-preview]').innerHTML=`<p>前 ${s(page.rows.length)} / ${s(page.total)} 行（保持原始精度和前导零）</p><div class="table-wrap"><table class="data-table"><thead><tr>${page.columns.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${page.rows.map(r=>`<tr>${page.columns.map(c=>`<td>${esc(r[c])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+        }catch(err){if(standardPlace.isConnected)standardPlace.querySelector('[data-standard-exact-preview]').textContent=err.message;}
+        return;
+      }
+      const jobBase=prefix+'/standardization-jobs';
+      const qualityBase=prefix+'/quality-reviews';
+      function remediationPanel(){return `<details><summary>质量整改与复检对比</summary><p class="muted small">先在旧数据版本保存有问题的全量预检编号，再在修正后的数据版本执行新预检。两次使用相同标准和检查规则；整改报告不代替发布审核。</p><label class="field"><span>整改前预检编号</span><input data-quality-before placeholder="32 位任务编号"></label><label class="field"><span>整改后预检编号</span><input data-quality-after placeholder="32 位任务编号"></label><label class="field"><span>整改责任人</span><input data-quality-owner></label><label class="field"><span>整改说明（数据范围变化须解释）</span><textarea data-quality-note rows="2"></textarea></label><label class="check-row"><input type="checkbox" data-quality-confirm> 已核对整改前后数据版本及业务范围。</label><button type="button" class="button" data-standard="quality-compare">保存整改对比</button> <button type="button" class="button" data-standard="quality-list">查看已保存的对比</button><div data-quality-reports></div></details>`;}
+      const qualityArea=document.createElement('div');qualityArea.innerHTML=remediationPanel();host.appendChild(qualityArea);
+      function showQualityReports(items){host.querySelector('[data-quality-reports]').innerHTML=items.length?items.map(r=>`<div class="project-pending"><div><b>${esc(({recheck_passed:'复检通过',recheck_passed_scope_changed:'复检通过 · 数据范围变化',recheck_passed_scope_unverified:'复检通过 · 主键覆盖待核实',findings_remaining:'仍有质量问题'})[r.status]||r.status)}</b> · ${esc(r.owner)} · ${s(r.before?.row_count)} → ${s(r.after?.row_count)} 行<p>${esc(r.remediation_note)}</p><p class="muted small">主键新增 ${s(r.identity_comparison?.added_keys)} · 缺失 ${s(r.identity_comparison?.removed_keys)} · ${r.identity_comparison?.verified_unique_nonempty_keys?'唯一非空主键可核对':'主键覆盖需核实'}</p><p class="muted small">对比编号：${esc(r.review_id)}；不代表原记录逐条修复或授权发布。</p><ul>${(r.rule_comparison||[]).map(f=>`<li>${esc(f.rule)}：${s(f.before_affected_rows)} → ${s(f.after_affected_rows)} 次违规</li>`).join('')}</ul></div></div>`).join(''):'<p>暂无保存记录。</p>';}
+
+      const jobsPlace=()=>host.querySelector('[data-standard-jobs]');
+      const phaseLabels={queued:'排队',verifying:'核验来源与合同',converting:'逐行转换',quality:'汇总质量',publishing:'发布资产',signing:'登记正式语义',complete:'完成',failed:'失败',cancelled:'已取消'};
+      function showPreview(job){
+        preview=job.result;previewJob=job.job_id;
+        const after=host.querySelector('[data-quality-after]');if(after)after.value=job.job_id;
+        host.querySelector('[data-standard-quality]').innerHTML=`<h3>全量质量结果：${esc(preview.status)}</h3><p>${esc(preview.contract_id)} · ${esc(preview.contract_version)} · ${s(preview.row_count)} 行</p>${preview.scope==='inference_only'?`<p>仅冻结推理 · 目标 ${esc(preview.inference_target)} · 无标签 ${s(preview.no_label_rows)} 行</p>`:''}<p class="muted small">预检任务编号：${esc(job.job_id)}</p><p class="muted small">输出签名：${esc(preview.output_sha256||'无可发布结果')}</p><details><summary>核对字段映射与源单位</summary><div>${Object.entries(preview.field_mapping||{}).map(([k,v])=>`<p>${esc(v)} → ${esc(k)} ${preview.source_units?.[k]?`（${esc(preview.source_units[k])} → ${esc(preview.target_units?.[k]||'')}）`:''}</p>`).join('')}</div></details><ul>${(preview.quality?.findings||[]).map(x=>`<li>${esc(x.rule)} · ${esc(x.severity)} · ${s(x.affected_rows)} 行 · 源 CSV 行号 ${esc(x.source_csv_rows.join(', '))}</li>`).join('')}</ul>${preview.status!=='blocked'?`<label class="check-row"><input type="checkbox" data-standard-confirm> 已核实审批凭据、来源字段、计量及质量结果，同意发布。</label>${preview.status==='warning'?'<label class="check-row"><input type="checkbox" data-standard-warnings> 接受上述非阻断警告</label>':''}<button type="button" class="button button-primary" data-standard="publish">提交后台发布</button>`:'<p>请修正原始数据或合同后重新预检；阻断项无法豁免。</p>'}`;
+      }
+      async function refreshJobs(){
+        if(!host.isConnected||!jobsPlace())return;
+        try{
+          const out=await api(endpoint.replace(/standardizations$/,'standardization-jobs'));
+          if(!host.isConnected)return;
+          const jobs=out.items||[];
+          jobsPlace().innerHTML=`<h3>标准化任务</h3><p class="muted small">后台任务可在离开页面后继续执行。刷新页面可重新查看预检和发布结果。</p><button class="button" data-standard="refresh">刷新任务</button>${jobs.map(j=>`<div class="project-pending"><div>${j.kind==='preview'?'质量预检':'标准资产发布'} · ${esc(phaseLabels[j.phase]||j.phase)} · ${s(j.checked_rows)} / ${s(j.total_rows)} 行 · ${s(j.attempts)} 次尝试${j.error?`<p>${esc(j.error)}</p>`:''}</div><div>${j.status==='queued'?`<button class="button" data-standard="cancel" data-job="${esc(j.job_id)}">取消排队</button>`:''}${j.status==='failed'&&j.attempts<3?`<button class="button" data-standard="retry" data-job="${esc(j.job_id)}">重试</button>`:''}${j.status==='succeeded'&&j.kind==='preview'?`<button class="button" data-standard="review" data-job="${esc(j.job_id)}">查看预检</button>`:''}${j.status==='succeeded'&&j.kind==='publish'?makeLink('查看标准资产',href(j.result)):''}</div></div>`).join('')}`;
+          if(jobs.some(j=>['queued','running'].includes(j.status))){clearTimeout(pollTimer);pollTimer=setTimeout(refreshJobs,1500);}
+        }catch(err){if(host.isConnected)jobsPlace().textContent='后台任务暂不可读取：'+err.message;}
+      }
+      await refreshJobs();
+      const renderFields=()=>{
+        const place=host.querySelector('[data-standard-fields]');
+        if(!contract||!Array.isArray(contract.fields)||!contract.fields.length||contract.fields.length>256){place.innerHTML='';return;}
+        const option=(selected)=>'<option value="">请选择来源列</option>'+cols.map(c=>`<option value="${esc(c)}" ${c===selected?'selected':''}>${esc(c)}</option>`).join('');
+        place.innerHTML=`<h3>${esc(contract.name)} · ${esc(contract.contract_version)} · ${esc(contract.status)}</h3><div class="table-wrap"><table class="data-table"><thead><tr><th>标准字段</th><th>来源字段</th><th>类型</th><th>标准单位 / 源单位</th><th>价格口径</th></tr></thead><tbody>${contract.fields.map((f,i)=>`<tr><td><b>${esc(f.business_name||f.name)}</b><small>${esc(f.name)}</small></td><td><select data-standard-map="${i}">${option(cols.includes(f.source_field||f.name)?f.source_field||f.name:'')}</select></td><td>${esc(f.type)}</td><td>${f.unit?`${esc(f.unit)}<input data-standard-unit="${i}" placeholder="请确认源单位">`:'—'}</td><td>${f.semantic_type==='currency'?`<small>合同：${esc(f.tax_basis)}</small><input data-standard-tax="${i}" placeholder="填写源计价口径">`:'—'}</td></tr>`).join('')}</tbody></table></div><label class="field"><span>标准实体键（时序、事件必填）</span><select data-standard-entity><option value="">无</option>${contract.fields.map(f=>`<option value="${esc(f.name)}">${esc(f.name)}</option>`).join('')}</select></label><label class="field"><span>使用范围</span><select data-standard-inference><option value="">普通标准资产</option>${contract.fields.filter(f=>f.semantic_type==='label'&&f.nullable===true).map(f=>`<option value="${esc(f.name)}">仅冻结推理：${esc(f.business_name||f.name)}</option>`).join('')}</select><small>仅允许合同已声明可空的标签及独占标签时钟缺失；其他质量规则不豁免。</small></label><label class="field"><span>审核说明（含审批凭据、单位和价格口径核实）</span><textarea rows="3" data-standard-note></textarea></label><button type="button" class="button button-primary" data-standard="preview">执行全量质量预检</button>`;
+        host.querySelector('[data-standard-quality]').innerHTML='';preview=null;plan=null;previewJob=null;
+      };
+      host.querySelector('[data-standard-file]').addEventListener('change',async e=>{
+        try{const file=e.target.files?.[0];if(!file)return;if(file.size>200000)throw Error('合同文件超过 200 KB');contract=JSON.parse(await file.text());renderFields();say('请逐项核实来源字段、单位、实体键和审核说明。');}
+        catch(err){contract=null;renderFields();say(err.message);}
+      });
+      host.addEventListener('input',e=>{if(e.target.closest('[data-standard-fields]')){preview=null;plan=null;previewJob=null;host.querySelector('[data-standard-quality]').innerHTML='';}});
+      host.addEventListener('click',async e=>{const btn=e.target.closest('[data-standard]');if(!btn||busy)return;e.preventDefault();busy=true;btn.disabled=true;
+        try{
+          if(btn.dataset.standard==='quality-compare'){
+            const value=k=>host.querySelector('[data-quality-'+k+']')?.value.trim()||'';
+            const report=await api(qualityBase,post({before_job_id:value('before'),after_job_id:value('after'),owner:value('owner'),remediation_note:value('note'),confirm:!!host.querySelector('[data-quality-confirm]')?.checked}));
+            showQualityReports([report]);say('已保存有签名的整改对比记录。发布仍须单独确认。');
+          }else if(btn.dataset.standard==='quality-list'){const out=await api(qualityBase);showQualityReports(out.items||[]);}
+          else if(btn.dataset.standard==='refresh'){await refreshJobs();}
+          else if(['retry','cancel'].includes(btn.dataset.standard)){await api(jobBase+'/'+u(btn.dataset.job)+'/'+btn.dataset.standard,post({}));await refreshJobs();}
+          else if(btn.dataset.standard==='review'){const job=await api(jobBase+'/'+u(btn.dataset.job));if(job.status!=='succeeded'||job.kind!=='preview')throw Error('预检尚未完成');showPreview(job);say('请确认已保存的预检映射和质量结果。');}
+          else if(btn.dataset.standard==='recommend'){
+            const out=await api(prefix+'/enterprise-contracts/recommend',post({asset_id:aid,version_id:schema.version_id}));
+            host.querySelector('[data-standard-candidates]').innerHTML=(out.items||[]).map(x=>`<div class="project-pending">${esc(x.template_id)} <span>候选草案 · 待审批</span></div>`).join('')||'<p>暂无可靠匹配，可采用经业务审批的合同文件。</p>';
+          }else if(btn.dataset.standard==='preview'){
+            if(!contract)throw Error('请先读取合同');const column_map={},source_units={},source_tax_basis={};
+            contract.fields.forEach((f,i)=>{const v=host.querySelector(`[data-standard-map="${i}"]`).value;if(!v)throw Error('未映射字段：'+f.name);column_map[f.name]=v;if(f.unit)source_units[f.name]=host.querySelector(`[data-standard-unit="${i}"]`).value.trim();if(f.semantic_type==='currency')source_tax_basis[f.name]=host.querySelector(`[data-standard-tax="${i}"]`).value.trim();});
+            plan={asset_id:aid,version_id:schema.version_id,contract,column_map,source_units,source_tax_basis,entity_key_hint:host.querySelector('[data-standard-entity]').value||null,inference_target:host.querySelector('[data-standard-inference]').value||null,review_note:host.querySelector('[data-standard-note]').value.trim()};
+            preview=null;previewJob=null;
+            host.querySelector('[data-standard-quality]').innerHTML='';
+            const job=await api(jobBase+'/preview',post(plan));
+            if(job.status==='succeeded')showPreview(job);
+            say('预检已提交后台；任务完成后点击查看预检。');await refreshJobs();
+          }else if(btn.dataset.standard==='publish'){
+            if(!preview||!previewJob||!host.querySelector('[data-standard-confirm]')?.checked)throw Error('请完成预检及人工确认');
+            const out=await api(jobBase+'/publish',post({preview_job_id:previewJob,confirm:true,accept_warnings:!!host.querySelector('[data-standard-warnings]')?.checked}));
+            if(out.status==='succeeded')ctx.navigate(href(out.result));
+            else{say('标准资产发布已提交后台，完成后点击查看标准资产。');await refreshJobs();}
+          }
+        }catch(err){say(err.message||String(err));}finally{busy=false;btn.disabled=false;}
+      });
+    }catch(err){if(host.isConnected)host.innerHTML=`<h2>数据标准化</h2>${message(err.message)}`;}
+  }
+
   async function dataAsset(aid){
     await api('/'+u(project.id)+'/assets/'+u(aid));
     ctx.navigate(projectPath(project.id)+'/bi/'+u(aid));
   }
   async function importStart(){
-    ctx.root.innerHTML=frame('上传数据',`<div class="project-import-layout"><div class="panel project-upload"><h2>导入文件</h2><p class="muted">自动扫描工作表和独立子表；保留源字段名、字段顺序与数据。无需逐列指定业务角色。</p><form id="project-upload-form" class="form"><label class="project-drop"><span class="project-upload-glyph">＋</span><strong>拖入文件或点击选择</strong><small>支持 CSV、XLSX、Parquet、ZIP 及多文件上传</small><input type="file" name="files" accept=".xlsx,.csv,.parquet,.zip" multiple required></label><div id="project-files" class="muted tiny">尚未选择文件</div><button class="button button-primary" type="submit">上传并自动扫描</button><div class="project-upload-progress" id="project-upload-progress" role="status"></div></form></div><div class="panel project-explain"><h2>导入流程</h2>${[['01','扫描文件与各工作表'],['02','识别独立子表及表头'],['03','保存原始字段与结构证据'],['04','一键发布所有选中表格至 BI']].map(([n,x])=>`<div class="project-step"><span>${n}</span>${esc(x)}</div>`).join('')}<p class="muted small">可选大模型仅辅助解释表结构；不影响文件扫描或数据发布。数据筛选、计算、绘图和模型配置在 BI/模型管理中完成。</p></div></div>`);
+    ctx.root.innerHTML=frame('上传数据',`<div class="project-import-layout"><div class="panel project-upload"><h2>导入文件</h2><p class="muted">自动扫描工作表和独立子表；保留源字段名、字段顺序与数据。无需逐列指定业务角色。</p><form id="project-upload-form" class="form"><label class="project-drop"><span class="project-upload-glyph">＋</span><strong>拖入文件或点击选择</strong><small>支持 CSV、XLSX、Parquet、ZIP 及多文件上传</small><input type="file" name="files" accept=".xlsx,.csv,.parquet,.zip" multiple required></label><div id="project-files" class="muted tiny">尚未选择文件</div><button class="button button-primary" type="submit">上传并自动扫描</button><div class="project-upload-progress" id="project-upload-progress" role="status"></div></form></div><div class="panel project-explain"><h2>导入流程</h2>${[['01','扫描文件与各工作表'],['02','识别独立子表及表头'],['03','保存原始字段与结构证据'],['04','一键发布所有选中表格至 BI']].map(([n,x])=>`<div class="project-step"><span>${n}</span>${esc(x)}</div>`).join('')}<p class="muted small">可选大模型仅辅助解释表结构；不影响文件扫描或数据发布。发布后可直接进入创建预测任务，图表与高级特征分析可在项目中打开。</p></div></div>`);
   }
   async function uploadJob(jid){
     const job=await api('/'+u(project.id)+'/imports/jobs/'+u(jid));
@@ -162,7 +264,9 @@
     const batch=await api('/'+u(project.id)+'/publish-batches/'+u(batchId));
     const label={queued:'等待后台处理',running:'后台发布中',succeeded:'全部导入完成',prepared:'数据已保存，等待 BI 服务',partial_failed:'部分区域失败'};
     const lines=batch.items.map(x=>`<div class="tp-import-batch-item"><span>表 ${s(x.ordinal)} · ${esc(x.status)} ${x.error?' · '+esc(x.error):''}</span>${x.native_asset_id?makeLink('查看自动分析',projectPath(project.id)+'/analysis?asset='+u(x.native_asset_id)+'&version=base',true):''}</div>`).join('');
-    slot.innerHTML=`<p><strong>${esc(label[batch.status]||batch.status)}</strong> · ${s(batch.succeeded)}/${s(batch.count)} 张表完成，${s(batch.failed)} 张失败，${s(batch.prepared)} 张待注册。</p><div class="progress"><div style="width:${batch.count?100*batch.succeeded/batch.count:0}%"></div></div>${lines}${['partial_failed','prepared'].includes(batch.status)?`<button class="button button-small" data-project="retry-import-batch" data-batch="${esc(batchId)}">重试未完成表格</button>`:''}`;
+    const canModel=batch.succeeded>0;
+    const modelHref=projectPath(project.id)+'/data-foundation?import_id='+u(importInfo.import_id);
+    slot.innerHTML=`<p><strong>${esc(label[batch.status]||batch.status)}</strong> · ${s(batch.succeeded)}/${s(batch.count)} 张表完成，${s(batch.failed)} 张失败，${s(batch.prepared)} 张待注册。</p><div class="progress"><div style="width:${batch.count?100*batch.succeeded/batch.count:0}%"></div></div>${lines}${canModel?`<div class="tp-import-next"><b>下一步：选择预测目标</b><p class="muted small">可直接使用这些已发布数据创建预测任务。多张表需确认主表和关系，已审核任务不会被覆盖。</p>${makeLink('使用这些数据创建预测任务',modelHref,true)}</div>`:''}${['partial_failed','prepared'].includes(batch.status)?`<button class="button button-small" data-project="retry-import-batch" data-batch="${esc(batchId)}">重试未完成表格</button>`:''}`;
     if(autoPoll && ['queued','running'].includes(batch.status)){
       stop();timer=setInterval(()=>{if(document.getElementById('tp-import-batch-progress')){
         showPublishBatch(batchId,false).then(b=>{if(!['queued','running'].includes(b.status))stop()}).catch(()=>stop());
@@ -195,12 +299,23 @@
       api('/'+u(project.id)+'/forecast-drafts'),
       api('/'+u(project.id)+'/modeling/drafts')]);
     const reusable=modelDrafts.map(d=>`<div class="project-pending"><div><b>${esc(d.name)}</b><small class="muted"> · ${esc(({review_required:'待检查',ready:'待确认',approved:'已确认',dataset_ready:'训练数据就绪',queued:'已提交'})[d.status]||d.status)} · 数据 ${esc(d.version_id)}</small><br><small class="muted">目标 ${esc(d.mapping.target||'待确认')} · 频率 ${esc(d.plan.frequency)} · 视图 ${esc(d.view_id?.slice(0,8)||'完整源版本 / 行级筛选')}</small></div><span><button type="button" class="button button-small" data-project="open-modeling-draft" data-draft-id="${esc(d.draft_id)}" data-asset-id="${esc(d.asset_id)}">${d.run_id?'查看来源':'继续建模'}</button> <button type="button" class="button button-small" data-project="reproduce-modeling-draft" data-draft-id="${esc(d.draft_id)}" data-asset-id="${esc(d.asset_id)}">复现实验</button> ${makeLink('返回 BI',projectPath(project.id)+'/bi/native/'+u(d.asset_id)+(d.view_id?'/view/'+u(d.view_id):''))}</span></div>`).join('');
-    ctx.root.innerHTML=frame('模型管理',
-      `<div class="panel"><div class="section-row"><h2>模型运行</h2>${makeLink('＋ 从已有数据创建模型',projectPath(project.id)+'/data',true)}</div>
-      ${list.length?`<div class="table-wrap"><table class="data-table"><thead><tr><th>运行编号</th><th>任务</th><th>数据来源</th><th>状态</th><th>操作</th></tr></thead><tbody>${list.map(x=>`<tr><td class="mono">${esc(x.run_id)}</td><td>${esc(x.task_id||'—')}</td><td>${x.view_id?'BI 视图 '+esc(x.view_id.slice(0,8)):x.asset_id?'数据资产 '+esc(x.asset_id.slice(0,8)):'手动配置'}</td><td>${esc(x.status)}</td><td>${makeLink('查看运行','/runs/'+u(x.run_id))}</td></tr>`).join('')}</tbody></table></div>`:empty('暂无模型运行','先进入数据资产 BI，点击“从当前数据建立模型”。')}</div>
-      <div class="panel" style="margin-top:20px"><h2>数据建模方案</h2>${reusable||empty('没有建模方案','上传数据并发布为通用资产后，从 BI 保存视图创建模型任务。')}</div>
+    ctx.root.innerHTML=frame('模型与实验',
+      `<section class="panel" id="tp-result-workbench"></section><div class="panel"><div class="section-row"><h2>模型运行</h2>${makeLink('＋ 创建预测任务',projectPath(project.id)+'/data-foundation',true)}</div>
+      ${list.length?`<div class="table-wrap"><table class="data-table"><thead><tr><th>运行编号</th><th>任务</th><th>数据来源</th><th>状态</th><th>操作</th></tr></thead><tbody>${list.map(x=>`<tr><td class="mono">${esc(x.run_id)}</td><td>${esc(x.task_id||'—')}</td><td>${x.view_id?'BI 视图 '+esc(x.view_id.slice(0,8)):x.asset_id?'数据资产 '+esc(x.asset_id.slice(0,8)):'手动配置'}</td><td>${esc(x.status)}</td><td>${makeLink('查看运行','/runs/'+u(x.run_id))}</td></tr>`).join('')}</tbody></table></div>`:empty('暂无模型运行','从创建预测任务入口开始，或继续下方历史实验。')}</div>
+      <div class="panel" style="margin-top:20px"><h2>历史建模方案（高级）</h2>${reusable||empty('没有建模方案','上传数据并发布为通用资产后，从 BI 保存视图创建模型任务。')}</div>
       <div class="panel" style="margin-top:20px"><h2>既有预测草稿</h2>${drafts.length?drafts.map(x=>`<div class="project-pending"><span>${esc(x.name||x.draft_id)} · ${esc(x.status)}</span>${makeLink('打开历史视图',projectPath(project.id)+'/bi/'+u(x.asset_id)+'?view_id='+u(x.view_id))}</div>`).join(''):empty('暂无既有预测草稿')}</div>
-      <div class="panel" style="margin-top:20px"><h2>可用算法插件</h2><div class="grid grid-2">${plugins.map(x=>`<div class="project-plugin"><b>${esc(x.plugin_id)}</b><small>${x.available?'已就绪':'缺少可选依赖'}</small></div>`).join('')}</div></div>`);
+      <div class="panel" style="margin-top:20px"><h2>可用算法插件（高级）</h2><div class="grid grid-2">${plugins.map(x=>`<div class="project-plugin"><b>${esc(x.plugin_id)}</b><small>${x.available?'已就绪':'缺少可选依赖'}</small></div>`).join('')}</div></div>`);
+    const resultBase='/projects/'+u(project.id)+'/data-foundation',resultContext=ctx;
+    window.TimePilotResultWorkbench?.mount(document.getElementById('tp-result-workbench'),(path,body)=>resultContext.req(resultBase+path,body===undefined?{}:post(body)),async(path,body,name)=>{
+      const response=await fetch('/api/v1'+resultBase+path,post(body));
+      if(!response.ok)throw Error('下载失败：'+response.status);
+      const url=URL.createObjectURL(await response.blob());const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    },async(body,receipt,signal)=>{
+      const response=await fetch('/api/v1'+resultBase+'/result-slice/arrow',{...post(body),cache:'no-store',signal});
+      if(!response.ok){const error=await response.json().catch(()=>null);throw Error(String(error?.detail||('Arrow 读取失败：'+response.status)));}
+      if(response.headers.get('X-Result-Slice-SHA256')!==body.expected_slice_sha256||response.headers.get('X-Result-Evidence-SHA256')!==body.expected_evidence_sha256||response.headers.get('X-Native-Receipt-SHA256')!==receipt||!response.headers.get('Content-Type')?.startsWith('application/vnd.apache.arrow.stream'))throw Error('Arrow 结果凭证与当前切片不一致');
+      const bytes=await response.arrayBuffer();if(bytes.byteLength>32*1024*1024)throw Error('Arrow 切片超过32 MiB');return bytes;
+    },(job,sha,reader)=>resultContext.navigate(resultBase+(reader==='partition_forecast_asset'?'?area=forecast&forecast_job_id='+u(job)+'&forecast_manifest_sha='+u(sha):'?partition_job_id='+u(job)+'&partition_result_sha='+u(sha))));
   }
   async function tasks(){
     const tasks=await api('/'+u(project.id)+'/tasks');
@@ -216,13 +331,17 @@
     await window.TimePilotNativeBI.render({...ctx,projectId:project.id,
        route:'/bi/native/'+u(aid)+(viewId?'/view/'+u(viewId):'')});
   }
+  let projectRenderEpoch=0;
   async function render(context){
+    const epoch=++projectRenderEpoch,route=location.pathname+location.search;
+    const live=()=>epoch===projectRenderEpoch&&route===location.pathname+location.search;
     stop();window.TimePilotAssetCatalog?.stop();ctx=context;const parts=location.pathname.split('/').filter(Boolean);
     if(parts[2]!=='bi'||parts[3]==='native')await window.TimePilotProjectBI?.dispose?.();
     if(parts[2]!=='features'&&parts[2]!=='analysis')window.TimePilotFeatureV2UI?.dispose?.();
     if(parts[2]!=='features'&&parts[2]!=='analysis')window.TimePilotDataAnalysisUI?.dispose?.();
+    if(!live())return;
     if(parts.length<2)return allProjects();
-    project=(await api('/'+u(parts[1]))).project;
+    const reply=await api('/'+u(parts[1]));if(!live())return;project=reply.project;
     const action=parts[2]||'';
     if(!action)return overview();
     if(action==='data'){
@@ -245,9 +364,13 @@
       return window.TimePilotAnalysisWorkspace?.render(ctx,project.id);
     }
     if(action==='features'){
-      ctx.root.innerHTML=frame('特征工程','<div id="tp-feature-lab" aria-live="polite"></div>');
+      ctx.root.innerHTML=frame('特征工程',`<div class="panel"><div class="section-row"><div><b>预测任务特征（标准合同）</b><p class="muted small">标准数据的监督特征使用统一的字段语义、时间审计和训练样本；本页保留探索性数据分析。</p></div>${makeLink('进入预测任务特征',projectPath(project.id)+'/data-foundation')}</div></div><div id="tp-feature-lab" aria-live="polite"></div>`);
       if(new URLSearchParams(location.search).get('legacy')==='1')return window.TimePilotFeatureLabUI?.render(ctx,project.id);
       return window.TimePilotFeatureV2UI?.render(ctx,project.id,parts[3]||'analysis');
+    }
+    if(action==='data-foundation'){
+      ctx.root.innerHTML=frame('创建预测任务','<div id="tp-data-foundation"></div>');
+      return window.TimePilotDataFoundation?.render({...ctx,root:document.getElementById('tp-data-foundation')},project.id);
     }
     if(action==='models')return models();
     if(action==='tasks')return tasks();

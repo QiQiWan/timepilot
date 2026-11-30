@@ -1,0 +1,55 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "evaluation_as_of": {
+      "maxLength": 80,
+      "title": "Evaluation As Of",
+      "type": "string"
+    },
+    "target_before": {
+      "maxLength": 80,
+      "title": "Target Before",
+      "type": "string"
+    },
+    "window_seconds": {
+      "maximum": 31622400,
+      "minimum": 60,
+      "title": "Window Seconds",
+      "type": "integer"
+    },
+    "min_matched": {
+      "default": 30,
+      "maximum": 100000,
+      "minimum": 20,
+      "title": "Min Matched",
+      "type": "integer"
+    },
+    "min_coverage": {
+      "default": 0.8,
+      "exclusiveMinimum": 0,
+      "maximum": 1,
+      "title": "Min Coverage",
+      "type": "number"
+    },
+    "mae_ratio": {
+      "default": 1.25,
+      "exclusiveMinimum": 1,
+      "maximum": 10,
+      "title": "Mae Ratio",
+      "type": "number"
+    },
+    "manifest_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Manifest Sha256",
+      "type": "string"
+    }
+  },
+  "required": [
+    "evaluation_as_of",
+    "target_before",
+    "window_seconds",
+    "manifest_sha256"
+  ],
+  "title": "MonitorRequest",
+  "type": "object"
+}

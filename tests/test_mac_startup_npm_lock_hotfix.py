@@ -71,7 +71,9 @@ def test_detects_all_missing_optional_native_rollup_packages(tmp_path):
     assert not lock_issues(frontend)
 
 
-def test_repair_uses_isolated_clean_workspace_and_preserves_old_lock(tmp_path):
+def test_repair_uses_isolated_clean_workspace_and_preserves_old_lock(tmp_path, monkeypatch):
+    # Injected runner performs no real network request. Keep offline guard tested separately.
+    monkeypatch.setenv("TIMEPILOT_OFFLINE", "0")
     source, frontend, original_lock = fixture(tmp_path)
     before = (frontend / 'package-lock.json').read_bytes()
     calls = []
@@ -91,7 +93,8 @@ def test_repair_uses_isolated_clean_workspace_and_preserves_old_lock(tmp_path):
 
 
 @pytest.mark.parametrize('failed_command', ['install', 'ci'])
-def test_failed_registry_or_ci_does_not_replace_original_lock(tmp_path, failed_command):
+def test_failed_registry_or_ci_does_not_replace_original_lock(tmp_path, failed_command, monkeypatch):
+    monkeypatch.setenv("TIMEPILOT_OFFLINE", "0")
     source, frontend, old_lock = fixture(tmp_path)
     before = (frontend / 'package-lock.json').read_bytes()
     with pytest.raises(LockRepairError, match='simulated registry'):

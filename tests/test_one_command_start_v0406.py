@@ -177,6 +177,8 @@ def test_node_22_is_not_accepted(monkeypatch, tmp_path):
 
 
 def test_ensure_bi_dispatches_automatic_node_bootstrap(monkeypatch, tmp_path):
+    # This test intercepts subprocess.run; exercise online dispatch without network.
+    monkeypatch.setenv("TIMEPILOT_OFFLINE", "0")
     import contextlib
     import ensure_native_bi as bi
     import timepilot.build_lock as lock

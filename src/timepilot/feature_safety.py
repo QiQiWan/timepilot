@@ -6,6 +6,8 @@ from timepilot.feature_contracts import DataContract,TaskSpecV2,FeatureSpecV2,di
 
 def ensure_supervised_contract(contract:DataContract,task:TaskSpecV2):
     if task.mode!='supervised':return
+    if any(e.startswith('tp-standardization:') for f in contract.fields for e in f.evidence):
+        raise ValueError('标准资产监督计算须通过签名 TaskView；旧特征合同无法表达所有字段级时钟')
     if contract.state!='confirmed':
         raise ValueError('监督评价要求已确认的数据契约')
     fields={f.field_id:f for f in contract.fields}

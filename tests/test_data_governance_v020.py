@@ -151,14 +151,18 @@ def test_frozen_data_scope_and_origin_reproducibility(tmp_path):
         assert c.post(f'/api/v1/projects/{other}/selections/preview',json=req).status_code==404
 
 
-def test_startup_gate_never_bootstraps_without_reviewed_build():
+def test_launcher_one_command_bootstrap_is_controlled_and_can_be_disabled():
     root=Path(__file__).resolve().parents[1]
     source=(root/'scripts/launcher.py').read_text()
     ensure=(root/'scripts/ensure_native_bi.py').read_text()
     build=(root/'scripts/BUILD_OFFLINE_RELEASE.sh').read_text()
     assert "bi_flags=['--status-only']" in source
-    assert "env.get('TIMEPILOT_AUTO_BUILD_BI','0') == '1'" in source
-    assert "bi_flags=['--auto-build']" in source
+    # v0.40.6 switched to one-command verified build with an explicit opt-out.
+    # Do not require the obsolete default-disabled v0.20 launcher behavior.
+    assert "bi_flags=['--auto-build', '--auto-bootstrap', '--auto-node']" in source
+    assert "env.get('TIMEPILOT_AUTO_BUILD_BI','1').strip().lower() in ('0','false','no')" in source
+    assert "run(sys.executable,'scripts/ensure_native_bi.py',*bi_flags,env=env)" in source
+    assert "offline=env.get('TIMEPILOT_OFFLINE'" in source
     assert 'scripts/npm_lock_health.py' in build
     assert 'scripts/setup_native_bi.py' in build
     assert '--with-native-bundle' in build and '--complete-offline' in build

@@ -32,16 +32,29 @@ class ProjectPublication:
         self.generic=generic or GenericAssetStore(catalog.imports)
         self.platform=platform or DataPlatform(catalog,native,self.generic)
 
-    def publish(self,pid,iid,candidate_id,request:PublishGeneral,*,progress=None):
+    def publish(self,pid,iid,candidate_id,request:PublishGeneral,*,progress=None,standardization_run_id=None):
         # Includes legacy synchronous entry, queued jobs and batch children.
         # A crash releases the OS lock; the inventory gate below still refuses
         # uncertain/partial external writes after restart.
         with region_publication_lock(self.catalog,pid,iid,candidate_id):
-            return self._publish_locked(pid,iid,candidate_id,request,progress=progress)
+            return self._publish_locked(pid,iid,candidate_id,request,progress=progress,standardization_run_id=standardization_run_id)
 
-    def _publish_locked(self,pid,iid,candidate_id,request:PublishGeneral,*,progress=None):
+    def _publish_locked(self,pid,iid,candidate_id,request:PublishGeneral,*,progress=None,standardization_run_id=None):
         self.catalog.writable(pid)
         self.catalog.require_import(pid,iid)
+        standard=None
+        with self.catalog._db() as db:
+            has_table=db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='df_standardization_runs'").fetchone()
+            row=db.execute('SELECT run_id,document,document_sha256 FROM df_standardization_runs WHERE project_id=? AND import_id=?',(pid,iid)).fetchone() if has_table else None
+        if row:
+            from timepilot.data_foundation.contracts import content_sha
+            doc=json.loads(row['document'])
+            if (standardization_run_id!=row['run_id'] or content_sha(doc)!=row['document_sha256']
+                    or row['document_sha256']!=row['run_id']):
+                raise SmartImportError('标准化产物必须从标准化发布入口重试，禁止绕过合同和全量质量检查')
+            standard={'standardization_run_id':row['run_id'],'standard_schema':doc['native_schema']}
+        elif standardization_run_id:
+            raise SmartImportError('标准化发布记录不存在')
         # Recheck *inside* the region lock. A sync API pre-check might have
         # raced with another worker completing an uncertain external write.
         with self.catalog._db() as db:
@@ -60,6 +73,8 @@ class ProjectPublication:
                     progress(phase, receipt=receipt)
         notify('publishing')
         meta=self.generic.publish(iid,candidate_id,request)
+        if standard and (doc['quality']['status']=='blocked' or meta['data_sha256']!=doc['output_sha256'] or meta['row_count']!=doc['row_count'] or meta['internal_columns']!=doc['columns']):
+            raise SmartImportError('标准化数据与全量审计凭证不一致，拒绝注册')
         notify('csv_prepared', receipt={
             'version_id':meta['version_id'], 'csv_sha256':meta['data_sha256'],
             'source_sha256':meta['source_sha256'], 'row_count':meta['row_count']})
@@ -79,7 +94,7 @@ class ProjectPublication:
             expected={'project_id':pid,'import_id':iid,'candidate_id':candidate_id,
                       'version_id':meta['version_id'],
                       'source_sha256':meta['source_sha256'],
-                      'data_sha256':meta['data_sha256']}
+                      'data_sha256':meta['data_sha256'],**(standard or {})}
             verifier=getattr(self.native,'verify',None)
             if (not callable(verifier) or
                 any((stored.get('lineage') or {}).get(k)!=v for k,v in expected.items()) or
@@ -123,7 +138,7 @@ class ProjectPublication:
                 expected={'project_id':pid,'import_id':iid,'candidate_id':candidate_id,
                           'version_id':meta['version_id'],
                           'source_sha256':meta['source_sha256'],
-                          'data_sha256':meta['data_sha256']}
+                          'data_sha256':meta['data_sha256'],**(standard or {})}
                 if (not all((stored.get('lineage') or {}).get(k)==v for k,v in expected.items())
                     or stored.get('row_count')!=meta['row_count']
                     or not self.native.verify(aid,force=True).get('valid')):
@@ -148,7 +163,7 @@ class ProjectPublication:
                  'publication_key':key,
                  'version_id':meta['version_id'],'source_sha256':meta['source_sha256'],
                  'data_sha256':meta['data_sha256'],
-                 'confirmed_roles':meta['confirmed_roles']}
+                 'confirmed_roles':meta['confirmed_roles'],**(standard or {})}
         try:
             result=self.native.import_from_path(import_path,meta['name'],lineage)
         except NativeBIDependencyError as exc:

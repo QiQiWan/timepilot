@@ -1,0 +1,32 @@
+api_version: timepilot.ai/v1
+kind: ModelPackage
+metadata:
+  name: demo-python-regressor
+  version: 1.0.0
+  description: Runnable pure-Python regression adapter
+  tags: [regression, example]
+spec:
+  task:
+    family: regression
+    target: target
+  implementation:
+    type: python_adapter
+    entrypoint: src/model.py:Predictor
+  runtime:
+    python: "3.12"
+    framework: python
+    config:
+      offset: 1.0
+  artifacts:
+    directory: artifacts
+  contracts:
+    input: contracts/input.schema.json
+    output: contracts/output.schema.json
+  resources:
+    cpu: 1
+    memory_mb: 1024
+    gpu_count: 0
+  inference:
+    mode: sync
+    max_batch_size: 256
+    timeout_seconds: 30

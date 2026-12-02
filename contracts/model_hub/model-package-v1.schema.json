@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://timepilot.ai/contracts/model-package-v1.schema.json",
+  "title": "TimePilot Model Package v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["api_version", "kind", "metadata", "spec"],
+  "properties": {
+    "api_version": {"const": "timepilot.ai/v1"},
+    "kind": {"const": "ModelPackage"},
+    "metadata": {
+      "type": "object", "required": ["name", "version"],
+      "properties": {
+        "name": {"type": "string", "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{1,119}$"},
+        "version": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+([+-][a-zA-Z0-9.-]+)?$"},
+        "description": {"type": "string"}, "tags": {"type": "array", "items": {"type": "string"}}
+      }, "additionalProperties": true
+    },
+    "spec": {
+      "type": "object", "required": ["implementation", "contracts"],
+      "properties": {
+        "task": {"type": "object"},
+        "implementation": {"type": "object", "required": ["type"], "properties": {
+          "type": {"enum": ["python_adapter", "http_service", "onnx", "lightgbm", "xgboost", "torchscript", "tensorflow"]},
+          "entrypoint": {"type": "string"}
+        }},
+        "runtime": {"type": "object"},
+        "contracts": {"type": "object", "required": ["input", "output"], "properties": {
+          "input": {"type": "string"}, "output": {"type": "string"}
+        }},
+        "resources": {"type": "object"}, "inference": {"type": "object", "properties": {
+          "mode": {"type": "string"}, "timeout_seconds": {"type": "integer", "minimum": 1, "maximum": 3600},
+          "max_batch_size": {"type": "integer", "minimum": 1, "maximum": 1000000}, "warmup_input": {"type": "object"}
+        }},
+        "dependencies": {"type": "object"}, "artifacts": {"type": "object"}
+      }, "additionalProperties": true
+    }
+  }
+}

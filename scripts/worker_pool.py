@@ -1,8 +1,10 @@
-"""Run the five existing durable job types in five isolated OS processes.
+"""Run the six durable job roles in six isolated OS processes.
 
-Start the API separately with --no-worker. The parent does not restart crashed
-workers blindly: existing job leases decide which work may be replayed. A failed
-role causes a nonzero exit and an orderly stop of its siblings.
+Normal use is `TIMEPILOT.bat start --external-workers` or
+`./TIMEPILOT.sh start --external-workers`; the unified launcher starts this pool
+and the API together. Direct invocation remains available for diagnostics. The
+parent does not restart crashed workers blindly: existing job leases decide
+which work may be replayed. A failed role stops its siblings.
 """
 from __future__ import annotations
 
@@ -15,7 +17,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-ROLES = ('forecast', 'agent', 'upload', 'publication', 'feature')
+ROLES = ('forecast', 'agent', 'upload', 'publication', 'feature', 'model')
 
 
 def main(argv=None) -> int:
@@ -45,7 +47,7 @@ def main(argv=None) -> int:
             if args.max_rss_mib is not None:
                 cmd += ['--max-rss-mib', str(args.max_rss_mib)]
             workers.append((role, subprocess.Popen(cmd, cwd=ROOT, env=env)))
-        print('TimePilot worker pool: 5 independent processes started', flush=True)
+        print('TimePilot worker pool: 6 independent processes started', flush=True)
         while not stopping:
             for role, process in workers:
                 finished = process.poll()

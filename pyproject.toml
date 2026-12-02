@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "timepilot"
-version = "0.42.40"
+version = "0.42.46"
 description = "TimePilot - industrial time-series modeling, evaluation and workflow foundation"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
@@ -45,7 +45,7 @@ dependencies = [
 timepilot = "timepilot.cli:app"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/timepilot"]
+packages = ["src/timepilot", "src/timepilot_model_sdk"]
 
 [tool.ruff]
 line-length = 100

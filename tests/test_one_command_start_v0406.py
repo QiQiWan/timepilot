@@ -32,15 +32,18 @@ def test_default_windows_start_bootstraps_native_bi(monkeypatch, tmp_path):
     env = {'PATH': os.environ.get('PATH', ''), 'TIMEPILOT_HOME': str(tmp_path),
            'TIMEPILOT_DATA_HOME_ORIGIN': 'test'}
     commands = []
+    services = []
     monkeypatch.setattr(launcher, 'source_env', lambda: env)
     monkeypatch.setattr(launcher, 'run', lambda *args, **kw: commands.append(args))
+    monkeypatch.setattr(launcher, 'serve_managed', lambda *args, **kw: services.append((args, kw)) or 0)
     monkeypatch.setattr(sys, 'argv', ['TIMEPILOT.bat', 'start', '--port', '8046'])
     assert launcher.main() == 0
     bi = [cmd for cmd in commands if 'scripts/ensure_native_bi.py' in cmd]
     assert len(bi) == 1
     assert {'--auto-build', '--auto-bootstrap', '--auto-node'} <= set(bi[0])
     assert '--status-only' not in bi[0]
-    assert commands[-1][-2:] == ('--port', '8046')
+    assert services[0][1]['port'] == 8046
+    assert services[0][1]['external_workers'] is False
     assert not (tmp_path / 'metadata.sqlite3').exists()  # mock never created data
 
 
@@ -49,12 +52,15 @@ def test_operator_may_disable_bootstrap(monkeypatch, tmp_path):
     env = {'TIMEPILOT_HOME': str(tmp_path), 'TIMEPILOT_DATA_HOME_ORIGIN': 'test',
            'TIMEPILOT_AUTO_BUILD_BI': '0'}
     commands = []
+    services = []
     monkeypatch.setattr(launcher, 'source_env', lambda: env)
     monkeypatch.setattr(launcher, 'run', lambda *args, **kw: commands.append(args))
+    monkeypatch.setattr(launcher, 'serve_managed', lambda *args, **kw: services.append((args, kw)) or 0)
     monkeypatch.setattr(sys, 'argv', ['TIMEPILOT.bat', 'start'])
     assert launcher.main() == 0
     bi = [cmd for cmd in commands if 'scripts/ensure_native_bi.py' in cmd]
     assert len(bi) == 1 and '--status-only' in bi[0]
+    assert len(services) == 1
 
 
 def test_bi_setup_uses_the_same_node_resolver(monkeypatch, tmp_path):
@@ -307,3 +313,110 @@ def test_windows_existing_usable_cache_is_never_overwritten(tmp_path):
     destination = _fake_node_stage(tmp_path / 'node-v24.7.1-win-x64')
     assert _publish_verified_node(staged, destination, {}, 'v24.7.1', _runner) == 'concurrent-existing'
     assert staged.exists() and destination.exists()
+
+
+
+def test_project_env_is_loaded_without_shell_execution_or_empty_overrides(tmp_path):
+    launcher = _load_launcher()
+    env_file = tmp_path / '.env'
+    env_file.write_text(
+        '# comment\nTIMEPILOT_HOME="C:/Time Pilot/data"\n'
+        'TIMEPILOT_PORT=8123 # local port\nTIMEPILOT_DB_URL=\n'
+        'TIMEPILOT_LOCAL_MODE=0\nexport TIMEPILOT_OFFLINE=1\n'
+        'OTHER_SETTING=ignored\n', encoding='utf-8')
+    env = {'TIMEPILOT_PORT': '9000', 'TIMEPILOT_LOCAL_MODE': '1'}
+    loaded = launcher.load_project_env(env, env_file)
+    assert loaded['TIMEPILOT_HOME'] == 'C:/Time Pilot/data'
+    assert loaded['TIMEPILOT_PORT'] == '9000'  # process environment wins
+    assert loaded['TIMEPILOT_LOCAL_MODE'] == '1'
+    assert loaded['TIMEPILOT_OFFLINE'] == '1'
+    assert 'TIMEPILOT_DB_URL' not in loaded
+    assert 'OTHER_SETTING' not in loaded
+
+
+def test_external_worker_start_is_one_managed_lifecycle(monkeypatch):
+    launcher = _load_launcher()
+    processes = []
+    class FakeProcess:
+        def __init__(self, command):
+            self.command = command
+            self.code = None
+            self.terminated = False
+        def poll(self):
+            return self.code
+        def terminate(self):
+            self.terminated = True
+            self.code = 0
+        def wait(self, timeout=None):
+            return self.code or 0
+        def kill(self):
+            self.code = -9
+    def fake_popen(command, **kwargs):
+        process = FakeProcess(command)
+        processes.append(process)
+        return process
+    monkeypatch.setattr(launcher.subprocess, 'Popen', fake_popen)
+    monkeypatch.setattr(launcher, '_probe_ready', lambda url: (True, {'ready': True}))
+    def finish_after_one_cycle(_seconds):
+        processes[0].code = 0
+    monkeypatch.setattr(launcher.time, 'sleep', finish_after_one_cycle)
+    result = launcher.serve_managed({'PYTHONPATH': 'src'}, host='127.0.0.1', port=8123,
+                                    external_workers=True, poll_seconds=.5,
+                                    max_rss_mib=2048, startup_timeout=10)
+    assert result == 0
+    assert len(processes) == 2
+    assert '--no-worker' in processes[0].command
+    assert 'scripts/worker_pool.py' in processes[1].command
+    assert '--max-rss-mib' in processes[1].command
+    assert processes[1].terminated
+
+
+def test_ready_url_uses_loopback_for_wildcard_bind():
+    launcher = _load_launcher()
+    assert launcher._ready_url('0.0.0.0', 8123) == 'http://127.0.0.1:8123/api/v1/ready'
+    assert launcher._ready_url('::1', 8123) == 'http://[::1]:8123/api/v1/ready'
+
+
+def test_source_env_reads_project_dotenv(tmp_path, monkeypatch):
+    launcher = _load_launcher()
+    data_home = tmp_path / 'timepilot-data'
+    project = tmp_path / 'project'
+    project.mkdir()
+    (project / '.env').write_text(
+        'TIMEPILOT_HOME="' + str(data_home) + '"\nTIMEPILOT_PORT=8124\n',
+        encoding='utf-8')
+    monkeypatch.setattr(launcher, 'ROOT', project)
+    monkeypatch.setattr(launcher.os, 'environ', {})
+    env = launcher.source_env()
+    assert env['TIMEPILOT_HOME'] == str(data_home.resolve())
+    assert env['TIMEPILOT_PORT'] == '8124'
+    assert env['TIMEPILOT_DATA_HOME_ORIGIN'] == 'explicit TIMEPILOT_HOME'
+
+
+def test_external_worker_flag_is_forwarded_to_unified_supervisor(monkeypatch):
+    launcher = _load_launcher()
+    env = {'TIMEPILOT_HOME': '/tmp/tp-data', 'TIMEPILOT_PORT': '8123',
+           'TIMEPILOT_AUTO_BUILD_BI': '0', 'TIMEPILOT_DATA_HOME_ORIGIN': 'test'}
+    commands = []
+    services = []
+    monkeypatch.setattr(launcher, 'source_env', lambda: env)
+    monkeypatch.setattr(launcher, 'run', lambda *args, **kwargs: commands.append(args))
+    monkeypatch.setattr(launcher, 'serve_managed',
+                        lambda *args, **kwargs: services.append(kwargs) or 0)
+    monkeypatch.setattr(sys, 'argv', ['TIMEPILOT.bat', 'start', '--external-workers',
+                                     '--poll-seconds', '0.5', '--max-rss-mib', '2048'])
+    assert launcher.main() == 0
+    assert services[0]['external_workers'] is True
+    assert services[0]['poll_seconds'] == 0.5
+    assert services[0]['max_rss_mib'] == 2048
+
+
+def test_invalid_start_port_fails_before_preflight(monkeypatch):
+    launcher = _load_launcher()
+    env = {'TIMEPILOT_HOME': '/tmp/tp-data', 'TIMEPILOT_PORT': '8123',
+           'TIMEPILOT_DATA_HOME_ORIGIN': 'test'}
+    monkeypatch.setattr(launcher, 'source_env', lambda: env)
+    monkeypatch.setattr(launcher, 'run', lambda *args, **kwargs: pytest.fail('preflight must not run'))
+    monkeypatch.setattr(sys, 'argv', ['TIMEPILOT.bat', 'start', '--port', '0'])
+    with pytest.raises(SystemExit, match='Port must be 1..65535'):
+        launcher.main()

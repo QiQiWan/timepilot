@@ -3,7 +3,7 @@
   'use strict';
   const h=x=>String(x??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const u=encodeURIComponent;
-  const types={sequence:'序列预测',comparison:'模型比较',tabular:'表格训练',study_development:'特征实验·开发',study_final:'特征实验·最终',tabular_frozen:'表格冻结推理',partition_final:'大规模回归·最终评价',partition_forecast:'冻结预测·业务监测'};
+  const types={sequence:'序列预测',comparison:'模型比较',tabular:'表格训练',study_development:'特征实验·开发',study_final:'特征实验·最终',tabular_frozen:'表格冻结推理',model_hub_batch:'Model Hub 外部模型批量预测',partition_final:'大规模回归·最终评价',partition_forecast:'冻结预测·业务监测'};
   const number=v=>typeof v==='number'?h(Number(v.toPrecision(7))):h(v);
   function diagnostics(groups){
     return groups.filter(g=>g.diagnostics).map(g=>`<details><summary>${h(g.model)} · ${h(g.variant)} · ${h(g.horizon)} · ${g.diagnostics.kind==='probability_calibration'?'概率校准':'残差分布'}</summary><div class="tp-df-table"><table class="data-table"><thead><tr><th>区间</th><th>数量</th>${g.diagnostics.kind==='probability_calibration'?'<th>平均预测概率</th><th>实际正例比例</th>':''}</tr></thead><tbody>${g.diagnostics.bins.map(b=>`<tr><td>${number(b.lower)} ~ ${number(b.upper)}</td><td><div style="display:inline-block;background:#7294a3;height:8px;width:${Math.round(b.count/Math.max(1,g.scored)*100)}px"></div> ${b.count}</td>${g.diagnostics.kind==='probability_calibration'?`<td>${number(b.mean_probability)}</td><td>${number(b.positive_fraction)}</td>`:''}</tr>`).join('')}</tbody></table></div></details>`).join('');

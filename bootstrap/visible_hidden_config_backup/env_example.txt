@@ -39,4 +39,27 @@ TIMEPILOT_BI_ALLOWED_TABLES=
 # TIMEPILOT_NODE_AUTO_DOWNLOAD=1
 # TIMEPILOT_NODE_HOME=C:\Users\your-user\AppData\Local\Programs\nodejs
 # TIMEPILOT_NODE_VERSION=v24.21.0
+# TIMEPILOT_STARTUP_TIMEOUT_SECONDS=120
 # TIMEPILOT_OFFLINE=1
+
+# Model Hub custom Python runtime. Default disabled: model code is never executed
+# until an administrator explicitly selects a runtime provider.
+TIMEPILOT_MODEL_RUNTIME=disabled
+# Production: oci (Docker/Podman CLI required). Local trusted-package testing only:
+# TIMEPILOT_MODEL_RUNTIME=local-dev
+# TIMEPILOT_MODEL_RUNTIME_ALLOW_UNSAFE=1
+TIMEPILOT_MODEL_RUNTIME_ALLOW_UNSAFE=0
+TIMEPILOT_OCI_COMMAND=docker
+# Set this to an approved immutable OCI image digest for production.
+# The image must include the Python/framework versions required by the package.
+# TIMEPILOT_MODEL_BASE_IMAGE=python:3.12-slim@sha256:<approved-digest>
+# GPU settings are retained for future expansion; v0.42.45 data bindings run on CPU.
+# TIMEPILOT_MODEL_GPU_DEVICE_IDS=0
+
+# Long-lived CPU-first Model Hub inference instances (dedicated model Worker).
+# CPU budget defaults to the host logical CPU count; set an explicit cap if required.
+# TIMEPILOT_MODEL_MAX_CPU_CORES=8
+TIMEPILOT_MODEL_MAX_INSTANCES=8
+TIMEPILOT_MODEL_IDLE_SECONDS=1800
+TIMEPILOT_MODEL_STARTUP_TIMEOUT=180
+TIMEPILOT_MODEL_HEALTH_INTERVAL=60

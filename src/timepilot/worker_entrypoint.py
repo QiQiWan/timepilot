@@ -9,7 +9,7 @@ import threading
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description='TimePilot role-scoped worker runtime')
-    parser.add_argument('--role', choices=('forecast','agent','upload','publication','feature'), required=True)
+    parser.add_argument('--role', choices=('forecast','agent','upload','publication','feature','model'), required=True)
     parser.add_argument('--home', default=None)
     parser.add_argument('--poll-seconds', type=float, default=.75)
     parser.add_argument('--max-rss-mib', type=float, default=None)

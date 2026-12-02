@@ -1,0 +1,8 @@
+{
+  "input": {
+    "features": {
+      "x": [-1.0, -0.5, 0.0, 0.5, 1.0]
+    },
+    "index": ["sample-001", "sample-002", "sample-003", "sample-004", "sample-005"]
+  }
+}

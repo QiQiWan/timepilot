@@ -19,7 +19,7 @@ from statistics import median
 from uuid import uuid4
 
 LOG = logging.getLogger(__name__)
-ROLES = ('forecast', 'agent', 'upload', 'publication', 'feature')
+ROLES = ('forecast', 'agent', 'upload', 'publication', 'feature', 'model')
 
 
 class WorkerLeaseBusy(RuntimeError):
@@ -270,7 +270,7 @@ class WorkerSupervisor:
 
 def queue_summary(projects) -> dict:
     """Bounded aggregate state only; never read project rows, file paths or payloads."""
-    tables = {name: 'status' for name in ('feature_jobs', 'project_import_jobs', 'project_publication_jobs', 'df_standardization_jobs', 'df_feature_studies', 'df_sequence_jobs', 'df_partition_jobs', 'df_partition_training', 'df_partition_forecasts', 'df_cycle_slots')}
+    tables = {name: 'status' for name in ('feature_jobs', 'project_import_jobs', 'project_publication_jobs', 'df_standardization_jobs', 'df_feature_studies', 'df_sequence_jobs', 'df_partition_jobs', 'df_partition_training', 'df_partition_forecasts', 'df_cycle_slots', 'mh_prediction_jobs')}
     tables['model_task_runs'] = 'state'
     result = {}
     with projects._db() as db:

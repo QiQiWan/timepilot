@@ -1,6 +1,6 @@
 """Cross-process, crash-safe bootstrap mutex for a single TIMEPILOT_HOME.
 
-A fresh deployment can launch API and five workers at once. Multiple catalog
+A fresh deployment can launch API and six workers at once. Multiple catalog
 DDL migrations check schema then ALTER TABLE; such checks are unsafe without
 serialization. A SQLite BEGIN IMMEDIATE transaction on a *separate* lock DB
 protects the whole application-service initialization (not normal API traffic).

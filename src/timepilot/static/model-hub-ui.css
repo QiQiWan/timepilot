@@ -1,0 +1,10 @@
+.mh-editor-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(320px,.85fr);gap:16px;align-items:start}
+.mh-editor{min-width:0}.mh-registry-column{display:grid;gap:16px;min-width:0}
+.mh-code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;line-height:1.55;white-space:pre;tab-size:4}
+.mh-editor textarea{width:100%;max-width:100%;resize:vertical}.mh-model-card{border:1px solid var(--line,#ddd);border-radius:10px;padding:12px;margin:10px 0}
+.mh-version-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line,#ddd)}
+.mh-version-row small,.mh-model-card small{display:block;margin-top:4px;overflow-wrap:anywhere}
+.mh-inference{margin-top:16px}.mh-output{white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto;background:var(--surface-muted,#f5f6f8);padding:12px;border-radius:8px;font-size:12px}
+@media(max-width:900px){.mh-editor-grid{grid-template-columns:1fr}.mh-version-row{align-items:flex-start;flex-direction:column}}
+
+.mh-binding-panel{min-width:0}.mh-binding-panel .mh-code{width:100%;max-width:100%;resize:vertical}.mh-binding-panel .table-wrap{max-width:100%;overflow:auto}.mh-binding-panel .data-table{min-width:520px}

@@ -8,6 +8,8 @@ if errorlevel 1 (
 )
 set "PYTHONPATH=%CD%\src;%PYTHONPATH%"
 REM Single command on Windows: TIMEPILOT.bat start
+REM The shared launcher reads .env, checks BI, starts services and waits for readiness.
+REM Add --external-workers to launch the six worker roles in isolated processes.
 REM Automatically reuses or prepares Node 24 and builds Perspective when online.
 REM Launcher selects a stable user-local home, preserving existing runtimes.
 python scripts\launcher.py %*

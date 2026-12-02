@@ -89,7 +89,7 @@ def worker(once: bool = typer.Option(False, help="Handle one queued run and exit
 
 @app.command('worker-service')
 def worker_service(
-    role: str = typer.Option(..., help='forecast, agent, upload, publication, feature'),
+    role: str = typer.Option(..., help='forecast, agent, upload, publication, feature, model'),
     home: Path | None = typer.Option(None, help='Reuse the existing TIMEPILOT_HOME'),
     poll_seconds: float = typer.Option(.75, min=.1, max=60),
     max_rss_mib: float | None = typer.Option(None, help='Admission pause threshold, MiB (not a hard memory limit)'),

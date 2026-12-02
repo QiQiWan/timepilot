@@ -1,10 +1,26 @@
 # 当前版本验收
 
-版本：v0.42.40 源码候选版。生产发行保持阻断。全部业务数据为确定性合成数据。SHA256为内容完整性检查。
+当前版本：v0.42.46 源码候选版。生产发行保持阻断。历史 v0.42.44 验收记录保留在下文。模型样例数据为确定性合成数据。SHA256 为内容完整性检查。
 
-## v0.42.40 验收范围
+## v0.42.44 验收范围
 
-全量 Python 回归支持 1–4 个独立批次并行执行，数值库线程限额为 1；每批隔离临时数据、保留独立日志和成员凭证，主进程逐批保存结果。失败批次成员覆盖与通过判定分开；中断清理并保留已经写入的凭证。实际通过、失败、跳过及未完成数量以随包验收报告为准。原生 BI、目标平台及真实业务精度依旧独立验收。
+本轮在 v0.42.43 自定义 Python 模型执行基础上，新增长驻 JSON-lines Runner、模型实例缓存、专用 `model` Worker、异步推理任务队列、任务状态 API、实例状态记录、Worker 重启后的孤儿实例清理和成功预测凭证幂等恢复。LocalDev 与 OCI Provider 均实现长驻会话启动接口；LocalDev CPU 长驻推理完成实测，OCI 长驻容器未实测。
+
+Model Hub 专项：20/20 通过，覆盖模型包注册、单次推理回归、长驻实例跨任务复用（第二次预测读取同一 Predictor 实例状态）、异步任务提交/查询/取消、请求幂等、输入合同、项目隔离和运行实例记录。Worker 与生命周期专项：18/18 通过，包含六类 Worker 角色、嵌入式 Worker 共享租约和父进程退出行为。API 专项：3/3 通过。Result Workbench 回归：8 通过、1 跳过；发行清单专项：1/1 通过。合计这些独立批次为50项通过、1项跳过；测试集合不代表全量测试套件通过。
+
+另行尝试 `tests/test_model_worker_predictions_v0396.py`，执行超过240秒时限，没有取得测试汇总，不计为通过。更大范围的 API、Result Workbench 和历史模型 Worker 联合测试也超过执行时限，未取得完整汇总。完整 Python 全量回归尚未完成。
+
+本次执行环境 Python 3.13.5、Node 22.16.0，与项目目标 Python 3.12、Node 24 不一致；当前环境没有 Docker/Podman CLI 或 daemon，因此未完成 OCI 容器构建、长驻容器、网络隔离、CPU/内存限制和 GPU 实测。GPU 显存配额、同实例并发、Kubernetes 调度、DataContract 数据集直接绑定、Result Workbench 统一结果资产、部署槽位/灰度/回滚尚未实现。源码候选版，生产发行保持阻断。
+
+## v0.42.42 验收范围
+
+建立项目级 Model Hub 模型包注册，支持 ZIP 导入、Manifest 与输入输出合同检查、代码和权重归档、SHA256 完整性核验、模型版本不可变及项目级读取隔离。该版本不执行上传的 Python 代码。
+
+## v0.42.41 验收范围
+
+统一启动器增加项目 .env 自动加载、API 与六类 Worker 的统一生命周期管理、启动就绪轮询和 Ctrl+C 统一退出。默认模式使用 API 内置 Worker；外置模式由同一启动命令启动 API 与六个独立 Worker。新增 .env 优先级、空值处理、通配绑定健康检查地址、外置 Worker 参数传递和退出清理测试。启动专项 23/23 通过；启动兼容、Worker 生命周期及发行完整性专项合计 37/37 通过；源码严格完整性检查通过。源码包已生成并重新读取清单核验，模型接入设计文档纳入发行包。
+
+本次执行环境为 Python 3.13.5，未满足项目目标 Python 3.12.12；Node 24、原生 Perspective JS/WASM 和目标机完整依赖未在本次容器中构建或实测。因此本包为源码候选版，不能据此宣称 Windows/macOS 实际启动和原生 BI 门禁通过。
 
 ## v0.42.39 验收范围
 
@@ -349,3 +365,35 @@ node --test --test-concurrency=4 frontend/native-bi/tests/data_foundation*.test.
 ```
 
 目标环境与完整原生、独立业务评价等门禁仍未关闭。正式发行须按当前路线图继续验收。
+
+
+## v0.42.45 Model Hub CPU-first 数据链路
+
+新增专项测试：`pytest -q tests/test_model_bindings_v04245.py`。覆盖 TaskView 数据绑定、DatasetBundle/标准化合同固定、特征字段映射、目标标签防泄漏、预览、CPU 分块异步推理、取消、结果工作台、样本血缘和 API 项目隔离。另需执行 Model Hub、Worker、Result Workbench 历史回归。
+
+CPU 线程预算由模型 Manifest `resources.cpu` 控制，并映射到 OMP、MKL、OpenBLAS、NumExpr、Numba、TensorFlow 线程变量；PyTorch Runner 在用户模型加载前设置线程数。local-dev 不提供 OS 级资源隔离，只用于可信开发代码。OCI 容器 CPU quota、Windows 目标环境、Python 3.12/Node 24 原生 BI 及全量回归仍须在目标主机验收。
+
+
+## v0.42.46 CPU-first Model Hub 可靠性迭代
+
+本轮新增 `tests/test_model_hub_v04246.py`，覆盖 TaskView 实际文件 SHA256 复核、65 个单行分块的有界派发、Model Worker 重启后继续完成批次、失败分块重试、队列容量背压、v0.42.45 旧批次兼容读取、CPU-only 请求策略、输入数组样本维度一致性和 CPU 基准统计函数。
+
+本轮测试命令：
+
+```bash
+PYTHONPATH=src:tests pytest -q tests/test_model_bindings_v04245.py tests/test_model_hub_v04246.py tests/test_model_hub_v04244.py tests/test_model_hub_runtime_v04243.py
+```
+
+测试结果：38 项通过。该专项包含确定性合成模型和合成 TaskView；65 分块测试中先处理两个分块，再关闭旧 ModelInferenceJobs 实例，以新实例恢复剩余队列，最终核对 65 条预测结果。失败重试测试先让 Predictor 首次调用失败，再通过批次级 retry 重新提交失败分块，已成功分块不重跑。
+
+新增 `scripts/benchmark_model_cpu.py`，用于在目标环境对已登记模型进行冷启动、预热、P50/P95/P99、吞吐量、端到端延迟和可用进程资源统计。本次尚未获得 BrandCast 真实模型包和完整模型输入样本，因此没有提供 BrandCast 实测速度或精度。CPU 基准脚本完成语法检查和统计函数单测，尚未在目标 Windows/Python 3.12.12 环境完成真实运行。
+
+当前环境 Python 3.13.5、Node 22.16.0；未完成目标 Python 3.12.12、Node 24、原生 Perspective、OCI 容器和完整历史回归验收。版本仍为源码候选版，不批准生产部署。
+
+### CPU 基准工具冒烟实测
+
+在本轮执行环境使用 `examples/model_package_torch` 中的真实 PyTorch MLP `state_dict` 权重完成一次 Model Hub CPU 推理基准：Linux x86_64、Python 3.13.5、5 个逻辑 CPU，batch=5，3 次预热、30 次测量。运行时为 local-dev，仅用于可信示例代码。构建耗时 18.081 ms，首次任务端到端耗时 1,966.909 ms；预热后 Runtime 请求往返延迟 P50=0.704 ms、P95=0.975 ms、P99=1.181 ms；任务端到端耗时 P50=43.267 ms、P95=82.901 ms；样例进程 RSS 峰值约 267 MB。该小型 MLP 的测量吞吐量约 6,867 行/秒（Runtime 请求往返口径），端到端吞吐量约 74.8 行/秒（含任务队列和 Worker 开销）。
+
+该数据只验证基准工具和推理链路可运行，batch 仅 5 行，不能外推到 BrandCast 或 Chronos 等时序大模型。两种吞吐量差异显示小批量任务的队列/调度开销明显高于模型执行耗时；实际业务应采用更大的 ModelBatch，并按目标机器重复测量。
+
+本轮另行启动历史综合测试 `tests/test_model_worker_predictions_v0396.py`，执行超过 300 秒后被运行时限终止，未取得完整测试汇总，因此不计入上述 37 项通过结果。当前容器没有 Docker/Podman，OCI 容器隔离和目标 GPU 环境未测试；目标 Windows/Python 3.12.12/Node 24 的原生启动及 BI 也未验收。BrandCast 的真实模型权重包、预处理文件和逐车型回测数据未随本轮文件提供，本轮没有宣称完成 BrandCast 真实模型精度验收。

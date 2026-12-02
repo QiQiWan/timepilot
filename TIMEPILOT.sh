@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Single Mac/Linux entry. Running with no arguments starts the local server.
+# Single Mac/Linux entry. All startup orchestration lives in scripts/launcher.py.
+# The launcher reads .env, checks native BI, starts API/workers and waits for readiness.
+# Add --external-workers to run the six worker roles in isolated processes.
 set -euo pipefail
 PROJECT_ROOT="$(cd "$(dirname "$0")" && pwd)"
 cd "$PROJECT_ROOT"

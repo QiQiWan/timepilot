@@ -26,7 +26,7 @@ INTS = {'fold','horizon','source_row'}
 FLOATS = {'actual','prediction','quantile'}
 
 class ResultSelection(Strict):
-    kind: Literal['sequence','comparison','tabular','study_development','study_final','tabular_frozen']
+    kind: Literal['sequence','comparison','tabular','study_development','study_final','tabular_frozen','model_hub_batch']
     reference: str = Field(min_length=1,max_length=150)
     variant: str | None = Field(default=None,max_length=100)
     fold: int | None = Field(default=None,ge=1,le=1000)
@@ -68,6 +68,9 @@ def directory(registry,pid,offset=0,limit=50):
             # verifies the original service and pins the current manifest.
             parts.append("SELECT 'tabular',task_id,run_id,created_at FROM model_prediction_assets WHERE project_id=?")
             args.append(registry.catalog._id(pid))
+        if 'mh_binding_runs' in tables:
+            parts.append("SELECT 'model_hub_batch',binding_run_id,binding_run_id,updated_at FROM mh_binding_runs WHERE project_id=? AND owner_id=? AND status='succeeded'")
+            args.extend((pid, owner))
         sql=' UNION ALL '.join(parts)
         total=db.execute('SELECT count(*) FROM ('+sql+')',args).fetchone()[0]
         rows=db.execute('SELECT * FROM ('+sql+') ORDER BY updated_at DESC,kind,reference,version_ref LIMIT ? OFFSET ?',(*args,limit,offset)).fetchall()
@@ -77,17 +80,22 @@ def directory(registry,pid,offset=0,limit=50):
 
 def options(registry,pid,kind,reference,version_ref=None):
     registry.auth._actor(pid,write=False)
-    if kind=='partition_forecast':
+    if kind=='model_hub_batch':
+        from .model_bindings import ModelDataBindings
+        bundle=ModelDataBindings(registry.service).result_bundle(pid,reference)
+        if version_ref is not None and version_ref!=reference:raise FoundationError('Model Hub binding result reference changed')
+        choices=[dict(variant=None,fold=None,evidence_sha256=bundle['evidence_sha256'])]
+    elif kind=='partition_forecast':
         from .partition_forecasts import PartitionForecasts
         d=PartitionForecasts(registry.service).manifest(pid,reference)
         if version_ref is not None and version_ref!=d['manifest_sha256']:raise FoundationError('Forecast result reference changed')
         return {'kind':kind,'reference':reference,'reader':'partition_forecast_asset','choices':[dict(variant=None,fold=None,evidence_sha256=d['manifest_sha256'])]}
-    if kind=='partition_final':
+    elif kind=='partition_final':
         from .partition_model_results import manifest
         d=manifest(registry.service,pid,reference)
         if version_ref is not None and version_ref!=d['manifest_sha256']:raise FoundationError('Partition result reference changed')
         return {'kind':kind,'reference':reference,'reader':'partition_prediction_asset','choices':[dict(variant=None,fold=None,evidence_sha256=d['manifest_sha256'])]}
-    if kind in ('study_development','study_final'):
+    elif kind in ('study_development','study_final'):
         doc=FeatureStudies(registry.service).get(pid,reference)
         phase='development' if kind=='study_development' else 'final'
         if not doc.get(phase):raise KeyError('Study phase not available')
@@ -120,8 +128,8 @@ def _selection(q):
 
 def _check_selection(q):
     if q.kind=='study_development' and (not q.variant or q.fold is None):raise FoundationError('Select study variant and fold')
-    if q.kind in ('sequence','comparison','study_final','tabular_frozen') and q.fold is not None:raise FoundationError('Fold filter does not apply')
-    if q.kind in ('sequence','study_final','tabular_frozen') and q.variant is not None:raise FoundationError('Variant filter does not apply')
+    if q.kind in ('sequence','comparison','study_final','tabular_frozen','model_hub_batch') and q.fold is not None:raise FoundationError('Fold filter does not apply')
+    if q.kind in ('sequence','study_final','tabular_frozen','model_hub_batch') and q.variant is not None:raise FoundationError('Variant filter does not apply')
 
 
 def _normalized(row,q,sig,metadata):
@@ -157,6 +165,13 @@ def collect(registry,pid,q):
         base.update(run_id=d.get('study_id'),task_kind=d['plan']['request']['task_kind']) if d.get('plan') else None
         _,source,ids=_source(registry.service,pid,q.reference)
         study_rows={i:r for i,r in zip(ids,source)}
+    elif q.kind=='model_hub_batch':
+        from .model_bindings import ModelDataBindings
+        bundle=ModelDataBindings(registry.service).result_bundle(pid,q.reference)
+        if sig is not None and sig!=bundle['evidence_sha256']:raise FoundationError('Model Hub result evidence changed')
+        sig=bundle['evidence_sha256']
+        base.update(run_id=q.reference,model_id=bundle['manifest']['model_id'],task_kind='model_hub_forecast')
+        single_read=bundle['rows']
     elif q.kind=='tabular_frozen':
         from .raw_frozen import RawPredictions, rows as frozen_rows
         doc=RawPredictions(registry.service).get(pid,q.reference)
@@ -278,7 +293,10 @@ def lineage(registry,pid,q,prediction_id):
     m,rows=collect(registry,pid,q)
     r=next((v for v in rows if v['prediction_id']==prediction_id),None)
     if r is None:raise KeyError('Prediction not in selected slice')
-    if q.kind in ('sequence','comparison'):
+    if q.kind=='model_hub_batch':
+        from .model_bindings import ModelDataBindings
+        evidence=ModelDataBindings(registry.service).lineage(pid,q.reference,r['sample_id'])
+    elif q.kind in ('sequence','comparison'):
         d=registry.result(pid,q.reference)['document']
         if q.kind=='comparison':d=next(v['result'] for v in d['runs'] if v['id']==r['variant'] and v['status']=='computed')
         evidence=dict(source={k:d[k] for k in ('asset_id','version_id','source_sha256','semantic_sha256')},future_source=d['future_source'],prediction=d['forecasts'][int(r['sample_id'])])

@@ -131,6 +131,8 @@ def _create_app_unlocked(*, home: str | Path | None = None, embedded_worker: boo
     from timepilot.data_foundation.service import DataFoundationService
     from timepilot.data_foundation.api import create_data_foundation_router
     data_foundation = DataFoundationService(projects,data_platform)
+    from timepilot.data_foundation.model_jobs import ModelInferenceJobs
+    model_inference_jobs = ModelInferenceJobs(data_foundation)
     from timepilot.data_foundation.standardization_jobs import StandardizationJobs
     standard_jobs = StandardizationJobs(data_foundation)
     from timepilot.data_foundation.partition_jobs import PartitionJobs
@@ -167,6 +169,7 @@ def _create_app_unlocked(*, home: str | Path | None = None, embedded_worker: boo
     import_thread = None
     publication_thread = None
     feature_thread = None
+    model_thread = None
 
     from timepilot.feature_semantics import FeatureSemanticService
     from timepilot.feature_registry import FeatureRegistry
@@ -211,7 +214,7 @@ def _create_app_unlocked(*, home: str | Path | None = None, embedded_worker: boo
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        nonlocal worker_thread, agent_thread, import_thread, publication_thread,feature_thread
+        nonlocal worker_thread, agent_thread, import_thread, publication_thread,feature_thread,model_thread
         if embedded_worker:
             occupied = [role for role, info in worker_registry.snapshot()['roles'].items()
                         if info['online']]
@@ -227,7 +230,9 @@ def _create_app_unlocked(*, home: str | Path | None = None, embedded_worker: boo
                                                   name='timepilot-project-publication', daemon=True)
             feature_thread = threading.Thread(target=_embedded_role_loop, args=('feature',),
                                               name='timepilot-featurelab-worker', daemon=True)
-            for thread in (worker_thread, agent_thread, import_thread, publication_thread, feature_thread):
+            model_thread = threading.Thread(target=_embedded_role_loop, args=('model',),
+                                            name='timepilot-model-worker', daemon=True)
+            for thread in (worker_thread, agent_thread, import_thread, publication_thread, feature_thread, model_thread):
                 thread.start()
         yield
         stop.set()
@@ -241,6 +246,9 @@ def _create_app_unlocked(*, home: str | Path | None = None, embedded_worker: boo
             publication_thread.join(timeout=5)
         if feature_thread:
             feature_thread.join(timeout=5)
+        if model_thread:
+            model_thread.join(timeout=5)
+        model_inference_jobs.close()
 
     app = FastAPI(title="TimePilot API", version=__version__, lifespan=lifespan,
                   description="Local-first and opt-in tenant-scoped enterprise services.")
@@ -278,6 +286,7 @@ def _create_app_unlocked(*, home: str | Path | None = None, embedded_worker: boo
     app.state.feature_registry = feature_registry
     app.state.feature_jobs = feature_jobs
     app.state.feature_auto_coordinator = feature_auto_coordinator
+    app.state.model_inference_jobs = model_inference_jobs
     # The exact same business actions run embedded or in five optional external
     # OS processes; no queue semantics are silently changed by deployment mode.
     app.state.worker_actions = {
@@ -286,6 +295,7 @@ def _create_app_unlocked(*, home: str | Path | None = None, embedded_worker: boo
         'upload': import_jobs.work_once,
         'publication': _publication_once,
         'feature': _feature_once,
+        'model': model_inference_jobs.work_once,
     }
     from timepilot.worker_supervisor import WorkerRegistry, ROLES, queue_summary
     worker_registry = WorkerRegistry(settings.home)
@@ -295,7 +305,7 @@ def _create_app_unlocked(*, home: str | Path | None = None, embedded_worker: boo
     from timepilot.system_logs_api import create_logs_router
     app.include_router(create_logs_router(settings.home))
     app.include_router(create_projects_router(projects, understanding, native, import_jobs, publication_jobs))
-    app.include_router(create_data_foundation_router(data_foundation,data_foundation_models,standard_jobs,feature_studies,unified_model_runs,sequence_jobs,partition_jobs,model_gateway=models))
+    app.include_router(create_data_foundation_router(data_foundation,data_foundation_models,standard_jobs,feature_studies,unified_model_runs,sequence_jobs,partition_jobs,model_gateway=models,model_jobs=model_inference_jobs))
     app.include_router(create_modeling_router(modeling))
     from timepilot.model_task_api import create_model_task_router
     app.include_router(create_model_task_router(model_tasks, model_task_runs, temporal_model_bridge, unified_model_runs))
@@ -351,7 +361,7 @@ def _create_app_unlocked(*, home: str | Path | None = None, embedded_worker: boo
         report = worker_registry.snapshot()
         if embedded_worker:
             threads = (worker_thread, agent_thread, import_thread,
-                       publication_thread, feature_thread)
+                       publication_thread, feature_thread, model_thread)
             report['embedded'] = {role: bool(t and t.is_alive())
                                   for role, t in zip(ROLES, threads)}
         report['deployment'] = 'embedded' if embedded_worker else 'external'

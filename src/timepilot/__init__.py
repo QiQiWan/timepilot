@@ -2,7 +2,7 @@
 
 Building the offline Perspective frontend must not need forecasting dependencies.
 """
-__version__ = "0.42.40"
+__version__ = "0.42.46"
 __all__ = ["TimePilot", "__version__"]
 
 

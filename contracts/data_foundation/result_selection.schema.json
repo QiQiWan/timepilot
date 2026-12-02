@@ -8,7 +8,8 @@
         "tabular",
         "study_development",
         "study_final",
-        "tabular_frozen"
+        "tabular_frozen",
+        "model_hub_batch"
       ],
       "title": "Kind",
       "type": "string"

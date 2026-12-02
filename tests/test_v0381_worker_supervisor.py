@@ -192,10 +192,10 @@ def test_api_embedded_threads_share_registry_and_external_conflict(tmp_path):
     with TestClient(app) as browser:
         deadline = time.monotonic()+8
         status = browser.get('/api/v1/system/workers').json()
-        while status['online_count'] < 5 and time.monotonic() < deadline:
+        while status['online_count'] < len(ROLES) and time.monotonic() < deadline:
             time.sleep(.1)
             status = browser.get('/api/v1/system/workers').json()
-        assert status['online_count'] == 5, status
+        assert status['online_count'] == len(ROLES), status
         assert status['deployment'] == 'embedded'
         assert all(status['embedded'].values())
         assert status['queues']['feature_jobs']['available']

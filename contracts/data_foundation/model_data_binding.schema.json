@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ModelDataBindingCreateInput",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["model_id", "version", "source_view_id", "mapping"],
+  "properties": {
+    "model_id": {"type": "string", "minLength": 1, "maxLength": 128},
+    "version": {"type": "string", "minLength": 1, "maxLength": 64},
+    "source_view_id": {"type": "string", "pattern": "^[0-9a-f]{24}$"},
+    "mapping": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "required": ["feature_map"],
+      "properties": {
+        "feature_map": {"type": "object", "minProperties": 1, "additionalProperties": {"type": "string", "minLength": 1}},
+        "sample_id_column": {"type": ["string", "null"]},
+        "entity_column": {"type": ["string", "null"]},
+        "decision_time_column": {"type": ["string", "null"]},
+        "target_time_column": {"type": ["string", "null"]},
+        "actual_column": {"type": ["string", "null"]},
+        "source_row_column": {"type": ["string", "null"]},
+        "horizon": {"type": "integer", "minimum": 1, "maximum": 10000, "default": 1},
+        "unit": {"type": ["string", "null"], "maxLength": 80}
+      }
+    }
+  }
+}

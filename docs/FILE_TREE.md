@@ -5,7 +5,10 @@
 | `TIMEPILOT.bat` / `TIMEPILOT.sh` | 启动入口 |
 | `pyproject.toml`, `requirements*.txt` | 包版本、运行与可选依赖 |
 | `src/timepilot/` | API、项目、数据目录、模型及任务服务 |
-| `src/timepilot/data_foundation/` | 语义、标准化、质量、映射、关系、TaskView、预测桥接 |
+| `src/timepilot/data_foundation/` | 语义、标准化、质量、映射、关系、TaskView、预测桥接及 Model Hub 注册/API |
+| `src/timepilot/model_runtime/` | Python Adapter 子进程运行器、OCI 构建和隔离推理 Provider |
+| `src/timepilot_model_sdk/` | 自定义模型 load/predict/health/close 数据合同 |
+| `src/timepilot/static/model-hub-ui.*` | 项目模型与实验页的自定义模型代码、权重、构建及推理界面 |
 | `src/timepilot/enterprise_contract/` | SCDC 模板、审阅、校验、时点、兼容性 |
 | `src/timepilot/distribution_profile.py` | 统一统计画像、分位数、分布与尾部集中度 |
 | `src/timepilot/statistical_analysis.py` | 统计检验注册表、计算与适用性 |
@@ -101,3 +104,15 @@
 - `src/timepilot/data_foundation/forecast_comparison.py`：两个冻结预测资产的同成员配对比较。
 - `src/timepilot/data_foundation/classification_operating_point.py`：开发折可选校准、成本阈值及冻结评价。
 - `tests/test_release_v04232.py`：接入、漂移参照、配对比较、分类校准与凭证专项。
+
+## Model Hub
+
+- `src/timepilot/data_foundation/model_hub.py`：模型包注册、不可变版本、代码/权重摘要、构建记录、推理及运行凭证。
+- `src/timepilot/model_runtime/providers.py`：本地可信代码子进程和 OCI 容器运行时；默认不执行模型代码。
+- `src/timepilot/model_runtime/runner.py`：独立 Python Adapter 加载、健康检查、推理、输出序列化和释放。
+- `src/timepilot_model_sdk/__init__.py`：ModelContext、ModelBatch、PredictionContext 和 PredictionOutput。
+- `examples/model_package/`、`examples/model_package_torch/`：纯 Python 与 PyTorch MLP 样例。
+- `tests/test_model_hub_runtime_v04243.py`：模型运行时、PyTorch CPU、API 和凭证专项。
+
+- `src/timepilot/data_foundation/model_bindings.py`：TaskView/DataContract 血缘固定、模型字段映射、CPU 分块推理和预测结果适配。
+- `src/timepilot/static/model-hub-ui.js`：Model Hub 模型资产、数据绑定、批量推理和运行批次界面。

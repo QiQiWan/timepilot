@@ -155,6 +155,32 @@ FeatureLab 前缀 `/api/v1/projects/{pid}/feature-lab`，现有兼容接口由 `
 
 `POST /result-slice/arrow` 要求同时指定 expected_evidence_sha256、expected_slice_sha256，且已经发布完全相同的原生快照。返回 `application/vnd.apache.arrow.stream`、`Cache-Control: no-store` 及 X-Result-Slice-SHA256、X-Result-Evidence-SHA256、X-Native-Receipt-SHA256；超限32 MiB、哈希/行序/类型/源证据失配或缺少依赖均阻断。`native=true` 页结果新增 native_aggregates_verified；DuckDB 以固定分组键独立重算行数、有效数及回归 MAE/RMSE/Bias/WAPE、分类 Brier 和混淆计数，与 Python 规范指标交叉校验，AP/AUC、直方图及校准箱仍由 Python 计算。每次请求仍复核原始证据并扫描有界结果，不能视为大规模查询下推。
 
+## Model Hub 外部模型包与自定义推理（v0.42.44）
+
+前缀：`/api/v1/projects/{pid}/data-foundation/model-hub/`。所有操作沿用项目成员授权。
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/models` | 项目模型列表 |
+| POST | `/packages` | multipart `package` 上传标准 ZIP 模型包 |
+| POST | `/custom-packages` | multipart 表单登记 Python 源码、输入/输出 JSON Schema、可选权重及 requirements.lock |
+| GET | `/models/{model_id}/versions` | 模型版本列表 |
+| GET | `/models/{model_id}/versions/{version}` | 模型版本、文件摘要及运行时构建状态 |
+| POST | `/models/{model_id}/versions/{version}/build` | 按 `TIMEPILOT_MODEL_RUNTIME` 构建或登记运行时 |
+| POST | `/models/{model_id}/versions/{version}/predict` | 执行同步推理，JSON body 包含 `input`、可选 `parameters`、`device` 和 `request_id` |
+| GET | `/runs` | 当前用户推理记录列表 |
+| GET | `/runs/{run_id}` | 读取指定推理凭证及输入/输出 |
+| POST | `/models/{model_id}/versions/{version}/jobs` | 提交异步推理任务，返回 `202` 和 `job_id` |
+| GET | `/jobs?limit=50` | 查询当前用户的推理任务 |
+| GET | `/jobs/{job_id}` | 查询任务状态、阶段和成功结果 |
+| POST | `/jobs/{job_id}/cancel` | 仅取消尚未开始的排队任务 |
+| POST | `/jobs/{job_id}/retry` | 失败任务在最多3次尝试内人工重试 |
+| GET | `/runtime-instances?limit=50` | 查询长驻模型实例状态、设备、请求数和延迟 |
+
+Python Adapter 入口实现 `load(context)`、`predict(batch, context)`、`health()`、`close()`。输入先按包内 JSON Schema 校验，执行结果再按输出合同校验。每次成功/失败的执行均记录模型版本、输入摘要、输出摘要（成功时）、运行时 Provider、延迟和状态。异步任务由独立 `model` Worker 串行消费；同一模型版本/设备/Provider 的实例在 Worker 生命周期内复用，默认最多8个实例，空闲30分钟回收。
+
+运行时默认 `disabled`，不会执行用户代码。`local-dev` 必须同时显式设置 `TIMEPILOT_MODEL_RUNTIME_ALLOW_UNSAFE=1`，只适用于开发者本人信任的代码；它是主机子进程，不是安全沙箱。生产使用 `oci`，需 Docker/Podman CLI 和经过审批的运行时镜像。当前 OCI Provider 尚未在本次执行环境中通过真实容器 daemon 验收。详情见 `docs/MODEL_HUB.md`。
+
 ## 冻结模型与内部试运行
 
 以下路径相对于 `/api/v1/projects/{pid}/data-foundation`。请求采用 `contracts/data_foundation` 下对应 Schema。
@@ -353,3 +379,24 @@ FeatureLab 前缀 `/api/v1/projects/{pid}/feature-lab`，现有兼容接口由 `
 ### 系统资源诊断（v0.42.39）
 
 `GET /api/v1/system/workers` 保持原管理员诊断权限及队列状态合同，新增 `resources`：`as_of`、`scope`、`process`、`host_memory`、`data_volume`、`unavailable`。`process.cpu_percent` 以单逻辑核为 100%，首个或不足 0.25 秒的采样返回 null；RSS 为字节，线程为 API 进程线程数。主机内存和数据卷可用空间为即时统计，不包含外部 Worker 的逐进程资源计量。队列新增 `df_partition_forecasts`、`df_cycle_slots`、`model_task_runs`，其中周期记录为历史状态计数。未获得的指标保持 null 或列入 unavailable，不视为零。
+
+
+## Model Hub CPU-first 数据绑定（v0.42.46）
+
+以下路径相对于 `/api/v1/projects/{pid}/data-foundation`。绑定创建与任务提交的请求结构分别见 `contracts/data_foundation/model_data_binding.schema.json` 和 `contracts/data_foundation/model_binding_job.schema.json`。
+
+| 方法与路径 | 用途 |
+|---|---|
+| GET `/model-hub/data-sources` | 列出已验证的 TaskView 数据源 |
+| GET `/model-hub/binding-template?model_id=...&version=...&source_view_id=...` | 根据字段名生成不含语义猜测的自动映射建议 |
+| GET `/model-hub/bindings` | 列出项目模型数据绑定 |
+| POST `/model-hub/bindings` | 将模型版本与 TaskView、字段映射绑定 |
+| GET `/model-hub/bindings/{binding_id}` | 读取并重新校验绑定的源数据、DataContract 血缘及模型输入合同 |
+| POST `/model-hub/bindings/{binding_id}/preview?offset=0&limit=10` | 预览 ModelBatch 输入 |
+| POST `/model-hub/bindings/{binding_id}/jobs` | 提交分块 CPU 异步推理 |
+| GET `/model-hub/binding-runs` | 查询批量推理批次 |
+| GET `/model-hub/binding-runs/{binding_run_id}` | 查询批次及子任务状态 |
+| POST `/model-hub/binding-runs/{binding_run_id}/cancel` | 取消尚未开始的子任务 |
+| POST `/model-hub/binding-runs/{binding_run_id}/retry` | 重新提交失败或取消的分块；已成功分块不重复执行 |
+
+当前绑定数据源为已物化 TaskView。平台会复核实际 CSV SHA256，并将分块请求持久化；每个批次最多 8 个在途分块，支持失败/取消分块重试。模型推理输出需包含与输入样本数一致的数值 `predictions` 数组，成功批次可在 Result Workbench 中通过 `model_hub_batch` 读取。数据绑定推理固定使用 CPU；GPU、Kubernetes、图结构/多模态输入及分类输出适配尚未纳入本版本。

@@ -74,6 +74,9 @@ class WorkerRuntime:
     store: Any = None
 
     def close(self) -> None:
+        jobs = self.services.get('model_inference_jobs')
+        if jobs is not None:
+            jobs.close()
         if self.store is not None:
             self.store.engine.dispose()
 
@@ -216,6 +219,24 @@ def _build_unlocked(role: str, settings) -> WorkerRuntime:
                         standardized = standard_jobs.work_once()
                         return bool(published or standardized)
                     action = _publication_and_standardization
+            elif role == 'model':
+                # The Model Worker owns long-lived custom-model processes and
+                # the durable asynchronous inference queue. It does not import
+                # FastAPI routers or execute uploaded code in this process.
+                from timepilot.db import Store
+                store = Store(settings.db_url)
+                native = NativeBIService(store, settings)
+                projects = ProjectCatalog(settings.home, imports, None, security=security)
+                from timepilot.generic_assets import GenericAssetStore
+                from timepilot.data_platform import DataPlatform
+                from timepilot.data_foundation.service import DataFoundationService
+                platform = DataPlatform(projects, native, GenericAssetStore(imports))
+                foundation = DataFoundationService(projects, platform)
+                from timepilot.data_foundation.model_jobs import ModelInferenceJobs
+                model_jobs = ModelInferenceJobs(foundation)
+                services.update(projects=projects, native=native, data_foundation=foundation,
+                                model_inference_jobs=model_jobs)
+                action = model_jobs.work_once
             else:
                 # Agent uses its complete *tool* dependency graph, without any
                 # FastAPI routers, feature queues, or worker threads.

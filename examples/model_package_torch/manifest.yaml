@@ -1,0 +1,30 @@
+api_version: timepilot.ai/v1
+kind: ModelPackage
+metadata:
+  name: demo-pytorch-mlp
+  version: 1.0.0
+  description: CPU-capable PyTorch MLP inference example
+  tags: [regression, pytorch, example]
+spec:
+  task:
+    family: regression
+    target: target
+  implementation:
+    type: python_adapter
+    entrypoint: src/model.py:Predictor
+  runtime:
+    python: "3.12"
+    framework: pytorch
+  artifacts:
+    directory: artifacts
+  contracts:
+    input: contracts/input.schema.json
+    output: contracts/output.schema.json
+  resources:
+    cpu: 2
+    memory_mb: 2048
+    gpu_count: 0
+  inference:
+    mode: sync
+    max_batch_size: 1024
+    timeout_seconds: 60

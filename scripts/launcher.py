@@ -7,9 +7,14 @@ Node 24 and npm dependency setup. Offline deployment requires a previously verif
 from __future__ import annotations
 
 import argparse
+import json
 import os
+import re
 import subprocess
 import sys
+import time
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -38,14 +43,162 @@ def choose_data_home(root: Path = ROOT, *, configured: str | None = None) -> tup
     return (Path.home() / '.timepilot').resolve(), 'stable user-local default'
 
 
+def load_project_env(env: dict[str, str], path: Path) -> dict[str, str]:
+    """Read simple TIMEPILOT_* KEY=VALUE entries without executing shell code.
+
+    The process environment wins. Empty values are ignored so a copied
+    .env.example does not replace application defaults with empty strings.
+    Variable expansion and command substitution are intentionally unsupported.
+    """
+    if not path.is_file():
+        return env
+    for raw in path.read_text(encoding='utf-8-sig').splitlines():
+        line = raw.strip()
+        if not line or line.startswith('#'):
+            continue
+        if line.startswith('export '):
+            line = line[7:].lstrip()
+        key, separator, value = line.partition('=')
+        key = key.strip()
+        if not separator or not re.fullmatch(r'TIMEPILOT_[A-Z0-9_]+', key):
+            continue
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
+            value = value[1:-1]
+        else:
+            value = re.split(r'\s+#', value, maxsplit=1)[0].rstrip()
+        if value and (key not in env or not env[key]):
+            env[key] = value
+    return env
+
+
 def source_env() -> dict[str, str]:
-    env = os.environ.copy()
+    env = load_project_env(os.environ.copy(), ROOT / '.env')
     env['PYTHONPATH'] = str(ROOT / 'src') + os.pathsep + env.get('PYTHONPATH', '')
     home, origin = choose_data_home(ROOT, configured=env.get('TIMEPILOT_HOME'))
     env['TIMEPILOT_HOME'] = str(home)
     env['TIMEPILOT_DATA_HOME_ORIGIN'] = origin
     env['PYTHONUNBUFFERED'] = '1'
     return env
+
+
+def _ready_url(host: str, port: int) -> str:
+    connect_host = host.strip()
+    if connect_host in ('', '0.0.0.0', 'localhost', '127.0.0.1'):
+        connect_host = '127.0.0.1'
+    elif connect_host in ('::', '::1'):
+        connect_host = '[::1]'
+    elif ':' in connect_host and not connect_host.startswith('['):
+        connect_host = '[' + connect_host + ']'
+    return f'http://{connect_host}:{port}/api/v1/ready'
+
+
+def _probe_ready(url: str) -> tuple[bool, dict]:
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    request = urllib.request.Request(url, headers={'Accept': 'application/json'})
+    try:
+        with opener.open(request, timeout=2) as response:
+            payload = json.loads(response.read().decode('utf-8'))
+            return payload.get('ready') is True, payload
+    except urllib.error.HTTPError as exc:
+        try:
+            payload = json.loads(exc.read().decode('utf-8'))
+        except (ValueError, UnicodeDecodeError):
+            payload = {'http_status': exc.code}
+        return False, payload
+    except (urllib.error.URLError, OSError, TimeoutError, ValueError) as exc:
+        return False, {'error': type(exc).__name__}
+
+
+def _stop_process(process: subprocess.Popen | None, label: str) -> None:
+    if process is None or process.poll() is not None:
+        return
+    print(f'[STOP] {label}', flush=True)
+    process.terminate()
+    try:
+        process.wait(timeout=10)
+    except subprocess.TimeoutExpired:
+        print(f'[STOP] Force terminating {label}', flush=True)
+        process.kill()
+        process.wait(timeout=5)
+
+
+def serve_managed(env: dict[str, str], *, host: str, port: int,
+                  external_workers: bool = False, poll_seconds: float = .75,
+                  max_rss_mib: float | None = None, startup_timeout: float = 120) -> int:
+    """Start API and, when requested, all six external workers as one lifecycle.
+
+    Readiness is accepted only after /api/v1/ready verifies storage, BI and all
+    six worker roles. API and worker-pool failures stop the sibling process.
+    """
+    api_command = [sys.executable, '-m', 'timepilot', 'serve', '--host', host,
+                   '--port', str(port)]
+    if external_workers:
+        api_command.append('--no-worker')
+    worker_command = [sys.executable, 'scripts/worker_pool.py',
+                      '--poll-seconds', str(poll_seconds)]
+    if max_rss_mib is not None:
+        worker_command += ['--max-rss-mib', str(max_rss_mib)]
+
+    api = None
+    workers = None
+    try:
+        print('> ' + ' '.join(api_command), flush=True)
+        api = subprocess.Popen(api_command, cwd=ROOT, env=env)
+        if external_workers:
+            print('> ' + ' '.join(worker_command), flush=True)
+            workers = subprocess.Popen(worker_command, cwd=ROOT, env=env)
+
+        ready_url = _ready_url(host, port)
+        deadline = time.monotonic() + startup_timeout
+        last_report = {'status': 'waiting_for_api'}
+        print(f'[STARTUP] Waiting for full readiness (timeout={startup_timeout:g}s)', flush=True)
+        while time.monotonic() < deadline:
+            api_code = api.poll()
+            if api_code is not None:
+                print(f'[START FAILED] API exited before readiness: {api_code}', file=sys.stderr, flush=True)
+                return api_code or 1
+            if workers is not None:
+                worker_code = workers.poll()
+                if worker_code is not None:
+                    print(f'[START FAILED] Worker pool exited before readiness: {worker_code}', file=sys.stderr, flush=True)
+                    return worker_code or 1
+            ready, report = _probe_ready(ready_url)
+            last_report = report
+            if ready:
+                print(f'[READY] TimePilot http://{host}:{port}', flush=True)
+                print('[READY] API, storage, native BI and all worker roles verified.', flush=True)
+                break
+            time.sleep(.5)
+        else:
+            print('[START FAILED] Readiness timeout: ' + json.dumps(last_report, ensure_ascii=False),
+                  file=sys.stderr, flush=True)
+            return 2
+
+        while True:
+            api_code = api.poll()
+            if api_code is not None:
+                print(f'[SERVICE EXIT] API exit={api_code}', flush=True)
+                return api_code
+            if workers is not None:
+                worker_code = workers.poll()
+                if worker_code is not None:
+                    print(f'[SERVICE EXIT] Worker pool exit={worker_code}; stopping API',
+                          file=sys.stderr, flush=True)
+                    return worker_code or 1
+            time.sleep(.5)
+    except KeyboardInterrupt:
+        print('[STOP] Ctrl+C received; stopping TimePilot services.', flush=True)
+        return 0
+    except OSError as exc:
+        print('[START FAILED] Could not launch a TimePilot process: ' + str(exc),
+              file=sys.stderr, flush=True)
+        return 2
+    finally:
+        # Stop the pool first; its own signal handler drains and terminates its
+        # six role processes. The API remains alive during that short shutdown.
+        _stop_process(workers, 'worker pool')
+        _stop_process(api, 'API server')
 
 
 def accept(target: str, env: dict[str,str], *, mode: str = 'offline') -> None:
@@ -445,7 +598,8 @@ def main() -> int:
     parser.add_argument('--poll-seconds', type=float, default=.75)
     parser.add_argument('--max-rss-mib', type=float, default=None)
     parser.add_argument('--once', action='store_true', help='worker-service: run one scan cycle')
-    parser.add_argument('--external-workers', action='store_true', help='start: API-only mode; launch workers-start separately')
+    parser.add_argument('--external-workers', action='store_true', help='start: launch API and all six isolated workers together')
+    parser.add_argument('--startup-timeout', type=float, default=None, help='start: seconds to wait for full API/worker readiness (default 120)')
     parser.add_argument('--port',type=int,default=None)
     parser.add_argument('--output',default=None)
     parser.add_argument('--with-native',action='store_true')
@@ -461,6 +615,22 @@ def main() -> int:
     print(f'[TimePilot] Python: {sys.executable} {sys.version.split()[0]}',flush=True)
     print(f'[TimePilot] Source: {ROOT} | Data: {env["TIMEPILOT_HOME"]} '
           f'({env["TIMEPILOT_DATA_HOME_ORIGIN"]})',flush=True)
+    if args.command == 'start':
+        try:
+            port = args.port if args.port is not None else int(env.get('TIMEPILOT_PORT') or '8000')
+            startup_timeout = (args.startup_timeout if args.startup_timeout is not None
+                               else float(env.get('TIMEPILOT_STARTUP_TIMEOUT_SECONDS') or '120'))
+        except ValueError as exc:
+            raise SystemExit('TIMEPILOT_PORT and TIMEPILOT_STARTUP_TIMEOUT_SECONDS must be numeric') from exc
+        if not 1 <= port <= 65535:
+            raise SystemExit('Port must be 1..65535')
+        if not 5 <= startup_timeout <= 900:
+            raise SystemExit('Startup timeout must be between 5 and 900 seconds')
+        if not .1 <= args.poll_seconds <= 60:
+            raise SystemExit('Worker poll interval must be between 0.1 and 60 seconds')
+        if args.max_rss_mib is not None and not 128 <= args.max_rss_mib <= 1048576:
+            raise SystemExit('Worker RSS threshold must be between 128 and 1048576 MiB')
+        host = env.get('TIMEPILOT_HOST') or '127.0.0.1'
     if args.command == 'db-check':
         run(sys.executable, 'scripts/inspect_catalog.py', '--home', env['TIMEPILOT_HOME'], env=env)
     elif args.command == 'source-repair':
@@ -500,15 +670,10 @@ def main() -> int:
             if offline:
                 print('[TimePilot] Offline mode: no Node/npm downloads permitted.', flush=True)
             run(sys.executable,'scripts/ensure_native_bi.py',*bi_flags,env=env)
-            port = args.port if args.port is not None else int(env.get('TIMEPILOT_PORT','8000'))
-            if not 1 <= port <= 65535:
-                raise SystemExit('Port must be 1..65535')
-            host=env.get('TIMEPILOT_HOST','127.0.0.1')
             print(f'[TimePilot] Starting {host}:{port}',flush=True)
-            cmd=[sys.executable,'-m','timepilot','serve','--host',host,'--port',str(port)]
-            if args.external_workers:
-                cmd.append('--no-worker')
-            run(*cmd,env=env)
+            return serve_managed(env, host=host, port=port,
+                external_workers=args.external_workers, poll_seconds=args.poll_seconds,
+                max_rss_mib=args.max_rss_mib, startup_timeout=startup_timeout)
     elif args.command == 'test':
         run(sys.executable,'scripts/verify_installation.py','--source-only',env=env)
         # Isolate tests that start real ASGI/SQLite/Chrome runtimes. A single
@@ -556,7 +721,7 @@ def main() -> int:
             '--destination',str(Path(args.destination).expanduser().absolute()),env=env)
     elif args.command == 'worker-service':
         if not args.role:
-            raise SystemExit('worker-service requires --role forecast|agent|upload|publication|feature')
+            raise SystemExit('worker-service requires --role forecast|agent|upload|publication|feature|model')
         params = [sys.executable, '-m', 'timepilot', 'worker-service', '--role', args.role,
                   '--poll-seconds', str(args.poll_seconds)]
         if args.max_rss_mib is not None:

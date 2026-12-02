@@ -10,6 +10,9 @@
 | [API.md](API.md) | 开发、系统集成 | 统一接口及合同 |
 | [BI_USER_GUIDE_CN.md](BI_USER_GUIDE_CN.md) | 分析人员 | BI 操作与数据使用边界 |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | 部署人员 | 环境、升级、离线发布 |
+| [MODEL_HUB.md](MODEL_HUB.md) | 算法、平台开发人员 | 自定义代码模型包、运行时、推理 API 和运行记录 |
+| [MODEL_HUB_CPU_FIRST.md](MODEL_HUB_CPU_FIRST.md) | 算法、平台开发人员 | TaskView 数据绑定、CPU 分块推理、结果工作台和当前边界 |
+| [EXTERNAL_MODEL_INTEGRATION.md](EXTERNAL_MODEL_INTEGRATION.md) | 算法、平台开发人员 | 外部模型包、注册、推理服务、发布和监测路线 |
 | [ACCEPTANCE.md](ACCEPTANCE.md) | 测试、负责人 | 测试结果、复现命令及发布门禁 |
 | [FILE_TREE.md](FILE_TREE.md) | 维护人员 | 主要功能模块所在目录 |
 | [THIRD_PARTY_COMPONENTS.md](THIRD_PARTY_COMPONENTS.md) | 发行负责人 | 依赖与许可证审核 |

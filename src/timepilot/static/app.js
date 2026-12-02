@@ -170,7 +170,7 @@
     if(current==='logs'){await window.TimePilotSystemLogs.render({root,req,toast,navigate});return}
     if(current==='settings'){await window.TimePilotSettings.render({root,req,toast,navigate,route:location.pathname});return}
     const pages={new:newPage,runs:runsPage,plugins:pluginsPage,help:helpPage};
-    root.innerHTML=errorNotice()+(pages[current]||helpPage)()+`<div class="app-footer">TimePilot v0.42.40 · ${window.TIMEPILOT_ENTERPRISE?"企业受控模式":"本地研发环境"} · 数据来源与实验版本可追溯</div>`;
+    root.innerHTML=errorNotice()+(pages[current]||helpPage)()+`<div class="app-footer">TimePilot v0.42.45 · ${window.TIMEPILOT_ENTERPRISE?"企业受控模式":"本地研发环境"} · 数据来源与实验版本可追溯</div>`;
   }
   async function runDemo(){try{toast('正在创建合成数据示例…');const result=await req('/demo/bootstrap',{method:'POST'});toast('示例任务已提交，正在执行');navigate('/runs/'+result.run_id);await render()}catch(e){toast('示例执行失败：'+e.message)}}
   async function handleClick(event){const el=event.target.closest('[data-action]');if(!el)return;

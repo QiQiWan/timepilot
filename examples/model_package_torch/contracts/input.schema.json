@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "features": {
+      "type": "object",
+      "properties": {"x": {"type": "array", "items": {"type": "number"}}},
+      "required": ["x"],
+      "additionalProperties": false
+    },
+    "index": {"type": "array"},
+    "schema": {"type": "object"},
+    "metadata": {"type": "object"}
+  },
+  "required": ["features"],
+  "additionalProperties": false
+}

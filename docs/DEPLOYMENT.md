@@ -106,3 +106,44 @@ python scripts/qa_release.py --scope all --physical --out reports/qa/receipt.jso
 ### v0.42.40 全量回归闭环
 
 在目标环境使用 `python scripts/qa_release.py --scope all --physical --batch-size 12 --workers 2 --out reports/qa/receipt.json`。默认单批串行，可按机器内存选择 1–4 个独立 Python 批次；原生及浏览器阶段保持串行。中断后使用相同参数追加 `--resume`，已验证批次保留，失败或未完成批次重新执行。更改源码、环境、批次大小或并行数需重新验收。进度字段只统计已落盘证据；完整收集及执行不等同于全部通过。
+
+
+## 一键启动与后台任务
+
+Windows 执行 `TIMEPILOT.bat start`，macOS/Linux 执行 `./TIMEPILOT.sh start`。两个系统入口共用 `scripts/launcher.py`，不需要分别启动前端、API 或后台任务。启动器按顺序完成现有 Python 环境检查、项目数据目录识别、数据库目录与结构检查、BI 资源检查及首次构建，然后启动 API，并等待 `/api/v1/ready` 返回完整就绪状态。
+
+项目根目录可以复制 `.env.example` 为 `.env`。启动器自动读取其中的 `TIMEPILOT_*` 配置；当前进程环境变量优先级更高，空值不覆盖系统默认值。配置文件只按普通 `KEY=VALUE` 读取，不执行 Shell 命令，不做变量展开。首次启动默认使用 API 内置的六类 Worker，其中新增 `model` Worker 负责异步模型推理与长驻模型实例管理。
+
+需要独立进程隔离时，仍使用同一个入口：
+
+```bash
+./TIMEPILOT.sh start --external-workers
+# Windows: TIMEPILOT.bat start --external-workers
+```
+
+该模式自动启动 API 和六类独立 Worker，等待数据库、BI、API 与全部 Worker 心跳就绪。可用 `--startup-timeout 180` 调整等待时间，`--poll-seconds 0.75` 和 `--max-rss-mib 2048` 设置 Worker 参数。按 Ctrl+C 会统一停止 API 和 Worker Pool。正常使用无需另行执行 `workers-start` 或单独启动 npm 前端。
+
+
+
+## Model Hub CPU-first 资源配置（v0.42.46）
+
+模型服务实例按 Manifest `spec.resources.cpu` 声明 CPU 需求。`TIMEPILOT_MODEL_MAX_CPU_CORES` 可设置全局模型实例 CPU 预算；未配置时使用主机逻辑 CPU 数。Supervisor 在启动实例前计算已预留 CPU，优先回收空闲实例；若预算被正在运行的推理实例占满，则拒绝新实例启动并返回可重试错误。实例运行期间记录 `cpu_request` 和 `active_requests`，Model Hub 页面展示当前项目预留、全局预留及全局预算。
+
+`TIMEPILOT_MODEL_MAX_INSTANCES` 和 `TIMEPILOT_MODEL_IDLE_SECONDS` 分别控制实例数量和空闲回收。CPU 预算是模型运行时的声明式调度预算；OCI 生产运行时通过容器 `--cpus` 施加 CPU quota。local-dev 通过 OMP/MKL/OpenBLAS/NumExpr/Numba/TensorFlow 线程变量控制数值库线程，不提供 OS 级 CPU 隔离，仅用于可信开发代码。
+
+当前 Model Hub 数据绑定和同步推理接口固定使用 CPU。CUDA 请求会被拒绝；Manifest GPU 资源字段只为后续兼容保留，不代表当前分配 GPU。
+
+
+### CPU 模型性能基准（v0.42.46）
+
+在模型已登记、输入 JSON 合同可用的前提下，可以通过正式 Model Hub 推理队列测量 CPU 性能。`--model-id` 使用模型导入接口返回的内部 ID，不是展示名称：
+
+```bash
+python scripts/benchmark_model_cpu.py \
+  --home ./runtime --project-id demo \
+  --model-id YOUR_MODEL_ID --version 1.0.0 \
+  --input examples/model_package_torch/benchmark-request.json --warmup 2 --iterations 10 \
+  --output reports/vehicle-sales-cpu-benchmark.json
+```
+
+开发机可信代码可使用 `TIMEPILOT_MODEL_RUNTIME=local-dev` 和 `TIMEPILOT_MODEL_RUNTIME_ALLOW_UNSAFE=1`；生产环境应使用已审核的 OCI Runtime。基准脚本不启动嵌入式 Worker 线程，会通过 Model Worker 任务接口执行请求；若已有独立 Model Worker 正在运行，脚本会等待其处理任务。

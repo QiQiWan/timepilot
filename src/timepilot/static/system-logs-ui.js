@@ -27,7 +27,7 @@
       <div class="tp-log-table-wrap"><table class="data-table tp-log-table"><thead><tr><th>时间</th><th>级别</th><th>模块</th><th>内容</th></tr></thead><tbody>${items.map(x=>`<tr><td>${esc(x.time)}</td><td><span class="tp-log-level tp-log-${esc(x.level.toLowerCase())}">${esc(x.level)}</span></td><td>${esc(x.source)}</td><td><span class="tp-log-message">${esc(x.message)}</span>${x.request_id?`<small>请求 ${esc(x.request_id)}</small>`:''}${x.diagnostic_id?`<small>诊断 ${esc(x.diagnostic_id)} · 阶段 ${esc(x.operation||'')} · 当前累计 ${esc(x.repeat_count||1)} 次</small>`:''}${Array.isArray(x.stack)&&x.stack.length?`<details><summary>查看安全调用栈</summary><pre>${esc(x.stack.map(f=>`${f.file}:${f.line} ${f.function}`).join('\n'))}</pre></details>`:''}</td></tr>`).join('')||'<tr><td colspan="4">没有匹配的日志。</td></tr>'}</tbody></table></div>
       <div class="tp-log-pager"><button type="button" data-log="prev" ${s.offset<=0?'disabled':''}>上一页</button><button type="button" data-log="next" ${s.offset+items.length>=Number(s.data?.matched||0)?'disabled':''}>下一页</button></div>`;
   }
-  const roleNames={forecast:'预测任务',agent:'科研 Agent',upload:'数据导入',publication:'数据发布',feature:'特征与评价'};
+  const roleNames={forecast:'预测任务',agent:'科研 Agent',upload:'数据导入',publication:'数据发布',feature:'特征与评价',model:'模型推理'};
   async function fetchWorkers(){
     const mine=current;
     if(!mine)return;
@@ -42,7 +42,7 @@
       const roles=report.roles||{};
       const queue=report.queues||{};
       const queueInfo=Object.entries(queue).filter(([,x])=>x.available).map(([name,x])=>{
-        const label={'feature_jobs':'特征计算','project_import_jobs':'数据导入','project_publication_jobs':'数据发布','df_partition_forecasts':'冻结预测','df_cycle_slots':'周期执行记录','model_task_runs':'表格模型训练','df_partition_training':'分区训练','df_partition_jobs':'分区特征','df_standardization_jobs':'标准化','df_feature_studies':'特征实验','df_sequence_jobs':'序列预测'}[name]||name;
+        const label={'feature_jobs':'特征计算','project_import_jobs':'数据导入','project_publication_jobs':'数据发布','df_partition_forecasts':'冻结预测','df_cycle_slots':'周期执行记录','model_task_runs':'表格模型训练','df_partition_training':'分区训练','df_partition_jobs':'分区特征','df_standardization_jobs':'标准化','df_feature_studies':'特征实验','df_sequence_jobs':'序列预测','mh_prediction_jobs':'模型推理'}[name]||name;
         const states=Object.entries(x.counts||{}).map(([state,num])=>`${esc(state)} ${esc(num)}`).join(' · ')||'暂无任务';
         return `<span>${esc(label)}：${states}</span>`;
       }).join('　');

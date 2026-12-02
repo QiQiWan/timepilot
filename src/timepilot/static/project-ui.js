@@ -300,7 +300,7 @@
       api('/'+u(project.id)+'/modeling/drafts')]);
     const reusable=modelDrafts.map(d=>`<div class="project-pending"><div><b>${esc(d.name)}</b><small class="muted"> · ${esc(({review_required:'待检查',ready:'待确认',approved:'已确认',dataset_ready:'训练数据就绪',queued:'已提交'})[d.status]||d.status)} · 数据 ${esc(d.version_id)}</small><br><small class="muted">目标 ${esc(d.mapping.target||'待确认')} · 频率 ${esc(d.plan.frequency)} · 视图 ${esc(d.view_id?.slice(0,8)||'完整源版本 / 行级筛选')}</small></div><span><button type="button" class="button button-small" data-project="open-modeling-draft" data-draft-id="${esc(d.draft_id)}" data-asset-id="${esc(d.asset_id)}">${d.run_id?'查看来源':'继续建模'}</button> <button type="button" class="button button-small" data-project="reproduce-modeling-draft" data-draft-id="${esc(d.draft_id)}" data-asset-id="${esc(d.asset_id)}">复现实验</button> ${makeLink('返回 BI',projectPath(project.id)+'/bi/native/'+u(d.asset_id)+(d.view_id?'/view/'+u(d.view_id):''))}</span></div>`).join('');
     ctx.root.innerHTML=frame('模型与实验',
-      `<section class="panel" id="tp-result-workbench"></section><div class="panel"><div class="section-row"><h2>模型运行</h2>${makeLink('＋ 创建预测任务',projectPath(project.id)+'/data-foundation',true)}</div>
+      `<section class="panel" id="tp-result-workbench"></section><section class="panel" id="tp-model-hub"></section><div class="panel"><div class="section-row"><h2>模型运行</h2>${makeLink('＋ 创建预测任务',projectPath(project.id)+'/data-foundation',true)}</div>
       ${list.length?`<div class="table-wrap"><table class="data-table"><thead><tr><th>运行编号</th><th>任务</th><th>数据来源</th><th>状态</th><th>操作</th></tr></thead><tbody>${list.map(x=>`<tr><td class="mono">${esc(x.run_id)}</td><td>${esc(x.task_id||'—')}</td><td>${x.view_id?'BI 视图 '+esc(x.view_id.slice(0,8)):x.asset_id?'数据资产 '+esc(x.asset_id.slice(0,8)):'手动配置'}</td><td>${esc(x.status)}</td><td>${makeLink('查看运行','/runs/'+u(x.run_id))}</td></tr>`).join('')}</tbody></table></div>`:empty('暂无模型运行','从创建预测任务入口开始，或继续下方历史实验。')}</div>
       <div class="panel" style="margin-top:20px"><h2>历史建模方案（高级）</h2>${reusable||empty('没有建模方案','上传数据并发布为通用资产后，从 BI 保存视图创建模型任务。')}</div>
       <div class="panel" style="margin-top:20px"><h2>既有预测草稿</h2>${drafts.length?drafts.map(x=>`<div class="project-pending"><span>${esc(x.name||x.draft_id)} · ${esc(x.status)}</span>${makeLink('打开历史视图',projectPath(project.id)+'/bi/'+u(x.asset_id)+'?view_id='+u(x.view_id))}</div>`).join(''):empty('暂无既有预测草稿')}</div>
@@ -316,6 +316,7 @@
       if(response.headers.get('X-Result-Slice-SHA256')!==body.expected_slice_sha256||response.headers.get('X-Result-Evidence-SHA256')!==body.expected_evidence_sha256||response.headers.get('X-Native-Receipt-SHA256')!==receipt||!response.headers.get('Content-Type')?.startsWith('application/vnd.apache.arrow.stream'))throw Error('Arrow 结果凭证与当前切片不一致');
       const bytes=await response.arrayBuffer();if(bytes.byteLength>32*1024*1024)throw Error('Arrow 切片超过32 MiB');return bytes;
     },(job,sha,reader)=>resultContext.navigate(resultBase+(reader==='partition_forecast_asset'?'?area=forecast&forecast_job_id='+u(job)+'&forecast_manifest_sha='+u(sha):'?partition_job_id='+u(job)+'&partition_result_sha='+u(sha))));
+    await window.TimePilotModelHub?.mount(document.getElementById('tp-model-hub'),resultContext,project.id);
   }
   async function tasks(){
     const tasks=await api('/'+u(project.id)+'/tasks');

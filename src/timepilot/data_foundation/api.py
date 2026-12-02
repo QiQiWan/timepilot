@@ -1,7 +1,9 @@
 """Reviewed Data Foundation endpoints over existing project authorization boundary."""
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException
+import json
+
+from fastapi import APIRouter, HTTPException, UploadFile, File, Form
 from fastapi.responses import Response
 from pydantic import ValidationError, BaseModel, ConfigDict, Field
 from timepilot.enterprise_contract.profile import profile_signed_csv
@@ -20,6 +22,8 @@ from .sequence_planning import SequencePlanRequest, SequenceComparisonRequest
 from .sequence_forecast import SequenceRequest
 from .sequence_jobs import SequenceJobs, SequenceJobRequest, SequenceJobSubmission, SequenceFinalConfirmation
 from .model_assets import ModelAssets, FreezeRidge, PredictFrozen
+from .model_hub import ModelHub, MAX_PACKAGE_BYTES
+from .model_bindings import ModelDataBindings
 from .deployments import Deployments, ValidateFrozen, ApproveFrozen, ChangeDeployment, DeploymentBatch, MonitorInput
 from . import frozen_study
 from .frozen_study import FrozenStudyInput
@@ -56,6 +60,20 @@ from .standardization import StandardizationPlan, StandardizationPublish, previe
 
 from .contracts import (AssetSemantic, DatasetBundleInput, TaskViewInput,
                         FoundationError, ViewModelRequest, RelationProposalInput, WorkflowDraftInput)
+
+
+class ModelDataBindingCreateInput(BaseModel):
+    model_config=ConfigDict(extra='forbid')
+    model_id: str=Field(min_length=1,max_length=128)
+    version: str=Field(min_length=1,max_length=64)
+    source_view_id: str=Field(pattern=r'^[0-9a-f]{24}$')
+    mapping: dict=Field(min_length=1,max_length=32)
+
+
+class ModelDataBindingJobInput(BaseModel):
+    model_config=ConfigDict(extra='forbid')
+    parameters: dict=Field(default_factory=dict,max_length=64)
+    max_rows: int|None=Field(default=None,ge=1,le=50000)
 
 
 class EnterpriseRecommendationRequest(BaseModel):
@@ -105,7 +123,7 @@ class EnterpriseVisibilityRequest(BaseModel):
     max_rows: int=Field(default=1000,ge=1,le=5000)
 
 
-def create_data_foundation_router(service, model_bridge=None, standard_jobs=None, feature_studies=None, unified_runs=None, sequence_jobs=None, partition_jobs=None, model_gateway=None) -> APIRouter:
+def create_data_foundation_router(service, model_bridge=None, standard_jobs=None, feature_studies=None, unified_runs=None, sequence_jobs=None, partition_jobs=None, model_gateway=None, model_jobs=None) -> APIRouter:
     router=APIRouter(prefix='/api/v1/projects/{pid}/data-foundation',
                      tags=['Standardized data and task views'])
 
@@ -115,8 +133,8 @@ def create_data_foundation_router(service, model_bridge=None, standard_jobs=None
     def standard_queue():
         return standard_jobs or StandardizationJobs(service)
 
-    def invoke(action,*args):
-        try:return action(*args)
+    def invoke(action,*args,**kwargs):
+        try:return action(*args,**kwargs)
         except KeyError as exc:raise HTTPException(status_code=404,detail=str(exc)) from exc
         except TimeoutError as exc:raise HTTPException(status_code=409,detail=str(exc)) from exc
         except (FoundationError, ValueError, ValidationError) as exc:
@@ -248,6 +266,172 @@ def create_data_foundation_router(service, model_bridge=None, standard_jobs=None
     @router.post('/assets/{asset_id}/versions/{version_id}/freeze-ridge')
     def freeze_ridge(pid:str,asset_id:str,version_id:str,request:FreezeRidge):
         return invoke(registry().fit,pid,asset_id,version_id,request)
+
+    def model_hub():
+        return ModelHub(service)
+
+    _model_jobs_instance = model_jobs
+    _model_bindings_instance = None
+
+    def model_inference_jobs():
+        nonlocal _model_jobs_instance
+        if _model_jobs_instance is None:
+            from .model_jobs import ModelInferenceJobs
+            _model_jobs_instance = ModelInferenceJobs(service)
+        return _model_jobs_instance
+
+    @router.get('/model-hub/models')
+    def model_hub_list(pid: str, offset: int = 0, limit: int = 50):
+        return invoke(model_hub().list_models, pid, offset, limit)
+
+    @router.post('/model-hub/packages', status_code=201)
+    async def model_hub_import(pid: str, package: UploadFile = File(...)):
+        filename = package.filename or ''
+        if not filename.lower().endswith('.zip'):
+            raise HTTPException(status_code=415, detail='Model package must be a ZIP file')
+        data = await package.read(MAX_PACKAGE_BYTES + 1)
+        if len(data) > MAX_PACKAGE_BYTES:
+            raise HTTPException(status_code=413, detail='Model package exceeds 512 MiB')
+        return invoke(model_hub().import_package, pid, data)
+
+    @router.get('/model-hub/models/{model_id}/versions')
+    def model_hub_versions(pid: str, model_id: str):
+        return invoke(model_hub().list_versions, pid, model_id)
+
+    @router.get('/model-hub/models/{model_id}/versions/{version}')
+    def model_hub_version(pid: str, model_id: str, version: str):
+        return invoke(model_hub().get_version, pid, model_id, version)
+
+    @router.post('/model-hub/custom-packages', status_code=201)
+    async def model_hub_custom_package(
+        pid: str,
+        name: str = Form(...),
+        version: str = Form(...),
+        source_code: str = Form(...),
+        input_schema: str = Form(...),
+        output_schema: str = Form(...),
+        framework: str = Form('python'),
+        requirements_lock: str = Form(''),
+        cpu: float = Form(1),
+        memory_mb: int = Form(2048),
+        gpu_count: int = Form(0),
+        timeout_seconds: int = Form(60),
+        max_batch_size: int = Form(256),
+        weight: UploadFile | None = File(None),
+    ):
+        if len(source_code.encode('utf-8')) > 2 * 1024 * 1024:
+            raise HTTPException(status_code=413, detail='Python source exceeds 2 MiB')
+        if len(input_schema.encode('utf-8')) > 256 * 1024 or len(output_schema.encode('utf-8')) > 256 * 1024:
+            raise HTTPException(status_code=413, detail='JSON contract exceeds 256 KiB')
+        try:
+            input_doc = json.loads(input_schema)
+            output_doc = json.loads(output_schema)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail='Input and output contracts must be valid JSON') from exc
+        weight_bytes = None
+        weight_name = None
+        if weight is not None:
+            weight_name = weight.filename or 'weights.bin'
+            weight_bytes = await weight.read(MAX_PACKAGE_BYTES + 1)
+            if len(weight_bytes) > MAX_PACKAGE_BYTES:
+                raise HTTPException(status_code=413, detail='Model weight exceeds 512 MiB')
+        return invoke(model_hub().create_custom_package, pid, name=name, version=version,
+                      source_code=source_code, input_schema=input_doc, output_schema=output_doc,
+                      weight_name=weight_name, weight_bytes=weight_bytes,
+                      requirements_lock=requirements_lock, framework=framework,
+                      cpu=cpu, memory_mb=memory_mb, gpu_count=gpu_count,
+                      timeout_seconds=timeout_seconds, max_batch_size=max_batch_size)
+
+    @router.post('/model-hub/models/{model_id}/versions/{version}/build')
+    def model_hub_build(pid: str, model_id: str, version: str):
+        return invoke(model_hub().build, pid, model_id, version)
+
+    @router.post('/model-hub/models/{model_id}/versions/{version}/predict')
+    def model_hub_predict(pid: str, model_id: str, version: str, request: dict):
+        return invoke(model_hub().predict, pid, model_id, version, request)
+
+    @router.post('/model-hub/models/{model_id}/versions/{version}/jobs', status_code=202)
+    def model_hub_submit_job(pid: str, model_id: str, version: str, request: dict):
+        return invoke(model_inference_jobs().submit, pid, model_id, version, request)
+
+    @router.get('/model-hub/jobs')
+    def model_hub_jobs(pid: str, limit: int = 50):
+        return invoke(model_inference_jobs().list, pid, limit)
+
+    @router.get('/model-hub/jobs/{job_id}')
+    def model_hub_job(pid: str, job_id: str):
+        return invoke(model_inference_jobs().get, pid, job_id)
+
+    @router.post('/model-hub/jobs/{job_id}/cancel')
+    def model_hub_cancel_job(pid: str, job_id: str):
+        return invoke(model_inference_jobs().cancel, pid, job_id)
+
+    @router.post('/model-hub/jobs/{job_id}/retry')
+    def model_hub_retry_job(pid: str, job_id: str):
+        return invoke(model_inference_jobs().retry, pid, job_id)
+
+    @router.get('/model-hub/runtime-instances')
+    def model_hub_runtime_instances(pid: str, limit: int = 50):
+        return invoke(model_inference_jobs().runtime_instances, pid, limit)
+
+    def model_data_bindings():
+        nonlocal _model_bindings_instance
+        if _model_bindings_instance is None:
+            _model_bindings_instance = ModelDataBindings(service, model_inference_jobs())
+        return _model_bindings_instance
+
+    @router.get('/model-hub/data-sources')
+    def model_hub_data_sources(pid: str):
+        return invoke(model_data_bindings().list_sources, pid)
+
+    @router.get('/model-hub/binding-template')
+    def model_hub_binding_template(pid: str, model_id: str, version: str, source_view_id: str):
+        return invoke(model_data_bindings().suggest_mapping, pid, model_id, version, source_view_id)
+
+    @router.get('/model-hub/bindings')
+    def model_hub_bindings(pid: str, limit: int = 50):
+        return invoke(model_data_bindings().list, pid, limit)
+
+    @router.post('/model-hub/bindings', status_code=201)
+    def model_hub_create_binding(pid: str, request: ModelDataBindingCreateInput):
+        return invoke(model_data_bindings().create, pid, request.model_dump(mode='json'))
+
+    @router.get('/model-hub/bindings/{binding_id}')
+    def model_hub_binding(pid: str, binding_id: str):
+        return invoke(model_data_bindings().get, pid, binding_id)
+
+    @router.post('/model-hub/bindings/{binding_id}/preview')
+    def model_hub_binding_preview(pid: str, binding_id: str, offset: int = 0, limit: int = 10):
+        return invoke(model_data_bindings().preview, pid, binding_id, offset=offset, limit=limit)
+
+    @router.post('/model-hub/bindings/{binding_id}/jobs', status_code=202)
+    def model_hub_binding_submit(pid: str, binding_id: str, request: ModelDataBindingJobInput):
+        return invoke(model_data_bindings().submit, pid, binding_id,
+                      parameters=request.parameters, max_rows=request.max_rows)
+
+    @router.get('/model-hub/binding-runs')
+    def model_hub_binding_runs(pid: str, limit: int = 50):
+        return invoke(model_data_bindings().list_runs, pid, limit)
+
+    @router.get('/model-hub/binding-runs/{binding_run_id}')
+    def model_hub_binding_run(pid: str, binding_run_id: str):
+        return invoke(model_data_bindings().get_run, pid, binding_run_id)
+
+    @router.post('/model-hub/binding-runs/{binding_run_id}/cancel')
+    def model_hub_binding_run_cancel(pid: str, binding_run_id: str):
+        return invoke(model_data_bindings().cancel_run, pid, binding_run_id)
+
+    @router.post('/model-hub/binding-runs/{binding_run_id}/retry')
+    def model_hub_binding_run_retry(pid: str, binding_run_id: str):
+        return invoke(model_data_bindings().retry_run, pid, binding_run_id)
+
+    @router.get('/model-hub/runs')
+    def model_hub_runs(pid: str, limit: int = 50):
+        return invoke(model_hub().list_runs, pid, limit)
+
+    @router.get('/model-hub/runs/{run_id}')
+    def model_hub_run(pid: str, run_id: str):
+        return invoke(model_hub().get_run, pid, run_id)
 
     @router.get('/model-assets')
     def list_models_and_results(pid:str,offset:int=0,limit:int=50):

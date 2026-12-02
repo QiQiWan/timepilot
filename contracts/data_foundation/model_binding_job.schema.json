@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ModelDataBindingJobInput",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "parameters": {"type": "object", "maxProperties": 64, "default": {}},
+    "max_rows": {"type": ["integer", "null"], "minimum": 1, "maximum": 50000}
+  }
+}
